@@ -41,7 +41,9 @@ logs/
 # credenciais e configuracao local
 .mcp.json.backup
 *.local
+# Permissoes locais da sessao, geradas pela ferramenta — nao sao do projeto.
 .claude/settings.local.json
+.claude/settings.json
 secrets/
 *.key
 *.pem
