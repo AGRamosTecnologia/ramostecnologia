@@ -1,0 +1,105 @@
+/**
+ * Rodape.
+ *
+ * Ausencias honestas: e-mail e telefone nao aparecem enquanto nao existirem.
+ * Nenhum canal falso, nenhum endereco inventado.
+ *
+ * Server Component — `contactEmail` e resolvido em build a partir da variavel
+ * de ambiente e simplesmente nao renderiza nada quando ausente.
+ */
+
+import { Instagram } from "@/components/ui/icons";
+import { contactEmail } from "@/config/env";
+import { services, supportServices } from "@/content/services";
+import { commercialTerms, company, navLinks, socialLinks } from "@/content/site";
+
+export function SiteFooter() {
+  const year = new Date().getFullYear();
+
+  return (
+    <footer className="border-t border-[var(--rt-line)] bg-[var(--color-void)] pt-16 pb-10">
+      <div className="rt-container">
+        <div className="grid gap-12 lg:grid-cols-12">
+          <div className="lg:col-span-4">
+            <p className="rt-wordmark !text-[1.125rem]">
+              <span className="rt-wordmark-mark" aria-hidden />
+              {company.name}
+            </p>
+            <p className="rt-prose mt-4 max-w-[34ch] text-[0.9375rem]">{company.tagline}</p>
+            <p className="mt-4 text-[0.9375rem] text-[var(--color-champagne)]">
+              {company.coverage}
+            </p>
+          </div>
+
+          <div className="lg:col-span-3">
+            <h2 className="rt-eyebrow mb-4">Serviços</h2>
+            <ul className="flex flex-col gap-2 text-[0.9375rem] text-[var(--color-ink-muted)]">
+              {services.map((service) => (
+                <li key={service.id}>{service.name}</li>
+              ))}
+              {supportServices.map((service) => (
+                <li key={service.id}>{service.name}</li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="lg:col-span-2">
+            <h2 className="rt-eyebrow mb-4">Navegar</h2>
+            <ul className="flex flex-col gap-2 text-[0.9375rem]">
+              {navLinks.map((link) => (
+                <li key={link.id}>
+                  <a href={`#${link.id}`} className="rt-link">
+                    {link.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="lg:col-span-3">
+            <h2 className="rt-eyebrow mb-4">Contato</h2>
+
+            <ul className="flex flex-col gap-3 text-[0.9375rem]">
+              {socialLinks.map((link) => (
+                <li key={link.id}>
+                  <a
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 text-[var(--color-ink-muted)] transition-colors duration-200 hover:text-[var(--color-ink)]"
+                  >
+                    <Instagram size={18} />
+                    {link.handle}
+                  </a>
+                </li>
+              ))}
+
+              {/* Renderiza apenas se o e-mail profissional ja existir. */}
+              {contactEmail ? (
+                <li>
+                  <a href={`mailto:${contactEmail}`} className="rt-link">
+                    {contactEmail}
+                  </a>
+                </li>
+              ) : null}
+            </ul>
+
+            <h2 className="rt-eyebrow mt-8 mb-4">Condições</h2>
+            <ul className="flex flex-col gap-2 text-[0.875rem] text-[var(--color-ink-dim)]">
+              {commercialTerms.map((term) => (
+                <li key={term.id}>{term.label}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+
+        <div className="mt-14 flex flex-col gap-2 border-t border-[var(--rt-line)] pt-6 text-[0.8125rem] text-[var(--color-ink-dim)] sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            © {year} {company.name}
+          </p>
+          <p>Desenvolvido por Ana Luz e Paulo Luz</p>
+        </div>
+      </div>
+    </footer>
+  );
+}

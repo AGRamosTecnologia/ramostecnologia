@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run *)",
+      "Bash(pkill -f \"next start\")",
+      "Bash(pkill -f \"next-server\")",
+      "Bash(rm -f .env.local)",
+      "Bash(grep -c \"^\\\\.env\\\\.local$\")"
+    ]
+  }
+}
