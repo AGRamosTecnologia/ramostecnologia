@@ -28,17 +28,36 @@ type MediaFrameProps = {
   children?: ReactNode;
   /** Prioridade de carregamento quando o asset real existir. */
   priority?: boolean;
+  /**
+   * `true` faz o frame preencher a altura do container em vez de derivar a
+   * altura da proporcao.
+   *
+   * Usado onde a ALTURA e o limite (painel de projeto com teto em `dvh`).
+   * A proporcao continua honrada: o container externo a aplica com
+   * `aspect-ratio`, e a midia real usa `object-fit: cover`. Assim a troca
+   * futura do placeholder pela captura nao altera a geometria da secao nem
+   * os calculos do ScrollTrigger.
+   */
+  fill?: boolean;
 };
 
-export function MediaFrame({ asset, className, children, priority = false }: MediaFrameProps) {
+export function MediaFrame({
+  asset,
+  className,
+  children,
+  priority = false,
+  fill = false,
+}: MediaFrameProps) {
   const ready = isAssetReady(asset);
 
   return (
     <div
       className={`rt-frame ${FALLBACK_CLASS[asset.fallback]} ${className ?? ""}`}
-      /* Reserva a caixa antes de qualquer byte de midia chegar. */
-      style={{ paddingBottom: aspectPadding(asset) }}
+      /* Reserva a caixa antes de qualquer byte de midia chegar. No modo
+         `fill`, quem reserva e o container externo. */
+      style={fill ? undefined : { paddingBottom: aspectPadding(asset) }}
       data-asset-status={asset.status}
+      data-asset-fill={fill ? "true" : undefined}
     >
       {/* <picture> com AVIF/WebP/JPG e a estrategia definida em
           docs/V2-ASSETS-PENDING.md: next/image nao expoe a negociacao de

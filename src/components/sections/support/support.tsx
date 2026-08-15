@@ -28,10 +28,7 @@ export function Support() {
         <Reveal className="max-w-[46rem]">
           <p className="rt-eyebrow">Depois da entrega</p>
           <div className="rt-rule-gold mt-4 mb-6" />
-          <h2
-            id="support-title"
-            className="text-[length:var(--fs-h2)] leading-[1.1] tracking-[-0.02em]"
-          >
+          <h2 id="support-title" className="rt-section-title">
             Manutenção, hospedagem, domínio e suporte
           </h2>
           <p className="rt-lead mt-5">

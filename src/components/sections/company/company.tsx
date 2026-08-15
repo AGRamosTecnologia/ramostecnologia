@@ -19,10 +19,7 @@ export function Company() {
           <Reveal className="lg:col-span-5">
             <p className="rt-eyebrow">A empresa</p>
             <div className="rt-rule-gold mt-4 mb-6" />
-            <h2
-              id="company-title"
-              className="text-[length:var(--fs-h2)] leading-[1.1] tracking-[-0.02em]"
-            >
+            <h2 id="company-title" className="rt-section-title">
               {company.name}
             </h2>
             <p className="rt-lead mt-5">

@@ -25,10 +25,7 @@ export function Founders() {
         <Reveal className="max-w-[44rem]">
           <p className="rt-eyebrow">Quem desenvolve</p>
           <div className="rt-rule-gold mt-4 mb-6" />
-          <h2
-            id="founders-title"
-            className="text-[length:var(--fs-h2)] leading-[1.1] tracking-[-0.02em]"
-          >
+          <h2 id="founders-title" className="rt-section-title">
             Fundadores e desenvolvedores
           </h2>
           <p className="rt-lead mt-5">

@@ -27,6 +27,23 @@ import { gsap, MEDIA, refreshAfterFonts, type MediaConditions } from "@/lib/gsap
 
 import { HeroBackdrop } from "./hero-backdrop";
 
+/**
+ * Classifica a frase pelo numero de caracteres para escolher o nivel
+ * tipografico. Derivado do proprio texto — nenhum valor e escrito a mao no
+ * conteudo, entao editar uma frase reajusta o corpo automaticamente.
+ */
+function beatLength(lines: readonly string[]): "short" | "medium" | "long" {
+  const chars = lines.join(" ").length;
+  if (chars <= 36) return "short";
+  if (chars <= 58) return "medium";
+  return "long";
+}
+
+/** Tempo que o momento de assinatura + CTAs permanecem antes da saida. */
+const SIGNATURE_HOLD = 1.3;
+/** Duracao da saida da cena, antes de o pin ser liberado. */
+const EXIT_DURATION = 0.6;
+
 export function Hero() {
   const root = useRef<HTMLElement>(null);
   const { openForm } = useContact();
@@ -53,12 +70,15 @@ export function Hero() {
       section.dataset.scene = "cinematic";
 
       const frame = section.querySelector<HTMLElement>("[data-hero-frame]");
+      const stage = section.querySelector<HTMLElement>("[data-hero-stage]");
       const beats = gsap.utils.toArray<HTMLElement>("[data-hero-beat]", section);
       const cta = section.querySelector<HTMLElement>("[data-hero-cta]");
       const cue = section.querySelector<HTMLElement>("[data-hero-cue]");
-      if (!frame || beats.length === 0) return;
+      if (!frame || !stage || beats.length === 0) return;
 
       const travel = desktop ? 115 : 100;
+      // Um momento por unidade, mais a permanencia final e a saida.
+      const totalUnits = beats.length - 1 + SIGNATURE_HOLD + EXIT_DURATION;
 
       // Estado inicial: apenas o primeiro momento visivel.
       beats.forEach((beat, index) => {
@@ -69,9 +89,10 @@ export function Hero() {
         scrollTrigger: {
           trigger: section,
           start: "top top",
-          // Mobile recebe distancia bem menor: pin longo em tela pequena
-          // atrapalha a navegacao e briga com a barra de endereco.
-          end: desktop ? "+=300%" : "+=190%",
+          // A distancia acompanha o numero de unidades da timeline, para que
+          // cada momento receba a mesma fatia de scroll independente de
+          // quantos momentos existam.
+          end: () => `+=${Math.round(totalUnits * (desktop ? 48 : 34))}%`,
           pin: frame,
           scrub: 0.8,
           anticipatePin: 1,
@@ -138,7 +159,7 @@ export function Hero() {
       layers.forEach(([name, yPercent]) => {
         const layer = section.querySelector<HTMLElement>(`[data-hero-layer="${name}"]`);
         if (layer) {
-          timeline.to(layer, { yPercent, ease: "none", duration: beats.length }, 0);
+          timeline.to(layer, { yPercent, ease: "none", duration: totalUnits }, 0);
         }
       });
 
@@ -146,15 +167,33 @@ export function Hero() {
         timeline.to(cue, { autoAlpha: 0, duration: 0.4, ease: "none" }, 0.2);
       }
 
+      const signatureAt = beats.length - 1;
+
       if (cta) {
-        // CTA aparece com o momento de assinatura e permanece estavel.
+        // Os CTAs entram com o momento de assinatura. A faixa deles ja ocupa
+        // altura reservada no grid, entao a entrada nao desloca nada.
         gsap.set(cta, { autoAlpha: 0 });
         timeline.to(
           cta,
-          { autoAlpha: 1, y: 0, duration: 0.3, ease: "power2.out" },
-          beats.length - 1 + 0.25,
+          { autoAlpha: 1, duration: 0.3, ease: "power2.out" },
+          signatureAt + 0.2,
         );
       }
+
+      // SAIDA DA CENA — antes de o pin ser liberado.
+      //
+      // Sem este trecho, o ultimo momento e os botoes permaneciam em opacidade
+      // total ate o instante exato em que o pin soltava: a Hero "entrava" na
+      // secao seguinte. Agora a cena se despede dentro do proprio pin, e o
+      // scroll so e devolvido depois que o palco ja saiu.
+      //
+      // O alvo e `stage`, filho interno — o no fixado (`frame`) permanece
+      // intocado, preservando as medidas do ScrollTrigger.
+      timeline.to(
+        stage,
+        { autoAlpha: 0, yPercent: -8, duration: EXIT_DURATION, ease: "power2.in" },
+        signatureAt + SIGNATURE_HOLD,
+      );
 
       // `data-scene` e imperativo e nao e revertido por `mm.revert()`.
       return () => {
@@ -181,38 +220,56 @@ export function Hero() {
       <div data-hero-frame className="rt-hero-frame">
         <HeroBackdrop />
 
-        <div className="rt-hero-stage">
-          {heroBeats.map((beat, index) => {
-            const isSignature = index === heroBeats.length - 1;
+        <div data-hero-stage className="rt-hero-stage">
+          {/* Faixa 1 do grid: apenas os momentos textuais. Os botoes NAO
+              vivem aqui, entao nao ha como uma frase alta cruzar com eles. */}
+          <div className="rt-hero-copy-area">
+            {heroBeats.map((beat, index) => {
+              const isSignature = index === heroBeats.length - 1;
+              const length = beatLength(beat.lines);
 
-            return (
-              <div
-                key={beat.id}
-                data-hero-beat
-                data-beat-id={beat.id}
-                data-beat-align={beat.align}
-                data-beat-tone={beat.tone}
-                className="rt-hero-beat"
-              >
-                {beat.kicker ? (
-                  <p className="rt-eyebrow mb-4 overflow-hidden">
-                    <span data-hero-line className="block">
-                      {beat.kicker}
-                    </span>
-                  </p>
-                ) : null}
-
-                {isSignature ? (
-                  <>
-                    <p className="mb-5 overflow-hidden">
-                      <span
-                        data-hero-line
-                        className="block font-[family-name:var(--font-mono)] text-[0.8125rem] tracking-[0.24em] text-[var(--color-champagne)] uppercase"
-                      >
-                        {company.name}
+              return (
+                <div
+                  key={beat.id}
+                  data-hero-beat
+                  data-beat-id={beat.id}
+                  data-beat-align={beat.align}
+                  data-beat-tone={beat.tone}
+                  className="rt-hero-beat"
+                >
+                  {beat.kicker ? (
+                    <p className="rt-eyebrow mb-4 overflow-hidden">
+                      <span data-hero-line className="block">
+                        {beat.kicker}
                       </span>
                     </p>
-                    <h1 className="rt-hero-copy">
+                  ) : null}
+
+                  {isSignature ? (
+                    <>
+                      <p className="mb-5 overflow-hidden">
+                        <span
+                          data-hero-line
+                          className="block font-[family-name:var(--font-mono)] text-[0.8125rem] tracking-[0.24em] text-[var(--color-champagne)] uppercase"
+                        >
+                          {company.name}
+                        </span>
+                      </p>
+                      <h1 className="rt-hero-copy" data-beat-length={length}>
+                        {beat.lines.map((line) => (
+                          <span key={line} className="block overflow-hidden">
+                            <span data-hero-line className="block">
+                              {line}
+                            </span>
+                          </span>
+                        ))}
+                      </h1>
+                    </>
+                  ) : (
+                    /* Momentos narrativos sao paragrafos, nao titulos: cinco
+                       headings de frase corrida poluiriam o outline do
+                       documento e a navegacao por titulos. */
+                    <p className="rt-hero-copy" data-beat-length={length}>
                       {beat.lines.map((line) => (
                         <span key={line} className="block overflow-hidden">
                           <span data-hero-line className="block">
@@ -220,26 +277,15 @@ export function Hero() {
                           </span>
                         </span>
                       ))}
-                    </h1>
-                  </>
-                ) : (
-                  /* Momentos narrativos sao paragrafos, nao titulos: cinco
-                     headings de frase corrida poluiriam o outline do
-                     documento e a navegacao por titulos. */
-                  <p className="rt-hero-copy">
-                    {beat.lines.map((line) => (
-                      <span key={line} className="block overflow-hidden">
-                        <span data-hero-line className="block">
-                          {line}
-                        </span>
-                      </span>
-                    ))}
-                  </p>
-                )}
-              </div>
-            );
-          })}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
 
+          {/* Faixa 2 do grid: regiao propria e estavel dos CTAs. Reserva
+              altura mesmo invisivel, entao nada salta quando eles entram. */}
           <div data-hero-cta className="rt-hero-cta">
             <button type="button" onClick={() => openForm()} className="rt-btn rt-btn-primary">
               Solicitar um projeto

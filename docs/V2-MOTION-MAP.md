@@ -76,19 +76,20 @@ return () => mm.revert(); // cleanup completo, sempre
 
 ### 3.2 Hero — **efeito-assinatura 1**
 
-| Campo                   | Valor                                                                                                                                                                                               |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Propósito narrativo** | Conduzir do conflito à entrada da Ramos dentro de uma única cena controlada.                                                                                                                        |
-| **Trigger**             | `trigger: section`, `start: "top top"`, `pin: frame`, `scrub: 0.8`, `anticipatePin: 1`                                                                                                              |
-| **Distância**           | Desktop `end: "+=300%"` (dentro da faixa alvo 250–350vh). Mobile `end: "+=190%"`.                                                                                                                   |
-| **Técnica**             | Uma timeline com labels. **O nó fixado (`frame`) nunca é animado** — todo transform ocorre em filhos internos (`layer`, `copy`).                                                                    |
-| **Entrada / Saída**     | Cada momento: `autoAlpha 0 → 1` + revelação por linha com máscara (`yPercent 115 → 0` no desktop, `100 → 0` no mobile, stagger `0.05`). Saída: `autoAlpha → 0`, `yPercent → -46`, ≈0.7× da entrada. |
-| **Camadas**             | 4 camadas de parallax: campo (`yPercent -6`), malha (`-12`), feixe (`-20`), grão (estático). Deslocamento pequeno para não dessincronizar.                                                          |
-| **Atmosfera**           | `--scene-heat` (0 → 1) é interpolada pela própria timeline na seção; as camadas do backdrop a consomem via `calc()`. Nenhum `setState` por frame. A virada (momento 4) acende o azul elétrico.      |
-| **Replay**              | Reversível — subir restaura o contexto narrativo.                                                                                                                                                   |
-| **Mobile**              | Os 6 momentos permanecem; a timeline é simplificada por janelas mais curtas, não por remoção. Pin curto `+=190%`, parallax reduzido a 2 camadas, travel 100, uma única região segura de texto.      |
-| **Reduced motion**      | **Sem pin, sem scrub.** Os 6 momentos aparecem em fluxo vertical normal, todos legíveis, na ordem do DOM. Composição abstrata estática. CTAs imediatamente disponíveis.                             |
-| **Cleanup**             | `mm.revert()` reverte pin, spacer e timeline.                                                                                                                                                       |
+| Campo                   | Valor                                                                                                                                                                                                           |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Propósito narrativo** | Conduzir do conflito à entrada da Ramos dentro de uma única cena controlada.                                                                                                                                    |
+| **Trigger**             | `trigger: section`, `start: "top top"`, `pin: frame`, `scrub: 0.8`, `anticipatePin: 1`                                                                                                                          |
+| **Distância**           | Calculada a partir das unidades da timeline: `totalUnits * 48%` no desktop (~331%) e `* 34%` no mobile (~235%). Assim cada momento recebe sempre a mesma fatia de scroll.                                       |
+| **Técnica**             | Uma timeline com labels. **O nó fixado (`frame`) nunca é animado** — todo transform ocorre em filhos internos (`layer`, `copy`).                                                                                |
+| **Entrada / Saída**     | Cada momento: `autoAlpha 0 → 1` + revelação por linha com máscara (`yPercent 115 → 0` no desktop, `100 → 0` no mobile, stagger `0.05`). Saída: `autoAlpha → 0`, `yPercent → -46`, ≈0.7× da entrada.             |
+| **Camadas**             | 4 camadas de parallax: campo (`yPercent -6`), malha (`-12`), feixe (`-20`), grão (estático). Deslocamento pequeno para não dessincronizar.                                                                      |
+| **Atmosfera**           | `--scene-heat` (0 → 1) é interpolada pela própria timeline na seção; as camadas do backdrop a consomem via `calc()`. Nenhum `setState` por frame. A virada (momento 4) acende o azul elétrico.                  |
+| **Replay**              | Reversível — subir restaura o contexto narrativo.                                                                                                                                                               |
+| **Mobile**              | Os 6 momentos permanecem; a timeline é simplificada por janelas mais curtas, não por remoção. Pin curto (~`+=235%`), parallax reduzido a 2 camadas, travel 100, uma única região segura de texto.               |
+| **Reduced motion**      | **Sem pin, sem scrub.** Os 6 momentos aparecem em fluxo vertical normal, todos legíveis, na ordem do DOM. Composição abstrata estática. CTAs imediatamente disponíveis.                                         |
+| **Saída**               | Nos últimos `0.6` da timeline o **palco** (`[data-hero-stage]`, filho interno) sai em `autoAlpha 0 / yPercent -8`, **antes** de o pin ser liberado. Verificado: opacidade `0.00` no fim do pin nas 7 viewports. |
+| **Cleanup**             | `mm.revert()` reverte pin, spacer e timeline.                                                                                                                                                                   |
 
 **Timeline (labels e proporções):**
 
@@ -115,17 +116,25 @@ sequência de frames), nunca assumindo que seeking será suave.
 
 ### 3.3 Dores e Transformação
 
-| Campo                   | Valor                                                                                                                                                             |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Propósito narrativo** | Mostrar a conversão de cada dificuldade — a transformação é o produto.                                                                                            |
-| **Trigger**             | `trigger: section`, `start: "top 65%"`, `end: "bottom 75%"`, `scrub: 0.6`                                                                                         |
-| **Entrada / Saída**     | Cada linha troca "antes" → "depois" em janelas escalonadas do progresso. Dessaturado/frio → azul elétrico/luz.                                                    |
-| **Técnica**             | Uma timeline com scrub; 7 pares de estados. Crossfade + `x` curto (12px) + troca de cor de hairline. Contraste do texto se mantém ≥4.5:1 **durante** o crossfade. |
-| **Duração / distância** | Altura natural da seção (sem pin).                                                                                                                                |
-| **Replay**              | Reversível.                                                                                                                                                       |
-| **Mobile**              | Mesma lógica, `x` reduzido a 6px, janelas ligeiramente mais largas para dar tempo de leitura.                                                                     |
-| **Reduced motion**      | Sem scrub. "Antes" e "depois" aparecem lado a lado, estáticos, com rótulos textuais explícitos — a informação nunca depende do movimento nem da cor.              |
-| **Cleanup**             | `mm.revert()`.                                                                                                                                                    |
+| Campo                   | Valor                                                                                                                                                |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Propósito narrativo** | Mostrar a conversão de cada dificuldade — a transformação é o produto.                                                                               |
+| **Trigger**             | **Um gatilho POR LINHA**: `trigger: row`, `start: "top 68%"`, `end: "top 48%"`, `scrub: 0.5` (mobile `80%` → `56%`)                                  |
+| **Estado inicial**      | Explícito via `gsap.set()`: `pain` `autoAlpha 1 / x 0`, `solution` `autoAlpha 0 / x +shift`, `--row-heat 0`. Nada depende de `from()` ambíguo.       |
+| **Entrada / Saída**     | Passagem **sequencial**: "Hoje" sai em `0 → 0.45`; "Com a Ramos" entra em `0.55 → 1`. Sem sobreposição de texto no meio.                             |
+| **Técnica**             | Uma timeline por linha; 7 linhas independentes. `x` curto (12px desktop / 6px mobile) + hairline que acende via `--row-heat`.                        |
+| **Duração / distância** | Altura natural da seção (sem pin). Cada linha consome ~20vh de scroll.                                                                               |
+| **Replay**              | Reversível.                                                                                                                                          |
+| **Mobile**              | Mesma lógica, sem pin, janelas mais largas (`80%` → `56%`) e `x` reduzido — o toque não precisa de precisão.                                         |
+| **Reduced motion**      | Sem scrub. "Antes" e "depois" aparecem lado a lado, estáticos, com rótulos textuais explícitos — a informação nunca depende do movimento nem da cor. |
+| **Cleanup**             | `mm.revert()`.                                                                                                                                       |
+
+> **Por que um gatilho por linha, e não uma cena fixada.** A versão anterior usava uma única
+> timeline ancorada na seção (`start: "top 62%"`). Como a seção é alta, o progresso já corria
+> enquanto apenas o cabeçalho estava visível e as linhas 01–03 apareciam transformadas.
+> A alternativa fixada foi descartada porque as 7 linhas mais o cabeçalho não cabem em uma
+> viewport de 768px — pinar cortaria conteúdo em notebook. Com um gatilho por linha é
+> **estruturalmente impossível** consumir uma transformação antes de chegar nela.
 
 ---
 
@@ -167,18 +176,18 @@ os transforms vivem em `.stack-card`, filhos internos.
 
 ### 3.6 Portfólio — **efeito-assinatura 3**
 
-| Campo                   | Valor                                                                                                                                                                                                                                                                        |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Propósito narrativo** | Prova visual. Os projetos ocupam a tela como cinema, não como thumbnails.                                                                                                                                                                                                    |
-| **Trigger**             | `trigger: section`, `start: "top top"`, `pin: true`, `scrub: 0.6`                                                                                                                                                                                                            |
-| **Distância**           | `end: () => "+=" + trackDistance()`, com `invalidateOnRefresh: true`.                                                                                                                                                                                                        |
-| **Técnica**             | Track horizontal: `x: () => -distance()`, `ease: "none"`. O painel de texto troca sincronizado por labels. Máscara de revelação por frame: `clip-path: inset(0 100% 0 0 round 20px)` → `inset(0 0% 0 0 round 20px)`. Parallax interno de 2 camadas por frame (`-8` / `-14`). |
-| **Duração / distância** | Distância medida a partir de `track.scrollWidth - innerWidth`. Apenas 2 projetos → cena curta e proporcional.                                                                                                                                                                |
-| **Replay**              | Reversível.                                                                                                                                                                                                                                                                  |
-| **Mobile**              | **Sequência vertical.** Sem rolagem horizontal obrigatória, sem pin. Frames grandes na proporção final, revelação por máscara ao entrar na viewport (`once: true`). Gestos verticais nativos preservados.                                                                    |
-| **Reduced motion**      | Sem pin, sem scrub, sem máscara animada. Frames empilhados verticalmente, visíveis, com nome, categoria e link acessíveis.                                                                                                                                                   |
-| **Cleanup**             | `mm.revert()`.                                                                                                                                                                                                                                                               |
-| **Respiro**             | O Processo, logo em seguida, é deliberadamente sem pin.                                                                                                                                                                                                                      |
+| Campo                   | Valor                                                                                                                                                                                                                                                                                |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Propósito narrativo** | Prova visual. Os projetos ocupam a tela como cinema, não como thumbnails.                                                                                                                                                                                                            |
+| **Trigger**             | `trigger: section`, `start: "top top"`, `pin: true`, `scrub: 0.6`                                                                                                                                                                                                                    |
+| **Distância**           | `distance()` = `offsetLeft` do último painel − do primeiro (medida de layout, imune ao `transform` já aplicado). `end: distance() * 2` — metade para permanências, metade para o deslocamento.                                                                                       |
+| **Técnica**             | Painel em **duas áreas** (mídia + nome/categoria/descrição/ações), sempre visíveis juntas. Track horizontal `x: () => -distance()`, `ease: "none"`, com permanência antes e depois. Máscara `clip-path` **apenas na mídia** — texto e botões nunca dependem do scroll para aparecer. |
+| **Duração / distância** | Distância medida a partir de `track.scrollWidth - innerWidth`. Apenas 2 projetos → cena curta e proporcional.                                                                                                                                                                        |
+| **Replay**              | Reversível.                                                                                                                                                                                                                                                                          |
+| **Mobile**              | **Sequência vertical.** Sem rolagem horizontal obrigatória, sem pin. Frames grandes na proporção final, revelação por máscara ao entrar na viewport (`once: true`). Gestos verticais nativos preservados.                                                                            |
+| **Reduced motion**      | Sem pin, sem scrub, sem máscara animada. Frames empilhados verticalmente, visíveis, com nome, categoria e link acessíveis.                                                                                                                                                           |
+| **Cleanup**             | `mm.revert()`.                                                                                                                                                                                                                                                                       |
+| **Respiro**             | O Processo, logo em seguida, é deliberadamente sem pin.                                                                                                                                                                                                                              |
 
 **Nota:** nenhum conteúdo existe apenas dentro da cena horizontal. Sem JavaScript, os dois
 projetos permanecem no DOM, legíveis e com link funcional.
@@ -318,3 +327,40 @@ Nenhuma microinteração depende de cursor. Em `pointer: coarse`, hover vira `:a
 - [ ] Sem overflow horizontal em qualquer breakpoint.
 - [ ] Reduced motion verificado no navegador, não apenas escrito.
 - [ ] `npm run audit:motion` executado e cada apontamento analisado.
+
+---
+
+## 7. Correções de responsividade e sincronização (rodada de ajustes)
+
+Registro do que foi corrigido, a causa encontrada no código e como foi verificado.
+
+| #   | Problema relatado                                    | Causa confirmada no código                                                                                                                      | Correção                                                                                                                                             |
+| --- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Frases longas do Hero estouravam a viewport          | `.rt-hero-copy` usava **um único** `--fs-display` (`clamp(2.75rem, 7vw, 6rem)`) com `max-width: 16ch` para todas as frases, sem termo de altura | Três níveis (`short`/`medium`/`long`) derivados da contagem de caracteres, com `min(vw, vh)` dentro do `clamp` e medida em `ch` por nível            |
+| 2   | Botões do Hero cruzavam o título                     | `.rt-hero-cta` era `position: absolute` dentro do mesmo espaço absoluto dos momentos                                                            | O palco virou **grid de duas faixas** (copy `1fr` / CTA `auto`). Os botões saíram do contêiner animado e ganharam faixa própria com altura reservada |
+| 3   | Hero ainda visível ao entrar em "O que muda"         | A timeline terminava com o último momento e os CTAs em opacidade total; o pin soltava nesse instante                                            | Saída explícita do palco (filho interno) nos últimos `0.6` da timeline, antes da liberação do pin                                                    |
+| 4   | Itens de "O que muda" já transformados na chegada    | Uma timeline única em `start: "top 62%"` sobre uma seção alta — o progresso corria com só o cabeçalho visível                                   | Um gatilho **por linha**, com estados iniciais explícitos via `gsap.set()`                                                                           |
+| 5   | Painéis de projeto grandes demais; botões invisíveis | Mídia `16:10` sem teto de altura, com o texto **abaixo** dela, e `overflow: hidden` no ancestral que continha as ações                          | Painel em duas áreas lado a lado, `max-height` na mídia, recorte movido só para a trilha                                                             |
+| 6   | — (encontrado na verificação)                        | Último card de Serviços chegava exatamente ao liberar o pin                                                                                     | Permanência de `0.6` unidade antes do fim                                                                                                            |
+| 7   | — (encontrado na verificação)                        | CSS do projeto estava **fora de camada**, derrotando utilitários do Tailwind (`hidden`, `text-[…]`) — o CTA do header aparecia no celular       | Todo o CSS próprio movido para `@layer base` / `@layer components`                                                                                   |
+
+### Verificação executada
+
+Navegador real (Chrome via Playwright, instalado **fora** do projeto — nenhuma dependência
+adicionada ao `package.json`), nas 7 viewports exigidas: `360×800`, `390×844`, `768×1024`,
+`1024×768`, `1366×768`, `1440×900`, `1920×1080`.
+
+Assertivas automatizadas, todas aprovadas:
+
+- nenhum overflow horizontal em 8 alturas de scroll por viewport;
+- nenhuma palavra cortada, nenhum momento do Hero invadindo o header ou saindo da viewport;
+- nenhum cruzamento entre CTA e título em 14 amostras da cena fixada;
+- palco do Hero em opacidade `0.00` no fim do pin;
+- toda linha de "O que muda" entrando na viewport ainda em "Hoje" (14–19 amostras por viewport);
+- mídia, nome e botão do painel de projeto ativo simultaneamente dentro da viewport;
+- `prefers-reduced-motion`: 6/6 momentos e 7/7 linhas visíveis, 0 pin spacers, CTAs disponíveis;
+- resize `1440 → 900 → 1600` com a página aberta: 0 overflow, 0 pin spacers órfãos;
+- recarregamento no meio da página: 0 overflow;
+- 12 paradas de teclado, todas com caixa visível; 0 erros de console;
+- React Strict Mode (dev): 3 pin spacers (um por cena fixada), sem timelines duplicadas;
+- âncora + voltar: 3 pin spacers, 0 overflow.

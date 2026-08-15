@@ -25,10 +25,7 @@ export function Faq() {
         <header className="lg:col-span-4">
           <p className="rt-eyebrow">Perguntas frequentes</p>
           <div className="rt-rule-gold mt-4 mb-6" />
-          <h2
-            id="faq-title"
-            className="text-[length:var(--fs-h2)] leading-[1.1] tracking-[-0.02em]"
-          >
+          <h2 id="faq-title" className="rt-section-title">
             O que costumam perguntar
           </h2>
           <p className="rt-lead mt-5">

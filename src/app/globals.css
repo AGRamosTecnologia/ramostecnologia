@@ -49,12 +49,44 @@
     --rt-line-strong: rgba(255, 255, 255, 0.14);
     --rt-blue-dim: rgba(46, 123, 255, 0.14);
 
-    /* --- Escala tipografica fluida --------------------------------------- */
-    --fs-display: clamp(2.75rem, 7vw, 6rem);
-    --fs-h1: clamp(2.25rem, 5vw, 4rem);
-    --fs-h2: clamp(1.75rem, 3.4vw, 2.75rem);
-    --fs-h3: clamp(1.25rem, 2vw, 1.625rem);
-    --fs-lead: clamp(1.05rem, 1.6vw, 1.3rem);
+    /* --- Escala tipografica fluida ---------------------------------------
+       Regra do sistema: todo tamanho de titulo grande usa
+       `min(<largura>vw, <altura>vh)` dentro do clamp. Sem o termo em `vh`,
+       um notebook 1366x768 recebe o mesmo corpo de um monitor 1920x1080 e a
+       frase estoura a altura util. A altura disponivel e tao limitante
+       quanto a largura. */
+
+    /* Hero — tres niveis por comprimento da frase. Uma frase de 80
+       caracteres nao pode ocupar o mesmo corpo de uma de 30. */
+    --fs-hero-short: clamp(2.5rem, min(6.4vw, 9.2vh), 5.5rem);
+    --fs-hero-medium: clamp(2.125rem, min(5vw, 7.4vh), 4.25rem);
+    --fs-hero-long: clamp(1.75rem, min(3.9vw, 5.8vh), 3.25rem);
+
+    /* Medidas maximas correspondentes, em `ch`, dimensionadas para caber as
+       linhas ja quebradas em `src/content/narrative.ts` sem re-quebra. */
+    --mw-hero-short: 26ch;
+    --mw-hero-medium: 34ch;
+    --mw-hero-long: 42ch;
+
+    /* Titulos de secao e de card */
+    --fs-h1: clamp(2.25rem, min(5vw, 7vh), 4rem);
+    --fs-h2: clamp(1.875rem, min(3.6vw, 5.2vh), 2.875rem);
+    --fs-h3: clamp(1.3125rem, 2vw, 1.75rem);
+    --fs-card-title: clamp(1.5rem, min(2.8vw, 4vh), 2.25rem);
+
+    /* Corpo, apoio e interface */
+    --fs-lead: clamp(1.0625rem, 1.5vw, 1.25rem);
+    --fs-body: clamp(0.9375rem, 1.05vw, 1.0625rem);
+    --fs-sm: 0.9375rem;
+    --fs-caption: 0.875rem;
+    --fs-meta: 0.8125rem;
+    --fs-nav: 0.9375rem;
+    --fs-btn: 0.9375rem;
+    --fs-label: 0.75rem;
+
+    /* Medidas de leitura confortavel */
+    --mw-prose: 68ch;
+    --mw-lead: 56ch;
 
     /* --- Espacamento ------------------------------------------------------ */
     --space-xs: 0.25rem;
@@ -91,1220 +123,1373 @@
 }
 
 /* ==========================================================================
-   Base
+   CAMADAS DA CASCATA
+
+   Tudo abaixo vive em `@layer base` / `@layer components`.
+
+   Motivo: no Tailwind v4 os utilitarios ficam na camada `utilities`, e CSS
+   escrito FORA de qualquer camada vence qualquer regra em camada. Sem estes
+   `@layer`, uma classe como `.rt-btn` derrotava utilitarios legitimos —
+   `hidden`, `text-[0.875rem]`, `md:inline-flex` — e o botao do header, por
+   exemplo, continuava visivel no celular.
+
+   Com as camadas declaradas, a ordem passa a ser
+   theme -> base -> components -> utilities, e o utilitario vence, que e o
+   comportamento esperado por quem escreve a classe no JSX.
    ========================================================================== */
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
+@layer base {
+  /* ==========================================================================
+     Base
+     ========================================================================== */
 
-html {
-  scroll-behavior: smooth;
-  /* Evita que o header fixo cubra o alvo da ancora. */
-  scroll-padding-top: calc(var(--header-h) + 1rem);
-  -webkit-text-size-adjust: 100%;
-}
-
-body {
-  margin: 0;
-  background-color: var(--color-navy-900);
-  color: var(--color-ink);
-  font-family: var(--font-body);
-  font-size: 1rem;
-  line-height: 1.65;
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
-  /* Sem overflow horizontal em nenhum breakpoint. */
-  overflow-x: clip;
-}
-
-/* Trava de scroll enquanto um modal esta aberto. */
-body[data-scroll-locked="true"] {
-  overflow: hidden;
-}
-
-h1,
-h2,
-h3,
-h4 {
-  font-family: var(--font-display);
-  font-weight: 700;
-  margin: 0;
-  text-wrap: balance;
-}
-
-p {
-  margin: 0;
-  text-wrap: pretty;
-}
-
-a {
-  color: inherit;
-  text-decoration: none;
-}
-
-button {
-  font: inherit;
-  color: inherit;
-}
-
-img,
-svg,
-video {
-  display: block;
-  max-width: 100%;
-}
-
-/* Foco visivel e consistente. Nunca removido sem substituto. */
-:focus-visible {
-  outline: 2px solid var(--color-blue-soft);
-  outline-offset: 3px;
-  border-radius: 4px;
-}
-
-::selection {
-  background: var(--color-blue);
-  color: var(--color-void);
-}
-
-/* ==========================================================================
-   Utilitarios de layout
-   ========================================================================== */
-
-.rt-container {
-  width: min(100% - 2 * var(--gutter), var(--container));
-  margin-inline: auto;
-}
-
-.rt-container-wide {
-  width: min(100% - 2 * var(--gutter), var(--container-wide));
-  margin-inline: auto;
-}
-
-.rt-section {
-  padding-block: var(--section-rhythm);
-  position: relative;
-}
-
-/* Secoes de respiro entre cenas intensas. */
-.rt-section-tight {
-  padding-block: var(--section-rhythm-tight);
-}
-
-.rt-eyebrow {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 500;
-  line-height: 1.4;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--color-ink-dim);
-}
-
-.rt-lead {
-  font-size: var(--fs-lead);
-  line-height: 1.55;
-  color: var(--color-ink-muted);
-  max-width: 52ch;
-}
-
-.rt-prose {
-  color: var(--color-ink-muted);
-  max-width: 68ch;
-}
-
-/* Hairline dourada. Orcamento: no maximo uma por secao. */
-.rt-rule-gold {
-  height: 1px;
-  width: 3rem;
-  background: linear-gradient(90deg, var(--color-gold), transparent);
-}
-
-.rt-visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-  border: 0;
-}
-
-/* Link de pular navegacao. */
-.rt-skip {
-  position: absolute;
-  top: 0.75rem;
-  left: 0.75rem;
-  z-index: 200;
-  padding: 0.75rem 1.25rem;
-  background: var(--color-blue);
-  color: var(--color-void);
-  border-radius: var(--radius-md);
-  font-weight: 600;
-  transform: translateY(-200%);
-  transition: transform var(--dur-base) var(--ease);
-}
-
-.rt-skip:focus-visible {
-  transform: translateY(0);
-}
-
-/* ==========================================================================
-   Botoes
-   ========================================================================== */
-
-.rt-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  min-height: 48px;
-  padding-inline: 1.5rem;
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  font-family: var(--font-body);
-  font-size: 0.9375rem;
-  font-weight: 600;
-  line-height: 1;
-  cursor: pointer;
-  text-align: center;
-  transition:
-    background-color var(--dur-base) var(--ease),
-    border-color var(--dur-base) var(--ease),
-    color var(--dur-base) var(--ease),
-    transform var(--dur-base) var(--ease);
-}
-
-/* Azul eletrico com texto quase preto: 5.17:1.
-   Branco sobre azul daria 3.89:1 e reprovaria. */
-.rt-btn-primary {
-  background: var(--color-blue);
-  color: var(--color-void);
-}
-
-.rt-btn-secondary {
-  background: transparent;
-  color: var(--color-ink);
-  border-color: var(--rt-line-strong);
-}
-
-.rt-btn-ghost {
-  background: transparent;
-  color: var(--color-ink-muted);
-  min-height: 44px;
-  padding-inline: 0.75rem;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .rt-btn-primary:hover {
-    background: var(--color-blue-soft);
-    transform: translateY(-1px);
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
   }
 
-  .rt-btn-secondary:hover {
-    border-color: var(--color-blue);
-    background: var(--rt-blue-dim);
+  html {
+    scroll-behavior: smooth;
+    /* Evita que o header fixo cubra o alvo da ancora. */
+    scroll-padding-top: calc(var(--header-h) + 1rem);
+    -webkit-text-size-adjust: 100%;
   }
 
-  .rt-btn-ghost:hover {
+  body {
+    margin: 0;
+    background-color: var(--color-navy-900);
     color: var(--color-ink);
-  }
-}
-
-.rt-btn:active {
-  transform: translateY(0) scale(0.985);
-}
-
-.rt-btn:disabled,
-.rt-btn[aria-disabled="true"] {
-  opacity: 0.55;
-  cursor: not-allowed;
-  transform: none;
-}
-
-/* Link com underline animado por background-size (nao afeta layout). */
-.rt-link {
-  color: var(--color-blue-soft);
-  background-image: linear-gradient(currentColor, currentColor);
-  background-repeat: no-repeat;
-  background-position: 0 100%;
-  background-size: 100% 1px;
-  transition: background-size var(--dur-base) var(--ease);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .rt-link:hover {
-    background-size: 0% 1px;
-    background-position: 100% 100%;
-  }
-}
-
-/* ==========================================================================
-   Superficies
-   ========================================================================== */
-
-.rt-card {
-  background: var(--color-navy-700);
-  border: 1px solid var(--rt-line);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
-  transition:
-    border-color var(--dur-base) var(--ease),
-    transform var(--dur-base) var(--ease);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .rt-card:hover {
-    border-color: var(--rt-line-strong);
-    transform: translateY(-2px);
-  }
-}
-
-/* ==========================================================================
-   Reveal por IntersectionObserver
-   O conteudo e visivel por padrao. So fica oculto DEPOIS que o runtime de
-   motion confirma que vai anima-lo — assim nada some se o JS falhar.
-   ========================================================================== */
-
-[data-reveal-root][data-motion-ready="true"] [data-reveal]:not(.is-visible) {
-  opacity: 0;
-  transform: translateY(1.75rem);
-}
-
-[data-reveal] {
-  transition:
-    opacity 600ms var(--ease),
-    transform 600ms var(--ease);
-  transition-delay: var(--reveal-delay, 0ms);
-}
-
-[data-reveal].is-visible {
-  opacity: 1;
-  transform: none;
-}
-
-/* ==========================================================================
-   Placeholders abstratos de marca
-   Composicoes CSS. Nao ha imagem, nao ha IA, nao ha banco de imagens.
-   Nunca exibem a palavra "placeholder" ao visitante.
-   ========================================================================== */
-
-.rt-frame {
-  position: relative;
-  overflow: hidden;
-  border-radius: var(--radius-xl);
-  border: 1px solid var(--rt-line);
-  background: var(--color-navy-800);
-  isolation: isolate;
-}
-
-/* Malha geometrica discreta, comum a todos os frames. */
-.rt-frame::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(var(--rt-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--rt-line) 1px, transparent 1px);
-  background-size: 48px 48px;
-  mask-image: radial-gradient(120% 100% at 30% 0%, #000 20%, transparent 78%);
-  opacity: 0.7;
-}
-
-/* Campo profundo — Hero e chamada final. */
-.rt-frame-deep-field::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(75% 55% at 22% 18%, rgba(46, 123, 255, 0.3), transparent 62%),
-    radial-gradient(50% 45% at 82% 78%, rgba(212, 175, 55, 0.1), transparent 65%),
-    linear-gradient(160deg, var(--color-navy-800) 0%, var(--color-void) 82%);
-}
-
-/* Moldura de projeto — NAO finge ser a interface do site do cliente. */
-.rt-frame-project::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(115deg, rgba(46, 123, 255, 0.16) 0%, transparent 46%),
-    radial-gradient(90% 70% at 50% 120%, rgba(46, 123, 255, 0.14), transparent 70%),
-    linear-gradient(180deg, var(--color-navy-700), var(--color-navy-900));
-}
-
-/* Retrato abstrato — nunca sugere pessoa, silhueta ou rosto. */
-.rt-frame-portrait::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(60% 50% at 50% 22%, rgba(232, 217, 181, 0.16), transparent 68%),
-    radial-gradient(80% 60% at 50% 108%, rgba(46, 123, 255, 0.2), transparent 72%),
-    linear-gradient(170deg, var(--color-navy-700), var(--color-navy-900));
-}
-
-/* Grao discreto, aplicado por cima de qualquer frame. */
-.rt-grain {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.05;
-  mix-blend-mode: overlay;
-  background-image: repeating-conic-gradient(
-    from 0deg at 50% 50%,
-    #fff 0deg 1deg,
-    transparent 1deg 2deg
-  );
-  background-size: 3px 3px;
-}
-
-/* ==========================================================================
-   Hero — dois modos de layout
-
-   `flow`      estado base, renderizado no servidor. Todos os momentos em
-               coluna, legiveis sem JavaScript. Tambem e o estado de
-               `prefers-reduced-motion`.
-   `cinematic` elevado pela timeline GSAP antes da pintura. Cena fixada com
-               os momentos sobrepostos, controlados pelo scrub.
-   ========================================================================== */
-
-.rt-hero {
-  position: relative;
-  background: var(--color-void);
-}
-
-.rt-hero-frame {
-  position: relative;
-  overflow: hidden;
-}
-
-.rt-hero-stage {
-  position: relative;
-  z-index: 1;
-}
-
-.rt-hero-copy {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: var(--fs-h1);
-  line-height: 1.04;
-  letter-spacing: -0.025em;
-  color: var(--color-ink);
-  margin: 0;
-  max-width: 20ch;
-  text-wrap: balance;
-}
-
-.rt-hero-cta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.875rem;
-}
-
-.rt-hero-cue {
-  display: none;
-}
-
-/* --- Modo flow (base, sem JS, e reduced motion) ------------------------- */
-
-.rt-hero[data-scene="flow"] .rt-hero-frame {
-  padding-block: calc(var(--header-h) + 3rem) var(--section-rhythm);
-}
-
-.rt-hero[data-scene="flow"] .rt-hero-stage {
-  width: min(100% - 2 * var(--gutter), var(--container));
-  margin-inline: auto;
-  display: flex;
-  flex-direction: column;
-  gap: clamp(2.5rem, 5vw, 4rem);
-}
-
-/* O momento de assinatura recebe o peso maior tambem no modo flow. */
-.rt-hero[data-scene="flow"] .rt-hero-beat[data-beat-tone="warm"] .rt-hero-copy {
-  font-size: var(--fs-display);
-}
-
-/* --- Modo cinematic (elevado por GSAP) ---------------------------------- */
-
-.rt-hero[data-scene="cinematic"] .rt-hero-frame {
-  height: 100svh;
-  min-height: 34rem;
-  display: grid;
-}
-
-.rt-hero[data-scene="cinematic"] .rt-hero-stage {
-  position: absolute;
-  inset: 0;
-  width: min(100% - 2 * var(--gutter), var(--container));
-  margin-inline: auto;
-}
-
-.rt-hero[data-scene="cinematic"] .rt-hero-beat {
-  position: absolute;
-  max-width: min(38rem, 82%);
-}
-
-.rt-hero[data-scene="cinematic"] .rt-hero-copy {
-  font-size: var(--fs-display);
-  max-width: 16ch;
-}
-
-.rt-hero[data-scene="cinematic"] .rt-hero-cta {
-  position: absolute;
-  left: 0;
-  bottom: clamp(3rem, 9vh, 6rem);
-}
-
-.rt-hero[data-scene="cinematic"] .rt-hero-cue {
-  position: absolute;
-  left: 50%;
-  bottom: 1.75rem;
-  translate: -50% 0;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--color-ink-dim);
-}
-
-/* Posicoes deliberadamente assimetricas. Nunca tudo centralizado. */
-@media (min-width: 1024px) {
-  .rt-hero[data-scene="cinematic"] .rt-hero-beat[data-beat-align="left-low"] {
-    left: 2%;
-    bottom: 26%;
-  }
-  .rt-hero[data-scene="cinematic"] .rt-hero-beat[data-beat-align="left-mid"] {
-    left: 2%;
-    top: 38%;
-  }
-  .rt-hero[data-scene="cinematic"] .rt-hero-beat[data-beat-align="right-mid"] {
-    right: 2%;
-    top: 32%;
-    text-align: right;
-  }
-  .rt-hero[data-scene="cinematic"] .rt-hero-beat[data-beat-align="right-mid"] .rt-hero-copy {
-    margin-left: auto;
-  }
-  .rt-hero[data-scene="cinematic"] .rt-hero-beat[data-beat-align="center-low"] {
-    left: 50%;
-    bottom: 30%;
-    translate: -50% 0;
-    text-align: center;
-  }
-  .rt-hero[data-scene="cinematic"] .rt-hero-beat[data-beat-align="center-low"] .rt-hero-copy {
-    margin-inline: auto;
-  }
-  .rt-hero[data-scene="cinematic"] .rt-hero-beat[data-beat-align="left-high"] {
-    left: 2%;
-    top: 22%;
-  }
-  .rt-hero[data-scene="cinematic"] .rt-hero-beat[data-beat-align="center"] {
-    left: 2%;
-    top: 30%;
-  }
-}
-
-/* Tablet e celular: uma unica regiao segura, longe do header e dos CTAs.
-   O texto nao encosta nas bordas e nao cai atras da barra do navegador. */
-@media (max-width: 1023px) {
-  .rt-hero[data-scene="cinematic"] .rt-hero-beat {
-    left: 0;
-    right: 0;
-    top: calc(var(--header-h) + 12%);
-    max-width: 100%;
+    font-family: var(--font-body);
+    font-size: 1rem;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    /* Sem overflow horizontal em nenhum breakpoint. */
+    overflow-x: clip;
   }
 
-  .rt-hero[data-scene="cinematic"] .rt-hero-copy {
-    font-size: var(--fs-h1);
-    max-width: 100%;
-  }
-
-  .rt-hero[data-scene="cinematic"] .rt-hero-beat[data-beat-align="right-mid"] {
-    text-align: left;
-  }
-
-  .rt-hero[data-scene="cinematic"] .rt-hero-cta {
-    right: 0;
-    bottom: clamp(4.5rem, 12vh, 7rem);
-  }
-
-  .rt-hero[data-scene="cinematic"] .rt-hero-cta .rt-btn {
-    flex: 1 1 auto;
-  }
-}
-
-/* ==========================================================================
-   Accordion — transicao de grid-template-rows, nunca height fixa animada
-   ========================================================================== */
-
-.rt-acc-panel {
-  display: grid;
-  grid-template-rows: 0fr;
-  transition: grid-template-rows 260ms var(--ease);
-}
-
-.rt-acc-panel[data-open="true"] {
-  grid-template-rows: 1fr;
-}
-
-.rt-acc-inner {
-  min-height: 0;
-  overflow: hidden;
-}
-
-/* ==========================================================================
-   Header
-   ========================================================================== */
-
-.rt-header {
-  position: fixed;
-  inset: 0 0 auto 0;
-  z-index: 100;
-  transition:
-    background-color var(--dur-base) var(--ease),
-    border-color var(--dur-base) var(--ease),
-    backdrop-filter var(--dur-base) var(--ease);
-  border-bottom: 1px solid transparent;
-}
-
-.rt-header[data-state="condensed"] {
-  background: rgba(7, 11, 24, 0.82);
-  backdrop-filter: blur(14px);
-  border-bottom-color: var(--rt-line);
-}
-
-.rt-header-inner {
-  width: min(100% - 2 * var(--gutter), var(--container-wide));
-  margin-inline: auto;
-  height: var(--header-h);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-lg);
-  transition: height var(--dur-base) var(--ease);
-}
-
-.rt-header[data-state="condensed"] .rt-header-inner {
-  height: 62px;
-}
-
-.rt-wordmark {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.625rem;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1rem;
-  letter-spacing: -0.01em;
-  color: var(--color-ink);
-}
-
-.rt-wordmark-mark {
-  width: 10px;
-  height: 10px;
-  border-radius: 2px;
-  background: var(--color-blue);
-  box-shadow: 0 0 12px rgba(46, 123, 255, 0.6);
-}
-
-.rt-nav {
-  display: none;
-  gap: var(--space-xl);
-}
-
-@media (min-width: 1024px) {
-  .rt-nav {
-    display: flex;
-  }
-}
-
-.rt-nav-link {
-  font-size: 0.9375rem;
-  color: var(--color-ink-muted);
-  transition: color var(--dur-base) var(--ease);
-  padding-block: 0.5rem;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .rt-nav-link:hover {
-    color: var(--color-ink);
-  }
-}
-
-/* Progresso de leitura. `--progress` e escrita pelo ScrollTrigger. */
-.rt-progress {
-  position: absolute;
-  left: 0;
-  bottom: -1px;
-  height: 2px;
-  width: 100%;
-  transform-origin: left center;
-  transform: scaleX(var(--progress, 0));
-  background: linear-gradient(90deg, var(--color-blue), var(--color-champagne));
-  opacity: 0;
-  transition: opacity var(--dur-base) var(--ease);
-}
-
-.rt-header[data-state="condensed"] .rt-progress {
-  opacity: 1;
-}
-
-.rt-mobile-menu {
-  position: fixed;
-  inset: var(--header-h) 0 0 0;
-  background: var(--color-navy-900);
-  padding: var(--space-xl) var(--gutter) var(--space-3xl);
-  overflow-y: auto;
-}
-
-@media (min-width: 1024px) {
-  .rt-mobile-menu {
-    display: none;
-  }
-}
-
-/* ==========================================================================
-   Dores e transformacao
-   ========================================================================== */
-
-.rt-transform-list {
-  list-style: none;
-  margin: clamp(3rem, 6vw, 4.5rem) 0 0;
-  padding: 0;
-}
-
-.rt-transform-row {
-  --row-heat: 0;
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: var(--space-lg);
-  align-items: baseline;
-  padding-block: 1.375rem;
-  border-top: 1px solid var(--rt-line);
-  position: relative;
-}
-
-/* Hairline que acende conforme a linha se transforma. */
-.rt-transform-row::before {
-  content: "";
-  position: absolute;
-  top: -1px;
-  left: 0;
-  height: 1px;
-  width: calc(var(--row-heat) * 100%);
-  background: linear-gradient(90deg, var(--color-blue), transparent);
-}
-
-.rt-transform-index {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.12em;
-  color: var(--color-ink-dim);
-}
-
-.rt-transform-swap {
-  display: grid;
-}
-
-.rt-transform-state {
-  font-size: clamp(1.0625rem, 1.8vw, 1.375rem);
-  line-height: 1.35;
-}
-
-.rt-transform-label {
-  display: block;
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  margin-bottom: 0.375rem;
-}
-
-.rt-transform-pain {
-  color: var(--color-ink-dim);
-}
-
-.rt-transform-pain .rt-transform-label {
-  color: var(--color-ink-dim);
-}
-
-.rt-transform-solution {
-  color: var(--color-ink);
-}
-
-.rt-transform-solution .rt-transform-label {
-  color: var(--color-blue-soft);
-}
-
-/* Cinematic: os dois estados ocupam a mesma celula e fazem crossfade. */
-.rt-transform[data-scene="cinematic"] .rt-transform-state {
-  grid-area: 1 / 1;
-}
-
-/* Flow / reduced motion: lado a lado, ambos legiveis e rotulados. */
-.rt-transform[data-scene="flow"] .rt-transform-swap {
-  gap: var(--space-md);
-}
-
-@media (min-width: 768px) {
-  .rt-transform[data-scene="flow"] .rt-transform-swap {
-    grid-template-columns: 1fr 1fr;
-    gap: var(--space-2xl);
-  }
-}
-
-/* ==========================================================================
-   Serviços empilhados
-   ========================================================================== */
-
-.rt-stack-section {
-  position: relative;
-  background: var(--color-navy-900);
-}
-
-.rt-stack-frame {
-  position: relative;
-}
-
-.rt-stack-inner {
-  display: flex;
-  flex-direction: column;
-}
-
-.rt-stack-header {
-  padding-top: var(--section-rhythm);
-  padding-bottom: var(--space-2xl);
-}
-
-.rt-stack-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.rt-stack-card {
-  --card-light: 1;
-}
-
-.rt-stack-card-inner {
-  display: flex;
-  flex-direction: column;
-  background: var(--color-navy-700);
-  border: 1px solid var(--rt-line);
-  border-radius: var(--radius-xl);
-  padding: clamp(1.5rem, 3.5vw, 2.75rem);
-  box-shadow: var(--shadow-card);
-  position: relative;
-  overflow: hidden;
-}
-
-/* A luz do card recua junto com a escala quando ele deixa de ser o foco. */
-.rt-stack-card-inner::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(90% 70% at 12% 0%, rgba(46, 123, 255, 0.16), transparent 62%);
-  opacity: var(--card-light);
-  transition: opacity var(--dur-base) var(--ease);
-}
-
-.rt-stack-card-inner > * {
-  position: relative;
-  z-index: 1;
-}
-
-.rt-stack-index {
-  font-family: var(--font-mono);
-  font-size: clamp(1.75rem, 4vw, 2.75rem);
-  line-height: 1;
-  color: var(--color-gold);
-  opacity: calc(0.35 + 0.65 * var(--card-light));
-}
-
-.rt-stack-title {
-  font-size: clamp(1.5rem, 3vw, 2.25rem);
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-  margin-top: 1.5rem;
-}
-
-.rt-stack-includes {
-  list-style: none;
-  margin: 1.75rem 0 0;
-  padding: 0;
-  display: grid;
-  gap: 0.625rem;
-}
-
-.rt-stack-includes li {
-  position: relative;
-  padding-left: 1.25rem;
-  font-size: 0.9375rem;
-  color: var(--color-ink-muted);
-}
-
-.rt-stack-includes li::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0.6em;
-  width: 5px;
-  height: 1px;
-  background: var(--color-blue-soft);
-}
-
-/* --- Modo flow (base e reduced motion): coluna simples ------------------- */
-
-.rt-stack-section[data-scene="flow"] .rt-stack-list {
-  display: grid;
-  gap: var(--space-lg);
-  padding-bottom: var(--section-rhythm);
-}
-
-/* --- Modo sticky (mobile/tablet com motion): sobreposicao curta ---------- */
-
-.rt-stack-section[data-scene="sticky"] .rt-stack-list {
-  display: grid;
-  gap: var(--space-lg);
-  padding-bottom: var(--section-rhythm);
-}
-
-.rt-stack-section[data-scene="sticky"] .rt-stack-card {
-  position: sticky;
-  /* Escalonamento leve: cada card para um pouco abaixo do anterior. */
-  top: calc(var(--header-h) + 1rem);
-}
-
-/* --- Modo cinematic (desktop): pilha absoluta dentro do frame fixado ----- */
-
-.rt-stack-section[data-scene="cinematic"] .rt-stack-frame {
-  height: 100svh;
-  min-height: 40rem;
-  display: flex;
-  align-items: center;
-  overflow: hidden;
-}
-
-.rt-stack-section[data-scene="cinematic"] .rt-stack-inner {
-  display: grid;
-  grid-template-columns: 1fr 1.15fr;
-  gap: var(--space-4xl);
-  align-items: center;
-  width: min(100% - 2 * var(--gutter), var(--container));
-}
-
-.rt-stack-section[data-scene="cinematic"] .rt-stack-header {
-  padding: 0;
-}
-
-.rt-stack-section[data-scene="cinematic"] .rt-stack-list {
-  position: relative;
-  height: min(64vh, 34rem);
-}
-
-.rt-stack-section[data-scene="cinematic"] .rt-stack-card {
-  position: absolute;
-  inset: 0;
-  will-change: transform;
-}
-
-.rt-stack-section[data-scene="cinematic"] .rt-stack-card-inner {
-  height: 100%;
-  justify-content: center;
-}
-
-/* ==========================================================================
-   Portfolio
-   ========================================================================== */
-
-.rt-portfolio {
-  position: relative;
-  background: var(--color-navy-900);
-}
-
-.rt-portfolio-frame {
-  position: relative;
-}
-
-.rt-portfolio-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--space-2xl);
-  padding-top: var(--section-rhythm);
-  padding-bottom: var(--space-2xl);
-}
-
-.rt-portfolio-panels {
-  display: none;
-}
-
-.rt-portfolio-viewport {
-  position: relative;
-}
-
-.rt-portfolio-track {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: var(--space-2xl);
-  width: min(100% - 2 * var(--gutter), var(--container));
-  margin-inline: auto;
-  padding-bottom: var(--section-rhythm);
-}
-
-.rt-portfolio-media {
-  position: relative;
-  aspect-ratio: 16 / 10;
-  border-radius: var(--radius-xl);
-  overflow: hidden;
-  border: 1px solid var(--rt-line);
-  background: var(--color-navy-800);
-}
-
-/* Moldura de marca. Deliberadamente NAO imita a interface do projeto. */
-.rt-portfolio-brandframe {
-  position: absolute;
-  inset: clamp(0.75rem, 2vw, 1.5rem);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: var(--radius-lg);
-  pointer-events: none;
-}
-
-.rt-portfolio-brandframe::before,
-.rt-portfolio-brandframe::after {
-  content: "";
-  position: absolute;
-  background: var(--color-gold);
-  opacity: 0.5;
-}
-
-.rt-portfolio-brandframe::before {
-  top: -1px;
-  left: -1px;
-  width: 2rem;
-  height: 1px;
-}
-
-.rt-portfolio-brandframe::after {
-  bottom: -1px;
-  right: -1px;
-  width: 2rem;
-  height: 1px;
-}
-
-.rt-portfolio-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--space-lg);
-  margin-top: var(--space-lg);
-}
-
-/* --- Modo cinematic (desktop): galeria horizontal ------------------------ */
-
-@media (min-width: 1024px) {
-  .rt-portfolio[data-scene="cinematic"] .rt-portfolio-frame {
-    height: 100svh;
-    min-height: 42rem;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
+  /* Trava de scroll enquanto um modal esta aberto. */
+  body[data-scroll-locked="true"] {
     overflow: hidden;
   }
 
-  .rt-portfolio[data-scene="cinematic"] .rt-portfolio-head {
-    padding-top: 0;
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    margin: 0;
+    text-wrap: balance;
   }
 
-  .rt-portfolio[data-scene="cinematic"] .rt-portfolio-panels {
-    display: grid;
-    min-width: 18rem;
+  p {
+    margin: 0;
+    text-wrap: pretty;
   }
 
-  .rt-portfolio[data-scene="cinematic"] .rt-portfolio-panel {
-    grid-area: 1 / 1;
-    text-align: right;
+  a {
+    color: inherit;
+    text-decoration: none;
   }
 
-  .rt-portfolio[data-scene="cinematic"] .rt-portfolio-track {
+  button {
+    font: inherit;
+    color: inherit;
+  }
+
+  img,
+  svg,
+  video {
+    display: block;
+    max-width: 100%;
+  }
+
+  /* Foco visivel e consistente. Nunca removido sem substituto. */
+  :focus-visible {
+    outline: 2px solid var(--color-blue-soft);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  ::selection {
+    background: var(--color-blue);
+    color: var(--color-void);
+  }
+}
+
+@layer components {
+  /* ==========================================================================
+     Utilitarios de layout
+     ========================================================================== */
+
+  .rt-container {
+    width: min(100% - 2 * var(--gutter), var(--container));
+    margin-inline: auto;
+  }
+
+  .rt-container-wide {
+    width: min(100% - 2 * var(--gutter), var(--container-wide));
+    margin-inline: auto;
+  }
+
+  .rt-section {
+    padding-block: var(--section-rhythm);
+    position: relative;
+  }
+
+  /* Secoes de respiro entre cenas intensas. */
+  .rt-section-tight {
+    padding-block: var(--section-rhythm-tight);
+  }
+
+  .rt-eyebrow {
+    font-family: var(--font-mono);
+    font-size: var(--fs-label);
+    font-weight: 500;
+    line-height: 1.4;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--color-ink-dim);
+  }
+
+  /* Titulo de secao. Centraliza corpo, altura de linha e medida em um lugar
+     so, em vez de repetir as mesmas tres classes em cada secao. */
+  .rt-section-title {
+    font-size: var(--fs-h2);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    max-width: 24ch;
+    text-wrap: balance;
+  }
+
+  .rt-lead {
+    font-size: var(--fs-lead);
+    line-height: 1.55;
+    color: var(--color-ink-muted);
+    max-width: var(--mw-lead);
+  }
+
+  .rt-prose {
+    font-size: var(--fs-body);
+    line-height: 1.65;
+    color: var(--color-ink-muted);
+    max-width: var(--mw-prose);
+  }
+
+  /* Hairline dourada. Orcamento: no maximo uma por secao. */
+  .rt-rule-gold {
+    height: 1px;
+    width: 3rem;
+    background: linear-gradient(90deg, var(--color-gold), transparent);
+  }
+
+  .rt-visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* Link de pular navegacao. */
+  .rt-skip {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+    z-index: 200;
+    padding: 0.75rem 1.25rem;
+    background: var(--color-blue);
+    color: var(--color-void);
+    border-radius: var(--radius-md);
+    font-weight: 600;
+    transform: translateY(-200%);
+    transition: transform var(--dur-base) var(--ease);
+  }
+
+  .rt-skip:focus-visible {
+    transform: translateY(0);
+  }
+
+  /* ==========================================================================
+     Botoes
+     ========================================================================== */
+
+  .rt-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 48px;
+    padding-inline: 1.5rem;
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
+    font-family: var(--font-body);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    text-align: center;
+    transition:
+      background-color var(--dur-base) var(--ease),
+      border-color var(--dur-base) var(--ease),
+      color var(--dur-base) var(--ease),
+      transform var(--dur-base) var(--ease);
+  }
+
+  /* Azul eletrico com texto quase preto: 5.17:1.
+     Branco sobre azul daria 3.89:1 e reprovaria. */
+  .rt-btn-primary {
+    background: var(--color-blue);
+    color: var(--color-void);
+  }
+
+  .rt-btn-secondary {
+    background: transparent;
+    color: var(--color-ink);
+    border-color: var(--rt-line-strong);
+  }
+
+  .rt-btn-ghost {
+    background: transparent;
+    color: var(--color-ink-muted);
+    min-height: 44px;
+    padding-inline: 0.75rem;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .rt-btn-primary:hover {
+      background: var(--color-blue-soft);
+      transform: translateY(-1px);
+    }
+
+    .rt-btn-secondary:hover {
+      border-color: var(--color-blue);
+      background: var(--rt-blue-dim);
+    }
+
+    .rt-btn-ghost:hover {
+      color: var(--color-ink);
+    }
+  }
+
+  .rt-btn:active {
+    transform: translateY(0) scale(0.985);
+  }
+
+  .rt-btn:disabled,
+  .rt-btn[aria-disabled="true"] {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  /* Link com underline animado por background-size (nao afeta layout). */
+  .rt-link {
+    color: var(--color-blue-soft);
+    background-image: linear-gradient(currentColor, currentColor);
+    background-repeat: no-repeat;
+    background-position: 0 100%;
+    background-size: 100% 1px;
+    transition: background-size var(--dur-base) var(--ease);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .rt-link:hover {
+      background-size: 0% 1px;
+      background-position: 100% 100%;
+    }
+  }
+
+  /* ==========================================================================
+     Superficies
+     ========================================================================== */
+
+  .rt-card {
+    background: var(--color-navy-700);
+    border: 1px solid var(--rt-line);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    transition:
+      border-color var(--dur-base) var(--ease),
+      transform var(--dur-base) var(--ease);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .rt-card:hover {
+      border-color: var(--rt-line-strong);
+      transform: translateY(-2px);
+    }
+  }
+
+  /* ==========================================================================
+     Reveal por IntersectionObserver
+     O conteudo e visivel por padrao. So fica oculto DEPOIS que o runtime de
+     motion confirma que vai anima-lo — assim nada some se o JS falhar.
+     ========================================================================== */
+
+  [data-reveal-root][data-motion-ready="true"] [data-reveal]:not(.is-visible) {
+    opacity: 0;
+    transform: translateY(1.75rem);
+  }
+
+  [data-reveal] {
+    transition:
+      opacity 600ms var(--ease),
+      transform 600ms var(--ease);
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+
+  [data-reveal].is-visible {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* ==========================================================================
+     Placeholders abstratos de marca
+     Composicoes CSS. Nao ha imagem, nao ha IA, nao ha banco de imagens.
+     Nunca exibem a palavra "placeholder" ao visitante.
+     ========================================================================== */
+
+  .rt-frame {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius-xl);
+    border: 1px solid var(--rt-line);
+    background: var(--color-navy-800);
+    isolation: isolate;
+  }
+
+  /* Modo `fill`: a altura vem do container, nao da proporcao. A proporcao
+     continua sendo respeitada pelo container externo. */
+  .rt-frame[data-asset-fill="true"] {
+    height: 100%;
+    width: 100%;
+  }
+
+  /* Malha geometrica discreta, comum a todos os frames. */
+  .rt-frame::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--rt-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--rt-line) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: radial-gradient(120% 100% at 30% 0%, #000 20%, transparent 78%);
+    opacity: 0.7;
+  }
+
+  /* Campo profundo — Hero e chamada final. */
+  .rt-frame-deep-field::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(75% 55% at 22% 18%, rgba(46, 123, 255, 0.3), transparent 62%),
+      radial-gradient(50% 45% at 82% 78%, rgba(212, 175, 55, 0.1), transparent 65%),
+      linear-gradient(160deg, var(--color-navy-800) 0%, var(--color-void) 82%);
+  }
+
+  /* Moldura de projeto — NAO finge ser a interface do site do cliente. */
+  .rt-frame-project::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(115deg, rgba(46, 123, 255, 0.16) 0%, transparent 46%),
+      radial-gradient(90% 70% at 50% 120%, rgba(46, 123, 255, 0.14), transparent 70%),
+      linear-gradient(180deg, var(--color-navy-700), var(--color-navy-900));
+  }
+
+  /* Retrato abstrato — nunca sugere pessoa, silhueta ou rosto. */
+  .rt-frame-portrait::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(60% 50% at 50% 22%, rgba(232, 217, 181, 0.16), transparent 68%),
+      radial-gradient(80% 60% at 50% 108%, rgba(46, 123, 255, 0.2), transparent 72%),
+      linear-gradient(170deg, var(--color-navy-700), var(--color-navy-900));
+  }
+
+  /* Grao discreto, aplicado por cima de qualquer frame. */
+  .rt-grain {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.05;
+    mix-blend-mode: overlay;
+    background-image: repeating-conic-gradient(
+      from 0deg at 50% 50%,
+      #fff 0deg 1deg,
+      transparent 1deg 2deg
+    );
+    background-size: 3px 3px;
+  }
+
+  /* ==========================================================================
+     Hero — dois modos de layout
+
+     `flow`      estado base, renderizado no servidor. Todos os momentos em
+                 coluna, legiveis sem JavaScript. Tambem e o estado de
+                 `prefers-reduced-motion`.
+     `cinematic` elevado pela timeline GSAP antes da pintura. Cena fixada com
+                 os momentos sobrepostos, controlados pelo scrub.
+     ========================================================================== */
+
+  .rt-hero {
+    position: relative;
+    background: var(--color-void);
+  }
+
+  .rt-hero-frame {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .rt-hero-stage {
+    position: relative;
+    z-index: 1;
+  }
+
+  .rt-hero-copy {
+    font-family: var(--font-display);
+    font-weight: 700;
+    /* Corpo e medida vem de `[data-beat-length]`; estes sao apenas o padrao. */
+    font-size: var(--fs-hero-medium);
+    max-width: var(--mw-hero-medium);
+    line-height: 1.04;
+    letter-spacing: -0.025em;
+    color: var(--color-ink);
+    margin: 0;
+    text-wrap: balance;
+    /* Nenhuma palavra longa pode escapar da caixa. */
+    overflow-wrap: break-word;
+  }
+
+  /* Corpo por comprimento da frase. `data-beat-length` e derivado da contagem
+     de caracteres em `hero.tsx` — nao ha valor fixo escrito no conteudo. */
+  .rt-hero-copy[data-beat-length="short"] {
+    font-size: var(--fs-hero-short);
+    max-width: var(--mw-hero-short);
+  }
+
+  .rt-hero-copy[data-beat-length="medium"] {
+    font-size: var(--fs-hero-medium);
+    max-width: var(--mw-hero-medium);
+  }
+
+  .rt-hero-copy[data-beat-length="long"] {
+    font-size: var(--fs-hero-long);
+    max-width: var(--mw-hero-long);
+    line-height: 1.1;
+  }
+
+  .rt-hero-cta {
     display: flex;
-    width: max-content;
-    padding-inline: var(--gutter);
-    padding-bottom: 0;
-    margin-inline: 0;
-    gap: var(--space-2xl);
+    flex-wrap: wrap;
+    gap: 0.875rem;
+  }
+
+  .rt-hero-cue {
+    display: none;
+  }
+
+  /* --- Modo flow (base, sem JS, e reduced motion) ------------------------- */
+
+  .rt-hero[data-scene="flow"] .rt-hero-frame {
+    padding-block: calc(var(--header-h) + 3rem) var(--section-rhythm);
+  }
+
+  .rt-hero[data-scene="flow"] .rt-hero-stage {
+    width: min(100% - 2 * var(--gutter), var(--container));
+    margin-inline: auto;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(2.5rem, 5vw, 4rem);
+  }
+
+  .rt-hero[data-scene="flow"] .rt-hero-copy-area {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(2.5rem, 5vw, 4rem);
+  }
+
+  /* --- Modo cinematic (elevado por GSAP) ----------------------------------
+
+     O palco e um GRID DE DUAS FAIXAS:
+
+       linha 1  area de copy  (1fr — absorve toda a folga)
+       linha 2  faixa de CTA  (auto — altura propria, sempre reservada)
+
+     Os momentos vivem apenas na linha 1 e sao posicionados por
+     `align-self`/`justify-self`, nunca por coordenadas absolutas. Com isso
+     um momento nao tem como crescer para dentro da faixa dos botoes: o grid
+     nao permite. A faixa de CTA reserva altura mesmo enquanto invisivel,
+     entao a composicao nao salta quando os botoes aparecem.
+     ---------------------------------------------------------------------- */
+
+  .rt-hero[data-scene="cinematic"] .rt-hero-frame {
+    height: 100svh;
+    min-height: 30rem;
+    display: grid;
+    overflow: hidden;
+  }
+
+  .rt-hero[data-scene="cinematic"] .rt-hero-stage {
+    position: absolute;
+    inset: 0;
+    width: min(100% - 2 * var(--gutter), var(--container));
+    margin-inline: auto;
+    display: grid;
+    grid-template-rows: 1fr auto;
+    row-gap: clamp(1rem, 3vh, 2rem);
+    /* Margens de seguranca: header em cima, indicador de scroll embaixo. */
+    padding-block: calc(var(--header-h) + clamp(0.5rem, 3vh, 2rem)) clamp(3.25rem, 8vh, 5rem);
+  }
+
+  .rt-hero[data-scene="cinematic"] .rt-hero-copy-area {
+    position: relative;
+    display: grid;
+    /* `min-height: 0` permite que a faixa 1fr encolha de verdade em telas
+       baixas em vez de empurrar a faixa de CTA para fora. */
+    min-height: 0;
+  }
+
+  .rt-hero[data-scene="cinematic"] .rt-hero-beat {
+    /* Todos os momentos ocupam a mesma celula e se alternam no tempo. */
+    grid-area: 1 / 1;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .rt-hero[data-scene="cinematic"] .rt-hero-cta {
+    position: relative;
+    z-index: 2;
+  }
+
+  .rt-hero[data-scene="cinematic"] .rt-hero-cue {
+    position: absolute;
+    left: 50%;
+    bottom: 1.25rem;
+    translate: -50% 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--color-ink-dim);
+  }
+
+  /* Composicao assimetrica por alinhamento de grid — sem `top`/`left`
+     percentuais, que quebravam quando a frase mudava de altura. */
+  @media (min-width: 1024px) {
+    .rt-hero[data-scene="cinematic"] .rt-hero-beat[data-beat-align="left-low"] {
+      align-self: end;
+      justify-self: start;
+    }
+    .rt-hero[data-scene="cinematic"] .rt-hero-beat[data-beat-align="left-mid"] {
+      align-self: center;
+      justify-self: start;
+    }
+    .rt-hero[data-scene="cinematic"] .rt-hero-beat[data-beat-align="right-mid"] {
+      align-self: center;
+      justify-self: end;
+      text-align: right;
+    }
+    .rt-hero[data-scene="cinematic"] .rt-hero-beat[data-beat-align="center-low"] {
+      align-self: end;
+      justify-self: center;
+      text-align: center;
+    }
+    .rt-hero[data-scene="cinematic"] .rt-hero-beat[data-beat-align="left-high"] {
+      align-self: start;
+      justify-self: start;
+    }
+    .rt-hero[data-scene="cinematic"] .rt-hero-beat[data-beat-align="center"] {
+      align-self: center;
+      justify-self: start;
+    }
+  }
+
+  /* Notebook de viewport baixa: a composicao vertical perde sentido quando
+     sobra pouca altura. Tudo converge para o centro, com corpo menor. */
+  @media (min-width: 1024px) and (max-height: 760px) {
+    .rt-hero[data-scene="cinematic"] .rt-hero-beat {
+      align-self: center;
+    }
+  }
+
+  /* Tablet e celular: uma unica regiao segura. O texto ocupa a largura
+     inteira da area de copy e nunca disputa espaco com os botoes. */
+  @media (max-width: 1023px) {
+    .rt-hero[data-scene="cinematic"] .rt-hero-beat {
+      align-self: center;
+      justify-self: start;
+      text-align: left;
+    }
+
+    .rt-hero[data-scene="cinematic"] .rt-hero-copy {
+      max-width: 100%;
+    }
+
+    .rt-hero[data-scene="cinematic"] .rt-hero-cta .rt-btn {
+      flex: 1 1 14rem;
+    }
+  }
+
+  /* ==========================================================================
+     Accordion — transicao de grid-template-rows, nunca height fixa animada
+     ========================================================================== */
+
+  .rt-acc-panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 260ms var(--ease);
+  }
+
+  .rt-acc-panel[data-open="true"] {
+    grid-template-rows: 1fr;
+  }
+
+  .rt-acc-inner {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  /* ==========================================================================
+     Header
+     ========================================================================== */
+
+  .rt-header {
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: 100;
+    transition:
+      background-color var(--dur-base) var(--ease),
+      border-color var(--dur-base) var(--ease),
+      backdrop-filter var(--dur-base) var(--ease);
+    border-bottom: 1px solid transparent;
+  }
+
+  .rt-header[data-state="condensed"] {
+    background: rgba(7, 11, 24, 0.82);
+    backdrop-filter: blur(14px);
+    border-bottom-color: var(--rt-line);
+  }
+
+  .rt-header-inner {
+    width: min(100% - 2 * var(--gutter), var(--container-wide));
+    margin-inline: auto;
+    height: var(--header-h);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-lg);
+    transition: height var(--dur-base) var(--ease);
+  }
+
+  .rt-header[data-state="condensed"] .rt-header-inner {
+    height: 62px;
+  }
+
+  .rt-wordmark {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1rem;
+    letter-spacing: -0.01em;
+    color: var(--color-ink);
+  }
+
+  .rt-wordmark-mark {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    background: var(--color-blue);
+    box-shadow: 0 0 12px rgba(46, 123, 255, 0.6);
+  }
+
+  .rt-nav {
+    display: none;
+    gap: var(--space-xl);
+  }
+
+  @media (min-width: 1024px) {
+    .rt-nav {
+      display: flex;
+    }
+  }
+
+  .rt-nav-link {
+    font-size: 0.9375rem;
+    color: var(--color-ink-muted);
+    transition: color var(--dur-base) var(--ease);
+    padding-block: 0.5rem;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .rt-nav-link:hover {
+      color: var(--color-ink);
+    }
+  }
+
+  /* Progresso de leitura. `--progress` e escrita pelo ScrollTrigger. */
+  .rt-progress {
+    position: absolute;
+    left: 0;
+    bottom: -1px;
+    height: 2px;
+    width: 100%;
+    transform-origin: left center;
+    transform: scaleX(var(--progress, 0));
+    background: linear-gradient(90deg, var(--color-blue), var(--color-champagne));
+    opacity: 0;
+    transition: opacity var(--dur-base) var(--ease);
+  }
+
+  .rt-header[data-state="condensed"] .rt-progress {
+    opacity: 1;
+  }
+
+  .rt-mobile-menu {
+    position: fixed;
+    inset: var(--header-h) 0 0 0;
+    background: var(--color-navy-900);
+    padding: var(--space-xl) var(--gutter) var(--space-3xl);
+    overflow-y: auto;
+  }
+
+  @media (min-width: 1024px) {
+    .rt-mobile-menu {
+      display: none;
+    }
+  }
+
+  /* ==========================================================================
+     Dores e transformacao
+     ========================================================================== */
+
+  .rt-transform-list {
+    list-style: none;
+    margin: clamp(3rem, 6vw, 4.5rem) 0 0;
+    padding: 0;
+  }
+
+  .rt-transform-row {
+    --row-heat: 0;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: var(--space-lg);
+    align-items: baseline;
+    /* Ritmo vertical maior: da tempo de leitura entre uma troca e a seguinte,
+       e evita que varias linhas se transformem no mesmo instante. */
+    padding-block: clamp(1.25rem, 2.6vh, 2.125rem);
+    border-top: 1px solid var(--rt-line);
+    position: relative;
+  }
+
+  /* Hairline que acende conforme a linha se transforma. */
+  .rt-transform-row::before {
+    content: "";
+    position: absolute;
+    top: -1px;
+    left: 0;
+    height: 1px;
+    width: calc(var(--row-heat) * 100%);
+    background: linear-gradient(90deg, var(--color-blue), transparent);
+  }
+
+  .rt-transform-index {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.12em;
+    color: var(--color-ink-dim);
+  }
+
+  .rt-transform-swap {
+    display: grid;
+  }
+
+  .rt-transform-state {
+    font-size: clamp(1.0625rem, 1.8vw, 1.375rem);
+    line-height: 1.35;
+  }
+
+  .rt-transform-label {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    margin-bottom: 0.375rem;
+  }
+
+  .rt-transform-pain {
+    color: var(--color-ink-dim);
+  }
+
+  .rt-transform-pain .rt-transform-label {
+    color: var(--color-ink-dim);
+  }
+
+  .rt-transform-solution {
+    color: var(--color-ink);
+  }
+
+  .rt-transform-solution .rt-transform-label {
+    color: var(--color-blue-soft);
+  }
+
+  /* Cinematic: os dois estados ocupam a mesma celula e fazem crossfade. */
+  .rt-transform[data-scene="cinematic"] .rt-transform-state {
+    grid-area: 1 / 1;
+  }
+
+  /* Flow / reduced motion: lado a lado, ambos legiveis e rotulados. */
+  .rt-transform[data-scene="flow"] .rt-transform-swap {
+    gap: var(--space-md);
+  }
+
+  @media (min-width: 768px) {
+    .rt-transform[data-scene="flow"] .rt-transform-swap {
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-2xl);
+    }
+  }
+
+  /* ==========================================================================
+     Serviços empilhados
+     ========================================================================== */
+
+  .rt-stack-section {
+    position: relative;
+    background: var(--color-navy-900);
+  }
+
+  .rt-stack-frame {
+    position: relative;
+  }
+
+  .rt-stack-inner {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .rt-stack-header {
+    padding-top: var(--section-rhythm);
+    padding-bottom: var(--space-2xl);
+  }
+
+  .rt-stack-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .rt-stack-card {
+    --card-light: 1;
+  }
+
+  .rt-stack-card-inner {
+    display: flex;
+    flex-direction: column;
+    background: var(--color-navy-700);
+    border: 1px solid var(--rt-line);
+    border-radius: var(--radius-xl);
+    padding: clamp(1.5rem, 3.5vw, 2.75rem);
+    box-shadow: var(--shadow-card);
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* A luz do card recua junto com a escala quando ele deixa de ser o foco. */
+  .rt-stack-card-inner::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(90% 70% at 12% 0%, rgba(46, 123, 255, 0.16), transparent 62%);
+    opacity: var(--card-light);
+    transition: opacity var(--dur-base) var(--ease);
+  }
+
+  .rt-stack-card-inner > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  .rt-stack-index {
+    font-family: var(--font-mono);
+    font-size: clamp(1.75rem, 4vw, 2.75rem);
+    line-height: 1;
+    color: var(--color-gold);
+    opacity: calc(0.35 + 0.65 * var(--card-light));
+  }
+
+  .rt-stack-title {
+    font-size: var(--fs-card-title);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    margin-top: 1.5rem;
+    text-wrap: balance;
+  }
+
+  .rt-stack-includes {
+    list-style: none;
+    margin: 1.75rem 0 0;
+    padding: 0;
+    display: grid;
+    gap: 0.625rem;
+  }
+
+  .rt-stack-includes li {
+    position: relative;
+    padding-left: 1.25rem;
+    font-size: 0.9375rem;
+    color: var(--color-ink-muted);
+  }
+
+  .rt-stack-includes li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0.6em;
+    width: 5px;
+    height: 1px;
+    background: var(--color-blue-soft);
+  }
+
+  /* --- Modo flow (base e reduced motion): coluna simples ------------------- */
+
+  .rt-stack-section[data-scene="flow"] .rt-stack-list {
+    display: grid;
+    gap: var(--space-lg);
+    padding-bottom: var(--section-rhythm);
+  }
+
+  /* --- Modo sticky (mobile/tablet com motion): sobreposicao curta ---------- */
+
+  .rt-stack-section[data-scene="sticky"] .rt-stack-list {
+    display: grid;
+    gap: var(--space-lg);
+    padding-bottom: var(--section-rhythm);
+  }
+
+  .rt-stack-section[data-scene="sticky"] .rt-stack-card {
+    position: sticky;
+    /* Escalonamento leve: cada card para um pouco abaixo do anterior. */
+    top: calc(var(--header-h) + 1rem);
+  }
+
+  /* --- Modo cinematic (desktop): pilha absoluta dentro do frame fixado ----- */
+
+  .rt-stack-section[data-scene="cinematic"] .rt-stack-frame {
+    height: 100svh;
+    /* Reduzido de 40rem: em notebook 1366x768 o valor anterior obrigava o
+       frame a exceder a viewport e o rodape do card era cortado. */
+    min-height: 32rem;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+  }
+
+  .rt-stack-section[data-scene="cinematic"] .rt-stack-inner {
+    display: grid;
+    grid-template-columns: 1fr 1.15fr;
+    gap: var(--space-4xl);
+    align-items: center;
+    width: min(100% - 2 * var(--gutter), var(--container));
+  }
+
+  .rt-stack-section[data-scene="cinematic"] .rt-stack-header {
+    padding: 0;
+  }
+
+  .rt-stack-section[data-scene="cinematic"] .rt-stack-list {
+    position: relative;
+    /* `dvh` acompanha a barra de endereco; o piso garante que o card continue
+       legivel mesmo em viewport curta. */
+    height: clamp(20rem, 64dvh, 34rem);
+  }
+
+  /* Notebook de viewport baixa: o card compacta em vez de cortar. */
+  @media (min-width: 1024px) and (max-height: 800px) {
+    .rt-stack-section[data-scene="cinematic"] .rt-stack-card-inner {
+      padding: clamp(1.25rem, 2.6vh, 1.75rem) clamp(1.5rem, 2.5vw, 2rem);
+    }
+
+    .rt-stack-section[data-scene="cinematic"] .rt-stack-includes {
+      margin-top: 1rem;
+      gap: 0.4rem;
+    }
+
+    .rt-stack-section[data-scene="cinematic"] .rt-stack-card-inner .rt-btn {
+      margin-top: 1.25rem;
+    }
+  }
+
+  .rt-stack-section[data-scene="cinematic"] .rt-stack-card {
+    position: absolute;
+    inset: 0;
     will-change: transform;
   }
 
-  .rt-portfolio[data-scene="cinematic"] .rt-portfolio-item {
-    width: min(72vw, 60rem);
-    flex: 0 0 auto;
+  .rt-stack-section[data-scene="cinematic"] .rt-stack-card-inner {
+    height: 100%;
+    justify-content: center;
   }
-}
 
-/* ==========================================================================
-   Processo
-   ========================================================================== */
+  /* ==========================================================================
+     Portfolio
+     ========================================================================== */
 
-.rt-process-list {
-  list-style: none;
-  position: relative;
-  margin: clamp(3rem, 6vw, 4.5rem) 0 0;
-  padding: 0 0 0 clamp(2.25rem, 5vw, 3.5rem);
-}
-
-.rt-process-line {
-  position: absolute;
-  left: clamp(0.9rem, 2vw, 1.4rem);
-  top: 0.5rem;
-  bottom: 0.5rem;
-  width: 1px;
-  background: linear-gradient(180deg, var(--color-blue), var(--color-champagne));
-}
-
-/* Trilho apagado por tras da linha que se preenche. */
-.rt-process-list::before {
-  content: "";
-  position: absolute;
-  left: clamp(0.9rem, 2vw, 1.4rem);
-  top: 0.5rem;
-  bottom: 0.5rem;
-  width: 1px;
-  background: var(--rt-line);
-}
-
-.rt-process-step {
-  --step-active: 0;
-  position: relative;
-  padding-block: 1.25rem;
-}
-
-.rt-process-marker {
-  position: absolute;
-  left: calc(-1 * clamp(2.25rem, 5vw, 3.5rem));
-  top: 1.5rem;
-  width: clamp(1.8rem, 4vw, 2.8rem);
-  text-align: center;
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.1em;
-  color: var(--color-ink-dim);
-  background: var(--color-navy-800);
-  padding-block: 0.25rem;
-}
-
-.rt-process-name {
-  font-size: clamp(1.125rem, 2vw, 1.375rem);
-  line-height: 1.2;
-  /* A etapa ativa ganha foco; as inativas recuam sem sumir. */
-  color: color-mix(
-    in srgb,
-    var(--color-ink) calc(var(--step-active) * 100%),
-    var(--color-ink-dim)
-  );
-}
-
-/* ==========================================================================
-   Chamada final
-   ========================================================================== */
-
-.rt-final {
-  position: relative;
-  overflow: hidden;
-  padding-block: clamp(6rem, 14vw, 11rem);
-  background: var(--color-void);
-  isolation: isolate;
-}
-
-.rt-final-layer {
-  position: absolute;
-  inset: -18%;
-  will-change: transform;
-}
-
-.rt-final-layer-a {
-  background: radial-gradient(
-    58% 48% at 50% 42%,
-    rgba(46, 123, 255, calc(0.16 * var(--cta-light, 0.35) * 2)),
-    transparent 68%
-  );
-}
-
-.rt-final-layer-b {
-  background:
-    radial-gradient(
-      40% 34% at 72% 74%,
-      rgba(232, 217, 181, calc(0.1 * var(--cta-light, 0.35) * 2)),
-      transparent 70%
-    ),
-    linear-gradient(180deg, transparent 40%, rgba(5, 7, 15, 0.9) 100%);
-}
-
-/* ==========================================================================
-   Botao flutuante de WhatsApp
-   ========================================================================== */
-
-.rt-wa-float {
-  position: fixed;
-  right: clamp(1rem, 3vw, 2rem);
-  bottom: clamp(1rem, 3vw, 2rem);
-  z-index: 90;
-  display: grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  border-radius: 999px;
-  background: var(--color-blue);
-  color: var(--color-void);
-  box-shadow: 0 16px 40px -16px rgba(46, 123, 255, 0.8);
-  transition: transform var(--dur-base) var(--ease);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .rt-wa-float:hover {
-    transform: translateY(-2px);
+  .rt-portfolio {
+    position: relative;
+    background: var(--color-navy-900);
   }
-}
 
-.rt-wa-pulse {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  border: 1px solid var(--color-blue);
-  animation: rt-pulse 2.4s var(--ease) infinite;
-}
-
-/* Pausa quando o usuario esta interagindo com o proprio botao. */
-.rt-wa-float:hover .rt-wa-pulse,
-.rt-wa-float:focus-visible .rt-wa-pulse {
-  animation-play-state: paused;
-}
-
-@keyframes rt-pulse {
-  0% {
-    transform: scale(1);
-    opacity: 0.7;
+  .rt-portfolio-frame {
+    position: relative;
   }
-  70% {
-    transform: scale(1.45);
-    opacity: 0;
+
+  .rt-portfolio-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-2xl);
+    padding-top: var(--section-rhythm);
+    padding-bottom: var(--space-2xl);
   }
-  100% {
-    transform: scale(1.45);
-    opacity: 0;
+
+  .rt-portfolio-viewport {
+    position: relative;
+  }
+
+  .rt-portfolio-track {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--space-3xl);
+    width: min(100% - 2 * var(--gutter), var(--container));
+    margin-inline: auto;
+    padding-bottom: var(--section-rhythm);
+  }
+
+  /* PAINEL DE PROJETO — duas areas.
+     A midia deixou de ocupar a viewport inteira; nome, categoria, descricao e
+     botoes sao exibidos ao mesmo tempo que ela. */
+  .rt-portfolio-item {
+    display: grid;
+    gap: var(--space-xl);
+    min-width: 0;
+  }
+
+  .rt-portfolio-media {
+    position: relative;
+    /* Proporcao final da captura futura, preservada desde ja. */
+    aspect-ratio: 16 / 10;
+    /* Teto de altura: impede que a midia empurre a coluna de texto para fora
+       da tela em notebooks de viewport baixa. */
+    max-height: min(52dvh, 30rem);
+    border-radius: var(--radius-xl);
+    overflow: hidden;
+    border: 1px solid var(--rt-line);
+    background: var(--color-navy-800);
+    min-width: 0;
+  }
+
+  .rt-portfolio-info {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--space-xl);
+    min-width: 0;
+  }
+
+  .rt-portfolio-name {
+    margin-top: 0.5rem;
+    font-family: var(--font-display);
+    font-size: var(--fs-h3);
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+  }
+
+  .rt-portfolio-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  /* Moldura de marca. Deliberadamente NAO imita a interface do projeto. */
+  .rt-portfolio-brandframe {
+    position: absolute;
+    inset: clamp(0.75rem, 2vw, 1.5rem);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: var(--radius-lg);
+    pointer-events: none;
+  }
+
+  .rt-portfolio-brandframe::before,
+  .rt-portfolio-brandframe::after {
+    content: "";
+    position: absolute;
+    background: var(--color-gold);
+    opacity: 0.5;
+  }
+
+  .rt-portfolio-brandframe::before {
+    top: -1px;
+    left: -1px;
+    width: 2rem;
+    height: 1px;
+  }
+
+  .rt-portfolio-brandframe::after {
+    bottom: -1px;
+    right: -1px;
+    width: 2rem;
+    height: 1px;
+  }
+
+  /* --- Tablet e desktop: as duas areas lado a lado ------------------------- */
+
+  @media (min-width: 768px) {
+    .rt-portfolio-item {
+      grid-template-columns: minmax(0, 1.35fr) minmax(17rem, 0.65fr);
+      gap: var(--space-2xl);
+      align-items: center;
+    }
+  }
+
+  /* --- Modo cinematic (desktop): galeria horizontal ------------------------ */
+
+  @media (min-width: 1024px) {
+    .rt-portfolio[data-scene="cinematic"] .rt-portfolio-frame {
+      height: 100svh;
+      min-height: 34rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      /* SEM `overflow: hidden` aqui: este elemento contem o texto e os botoes,
+         e o recorte estava cortando as acoes. So a trilha e recortada. */
+    }
+
+    .rt-portfolio[data-scene="cinematic"] .rt-portfolio-head {
+      padding-top: 0;
+      padding-bottom: clamp(1rem, 3vh, 2rem);
+    }
+
+    /* O recorte vive exclusivamente na viewport da trilha. */
+    .rt-portfolio[data-scene="cinematic"] .rt-portfolio-viewport {
+      overflow: hidden;
+    }
+
+    .rt-portfolio[data-scene="cinematic"] {
+      /* Largura do painel. Deixa folga lateral suficiente para o painel
+         seguinte aparecer de leve — sem isso o painel ocupava quase toda a
+         viewport e nunca chegava a ficar centralizado de fato. */
+      --pf-item-w: min(82vw, 68rem);
+    }
+
+    .rt-portfolio[data-scene="cinematic"] .rt-portfolio-track {
+      display: flex;
+      width: max-content;
+      /* Centraliza o PRIMEIRO painel no inicio da cena. Combinado com a
+         distancia calculada em JS (centro do primeiro -> centro do ultimo),
+         elimina a sobra vazia antes do primeiro e depois do ultimo. */
+      padding-inline: max(var(--gutter), calc((100% - var(--pf-item-w)) / 2));
+      padding-bottom: 0;
+      margin-inline: 0;
+      gap: var(--space-3xl);
+      will-change: transform;
+    }
+
+    .rt-portfolio[data-scene="cinematic"] .rt-portfolio-item {
+      width: var(--pf-item-w);
+      max-height: min(72dvh, 42.5rem);
+      flex: 0 0 auto;
+    }
+
+    .rt-portfolio[data-scene="cinematic"] .rt-portfolio-media {
+      max-height: min(62dvh, 36rem);
+    }
+  }
+
+  /* Notebook de viewport baixa: a midia cede altura para o texto. */
+  @media (min-width: 1024px) and (max-height: 800px) {
+    .rt-portfolio[data-scene="cinematic"] .rt-portfolio-media {
+      max-height: 52dvh;
+    }
+
+    .rt-portfolio-name {
+      font-size: clamp(1.25rem, 2.4vh, 1.5rem);
+    }
+  }
+
+  /* ==========================================================================
+     Processo
+     ========================================================================== */
+
+  .rt-process-list {
+    list-style: none;
+    position: relative;
+    margin: clamp(3rem, 6vw, 4.5rem) 0 0;
+    padding: 0 0 0 clamp(2.25rem, 5vw, 3.5rem);
+  }
+
+  .rt-process-line {
+    position: absolute;
+    left: clamp(0.9rem, 2vw, 1.4rem);
+    top: 0.5rem;
+    bottom: 0.5rem;
+    width: 1px;
+    background: linear-gradient(180deg, var(--color-blue), var(--color-champagne));
+  }
+
+  /* Trilho apagado por tras da linha que se preenche. */
+  .rt-process-list::before {
+    content: "";
+    position: absolute;
+    left: clamp(0.9rem, 2vw, 1.4rem);
+    top: 0.5rem;
+    bottom: 0.5rem;
+    width: 1px;
+    background: var(--rt-line);
+  }
+
+  .rt-process-step {
+    --step-active: 0;
+    position: relative;
+    padding-block: 1.25rem;
+  }
+
+  .rt-process-marker {
+    position: absolute;
+    left: calc(-1 * clamp(2.25rem, 5vw, 3.5rem));
+    top: 1.5rem;
+    width: clamp(1.8rem, 4vw, 2.8rem);
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.1em;
+    color: var(--color-ink-dim);
+    background: var(--color-navy-800);
+    padding-block: 0.25rem;
+  }
+
+  .rt-process-name {
+    font-size: clamp(1.125rem, 2vw, 1.375rem);
+    line-height: 1.2;
+    /* A etapa ativa ganha foco; as inativas recuam sem sumir. */
+    color: color-mix(
+      in srgb,
+      var(--color-ink) calc(var(--step-active) * 100%),
+      var(--color-ink-dim)
+    );
+  }
+
+  /* ==========================================================================
+     Chamada final
+     ========================================================================== */
+
+  .rt-final {
+    position: relative;
+    overflow: hidden;
+    padding-block: clamp(6rem, 14vw, 11rem);
+    background: var(--color-void);
+    isolation: isolate;
+  }
+
+  .rt-final-layer {
+    position: absolute;
+    inset: -18%;
+    will-change: transform;
+  }
+
+  .rt-final-layer-a {
+    background: radial-gradient(
+      58% 48% at 50% 42%,
+      rgba(46, 123, 255, calc(0.16 * var(--cta-light, 0.35) * 2)),
+      transparent 68%
+    );
+  }
+
+  .rt-final-layer-b {
+    background:
+      radial-gradient(
+        40% 34% at 72% 74%,
+        rgba(232, 217, 181, calc(0.1 * var(--cta-light, 0.35) * 2)),
+        transparent 70%
+      ),
+      linear-gradient(180deg, transparent 40%, rgba(5, 7, 15, 0.9) 100%);
+  }
+
+  /* ==========================================================================
+     Botao flutuante de WhatsApp
+     ========================================================================== */
+
+  .rt-wa-float {
+    position: fixed;
+    right: clamp(1rem, 3vw, 2rem);
+    bottom: clamp(1rem, 3vw, 2rem);
+    z-index: 90;
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 999px;
+    background: var(--color-blue);
+    color: var(--color-void);
+    box-shadow: 0 16px 40px -16px rgba(46, 123, 255, 0.8);
+    transition: transform var(--dur-base) var(--ease);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .rt-wa-float:hover {
+      transform: translateY(-2px);
+    }
+  }
+
+  .rt-wa-pulse {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    border: 1px solid var(--color-blue);
+    animation: rt-pulse 2.4s var(--ease) infinite;
+  }
+
+  /* Pausa quando o usuario esta interagindo com o proprio botao. */
+  .rt-wa-float:hover .rt-wa-pulse,
+  .rt-wa-float:focus-visible .rt-wa-pulse {
+    animation-play-state: paused;
+  }
+
+  @keyframes rt-pulse {
+    0% {
+      transform: scale(1);
+      opacity: 0.7;
+    }
+    70% {
+      transform: scale(1.45);
+      opacity: 0;
+    }
+    100% {
+      transform: scale(1.45);
+      opacity: 0;
+    }
   }
 }
 

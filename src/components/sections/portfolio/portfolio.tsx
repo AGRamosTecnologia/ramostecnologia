@@ -72,58 +72,71 @@ export function Portfolio() {
       section.dataset.scene = "cinematic";
 
       const track = section.querySelector<HTMLElement>("[data-project-track]");
-      const panels = gsap.utils.toArray<HTMLElement>("[data-project-panel]", section);
-      if (!track) return;
+      const viewport = section.querySelector<HTMLElement>("[data-project-viewport]");
+      if (!track || !viewport) return;
 
-      const distance = () => Math.max(0, track.scrollWidth - section.clientWidth);
+      // DISTANCIA = do inicio do primeiro painel ao inicio do ultimo.
+      //
+      // `offsetLeft` e medida de layout e nao sofre influencia do `transform`
+      // ja aplicado a trilha, entao o valor continua correto em cada
+      // `invalidateOnRefresh`. Como o CSS ja centraliza o primeiro painel,
+      // percorrer exatamente esta distancia deixa o ultimo painel centralizado
+      // no fim — sem sobra vazia antes do primeiro nem depois do ultimo.
+      const distance = () => {
+        const items = track.querySelectorAll<HTMLElement>(".rt-portfolio-item");
+        if (items.length < 2) return 0;
+        return Math.max(0, items[items.length - 1].offsetLeft - items[0].offsetLeft);
+      };
 
       const timeline = gsap.timeline({
         scrollTrigger: {
           trigger: section,
           start: "top top",
-          end: () => `+=${distance() + section.clientHeight * 0.4}`,
+          // O dobro da distancia: metade e consumida pelas permanencias
+          // (inicio e fim), metade pelo deslocamento em si.
+          end: () => `+=${Math.max(distance() * 2, viewport.clientHeight)}`,
           pin: true,
           scrub: 0.6,
           invalidateOnRefresh: true,
         },
       });
 
-      timeline.to(track, { x: () => -distance(), ease: "none", duration: 1 }, 0);
+      // Permanencia — deslocamento — permanencia.
+      // Cada projeto fica parado e centralizado tempo suficiente para ser
+      // lido antes de a trilha avancar.
+      timeline
+        .to({}, { duration: 2 }, 0)
+        .to(track, { x: () => -distance(), ease: "none", duration: 1 }, 0.5);
 
       // Mascara de revelacao + parallax interno, por frame.
+      //
+      // A mascara e aplicada apenas a AREA DE MIDIA. O texto e os botoes
+      // ficam fora dela e por isso nunca dependem do avanco do scroll para
+      // aparecer — estao legiveis desde que o painel entra em quadro.
       frames.forEach((frame, index) => {
         const inner = frame.querySelector<HTMLElement>("[data-project-inner]");
 
+        // Posicoes na timeline de 2 unidades: o painel 0 ja chega revelado;
+        // os seguintes revelam pouco antes de assumirem o centro.
+        const centeredAt = frames.length > 1 ? 0.5 + (index / (frames.length - 1)) * 1 : 0.5;
+        const revealAt = index === 0 ? 0 : Math.max(0, centeredAt - 0.35);
+
         timeline.fromTo(
           frame,
-          { clipPath: "inset(0 100% 0 0 round 24px)" },
-          { clipPath: "inset(0 0% 0 0 round 24px)", duration: 0.22, ease: "power2.out" },
-          index === 0 ? 0 : index * (1 / frames.length) - 0.08,
+          { clipPath: "inset(0 100% 0 0 round 20px)" },
+          { clipPath: "inset(0 0% 0 0 round 20px)", duration: 0.3, ease: "power2.out" },
+          revealAt,
         );
 
         if (inner) {
+          // Parallax discreto dentro da moldura, sem alterar a geometria.
           timeline.fromTo(
             inner,
-            { xPercent: 6 },
-            { xPercent: -6, ease: "none", duration: 1 },
+            { xPercent: 4 },
+            { xPercent: -4, ease: "none", duration: 2 },
             0,
           );
         }
-      });
-
-      // O painel de texto troca sincronizado com o frame ativo.
-      panels.forEach((panel, index) => {
-        if (index === 0) {
-          gsap.set(panel, { autoAlpha: 1 });
-          return;
-        }
-
-        const at = index * (1 / panels.length);
-        gsap.set(panel, { autoAlpha: 0 });
-
-        timeline
-          .to(panels[index - 1], { autoAlpha: 0, duration: 0.12, ease: "none" }, at - 0.06)
-          .to(panel, { autoAlpha: 1, duration: 0.12, ease: "none" }, at);
       });
 
       return () => {
@@ -146,41 +159,25 @@ export function Portfolio() {
         <div className="rt-container rt-portfolio-head">
           <div>
             <p className="rt-eyebrow">Projetos</p>
-            <h2
-              id="portfolio-title"
-              className="mt-4 text-[length:var(--fs-h2)] leading-[1.1] tracking-[-0.02em]"
-            >
+            <h2 id="portfolio-title" className="rt-section-title mt-4">
               Trabalhos já publicados
             </h2>
           </div>
-
-          {/* Painel de texto do desktop: troca sincronizado com o frame ativo. */}
-          <div className="rt-portfolio-panels" aria-hidden>
-            {projects.map((project) => (
-              <div key={project.id} data-project-panel className="rt-portfolio-panel">
-                <p className="rt-eyebrow">
-                  {project.kind} · {project.category}
-                </p>
-                <p className="mt-3 font-[family-name:var(--font-display)] text-[length:var(--fs-h3)] leading-tight">
-                  {project.name}
-                </p>
-                <p className="mt-1 text-[0.9375rem] text-[var(--color-ink-dim)]">
-                  {project.field}
-                </p>
-              </div>
-            ))}
-          </div>
         </div>
 
-        <div className="rt-portfolio-viewport">
+        <div data-project-viewport className="rt-portfolio-viewport">
           <ul data-project-track className="rt-portfolio-track">
             {projects.map((project) => (
               <li key={project.id} className="rt-portfolio-item">
+                {/* Area A — midia. Proporcao 16:10 preservada para a captura
+                    real futura, com teto de altura para nao empurrar a
+                    coluna de texto para fora da viewport. */}
                 <div data-project-frame className="rt-portfolio-media">
                   <div data-project-inner className="absolute inset-0">
                     <MediaFrame
                       asset={assets.projects[project.id]}
-                      className="!absolute !inset-0 !rounded-none !border-0 !pb-0"
+                      fill
+                      className="!rounded-none !border-0"
                     />
                   </div>
 
@@ -189,20 +186,23 @@ export function Portfolio() {
                   <div className="rt-portfolio-brandframe" aria-hidden />
                 </div>
 
-                <div className="rt-portfolio-meta">
+                {/* Area B — nome, categoria, descricao e acoes. Sempre
+                    visivel ao mesmo tempo que a midia. */}
+                <div className="rt-portfolio-info">
                   <div className="min-w-0">
                     <p className="rt-eyebrow">
                       {project.kind} · {project.category}
                     </p>
-                    <h3 className="mt-2 font-[family-name:var(--font-display)] text-[length:var(--fs-h3)] leading-tight">
-                      {project.name}
-                    </h3>
-                    <p className="mt-1 text-[0.9375rem] text-[var(--color-ink-dim)]">
+                    <h3 className="rt-portfolio-name">{project.name}</h3>
+                    <p className="mt-1 text-[length:var(--fs-sm)] text-[var(--color-ink-dim)]">
                       {project.field}
+                    </p>
+                    <p className="rt-prose mt-4 text-[length:var(--fs-sm)] leading-[1.6]">
+                      {project.description}
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap gap-3">
+                  <div className="rt-portfolio-actions">
                     <button
                       type="button"
                       onClick={() => openProject(project.id)}

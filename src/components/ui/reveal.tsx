@@ -53,7 +53,14 @@ export function Reveal({
           observer.unobserve(entry.target);
         }
       },
-      { threshold },
+      {
+        threshold,
+        // Encolhe a base da area de observacao: o elemento so e considerado
+        // visivel depois de entrar de fato na area de leitura, e nao no
+        // instante em que encosta na borda inferior. Sem isso, titulos
+        // comecavam a animar ainda cortados pelo rodape da viewport.
+        rootMargin: "0px 0px -12% 0px",
+      },
     );
 
     observer.observe(node);

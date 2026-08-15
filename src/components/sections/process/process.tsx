@@ -46,8 +46,10 @@ export function Process() {
       const timeline = gsap.timeline({
         scrollTrigger: {
           trigger: list,
-          start: "top 70%",
-          end: "bottom 62%",
+          // Comeca mais tarde: o titulo e o texto de apoio se estabelecem
+          // antes de a linha comecar a se preencher.
+          start: "top 62%",
+          end: "bottom 65%",
           scrub: 0.6,
           invalidateOnRefresh: true,
         },
@@ -74,10 +76,7 @@ export function Process() {
         <header className="max-w-[44rem]">
           <p className="rt-eyebrow">Processo</p>
           <div className="rt-rule-gold mt-4 mb-6" />
-          <h2
-            id="process-title"
-            className="text-[length:var(--fs-h2)] leading-[1.1] tracking-[-0.02em]"
-          >
+          <h2 id="process-title" className="rt-section-title">
             Como um projeto acontece
           </h2>
           <p className="rt-lead mt-5">

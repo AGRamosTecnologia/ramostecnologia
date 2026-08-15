@@ -53,6 +53,15 @@ export function Services() {
       const cards = gsap.utils.toArray<HTMLElement>("[data-stack-card]", section);
       if (!frame || cards.length === 0) return;
 
+      // Permanencia do ultimo card antes de o pin ser liberado.
+      //
+      // Verificacao preventiva: sem esta folga, a timeline terminava em
+      // `cards.length - 1` e o sexto card chegava exatamente no instante em
+      // que o pin soltava — ele nunca era lido parado. O conceito visual da
+      // pilha nao muda; apenas a cena passa a respirar antes de encerrar.
+      const LAST_CARD_HOLD = 0.6;
+      const totalUnits = cards.length - 1 + LAST_CARD_HOLD;
+
       cards.forEach((card, index) => {
         gsap.set(card, {
           yPercent: index === 0 ? 0 : 108,
@@ -65,14 +74,17 @@ export function Services() {
         scrollTrigger: {
           trigger: section,
           start: "top top",
-          // ~85% de viewport por card: distancia suficiente para leitura.
-          end: () => `+=${cards.length * 85}%`,
+          // ~88% de viewport por card: distancia suficiente para leitura.
+          end: () => `+=${Math.round(totalUnits * 88)}%`,
           pin: frame,
           scrub: 0.7,
           anticipatePin: 1,
           invalidateOnRefresh: true,
         },
       });
+
+      // Mantem a timeline com a duracao total, incluindo a permanencia final.
+      timeline.to({}, { duration: totalUnits }, 0);
 
       cards.forEach((card, index) => {
         if (index === 0) return;
@@ -115,10 +127,7 @@ export function Services() {
         <div className="rt-container rt-stack-inner">
           <header className="rt-stack-header">
             <p className="rt-eyebrow">Serviços</p>
-            <h2
-              id="services-title"
-              className="mt-4 text-[length:var(--fs-h2)] leading-[1.1] tracking-[-0.02em]"
-            >
+            <h2 id="services-title" className="rt-section-title mt-4">
               O que a Ramos Tecnologia desenvolve
             </h2>
           </header>
