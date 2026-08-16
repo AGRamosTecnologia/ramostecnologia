@@ -54,8 +54,9 @@ export const assets = {
      * Vídeo do Hero. Nao existe arquivo e nenhum elemento `<video>` e
      * renderizado enquanto `status === "pending"` — nada e baixado.
      *
-     * Aviso registrado em docs/V2-ASSETS-PENDING.md: scrub/seeking de video
-     * NAO foi implementado nem validado nesta entrega.
+     * DESCONTINUADO como plano principal: o fundo do Hero passou a ser a cena
+     * procedural de particulas em WebGL. Este slot permanece apenas como
+     * possibilidade futura e nao e consumido por nenhum componente.
      */
     video: slot({
       path: "/media/hero/hero",
@@ -64,6 +65,25 @@ export const assets = {
       status: "pending",
       fallback: "deep-field",
       alt: "Video atmosferico da Ramos Tecnologia",
+    }),
+    /**
+     * Imagem de referencia da galaxia azul.
+     *
+     * NAO FOI FORNECIDA e nao existe no repositorio. Nenhum hotlink externo
+     * foi criado. Enquanto ausente, a direcao de arte da cena de particulas
+     * seguiu a descricao textual, e o fallback estatico continua sendo a
+     * composicao CSS de `hero-backdrop.tsx`.
+     *
+     * Para adotar a imagem como fallback estatico: coloque o arquivo no
+     * caminho abaixo e troque `status` para "ready".
+     */
+    galaxyReference: slot({
+      path: "/media/hero/galaxy-reference",
+      ratio: 16 / 9,
+      ratioLabel: "16:9",
+      status: "pending",
+      fallback: "deep-field",
+      alt: "Paisagem galactica de referencia da Ramos Tecnologia",
     }),
   },
   founders: {

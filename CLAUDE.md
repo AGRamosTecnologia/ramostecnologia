@@ -150,15 +150,24 @@ quadrinhos, capas ou personagens.
 
 1. **Hero cinematográfico** — cena fixada (pin) com timeline de scrub que troca os momentos
    textuais e recompõe a cena. Funciona **sem vídeo e sem imagem real**.
+   O fundo é uma **cena procedural de partículas em WebGL** que atravessa sete estados
+   (globo → compressão → ampulheta → torção → coluna → abertura → paisagem galáctica),
+   controlada pelo **mesmo** progresso da timeline do texto. Detalhe em
+   `docs/V2-MOTION-MAP.md` §3.2.
 2. **Serviços empilhados** — os seis serviços progridem como pilha de cards; o anterior reduz
    escala e luz enquanto o seguinte se posiciona sobre ele.
 3. **Portfólio imersivo** — frames grandes, máscaras e progressão controlada pelo scroll.
 
 ### Motores e proibições
 
-- **GSAP + ScrollTrigger são os únicos motores de motion.**
+- **GSAP + ScrollTrigger são os únicos motores de motion da narrativa.**
+- **Three.js / WebGL: AUTORIZADO em 2026-08-15, com escopo restrito.**
+  A autorização cobre **exclusivamente** a cena procedural de partículas do fundo do Hero
+  (`src/components/sections/hero/particles/`). Three.js **não** anima nenhuma outra seção,
+  não controla scroll e não cria ScrollTrigger próprio — ele apenas **lê** o progresso da
+  timeline do Hero. Estender WebGL a qualquer outra seção exige nova autorização.
 - **Proibido sem autorização explícita:** Lenis, Framer Motion, Motion, GSAP duplicado,
-  Three.js, WebGL, qualquer segunda biblioteca de animação ou smooth-scroll.
+  React Three Fiber, pós-processamento, qualquer segunda biblioteca de animação ou smooth-scroll.
 - Plugins pagos do GSAP (SplitText, Flip Club) não são usados — revelação por linha/palavra
   é implementada de forma autoral.
 
@@ -245,7 +254,12 @@ componentes isolados.
 - Lazy loading abaixo da dobra; dimensões e `aspect-ratio` sempre definidos; CLS próximo de zero.
 - Fontes otimizadas via `next/font` (self-hosted, sem requisição a CDN externa).
 - Cleanup de timelines, listeners e observers. Sem múltiplos runtimes de animação.
-- Sem Three.js e sem WebGL nesta implementação.
+- **WebGL apenas no fundo do Hero** (ver §7). Regras obrigatórias dessa cena:
+  carregamento por `next/dynamic` com `ssr: false`, fora do bundle inicial; densidade
+  adaptativa (40k desktop / 15k mobile); `devicePixelRatio` limitado; zero alocação no
+  render loop; loop pausado fora da viewport e com `document.hidden`; `dispose()` completo
+  de geometria, material e renderer no unmount; fundo estático sempre presente por baixo.
+- Sem pós-processamento, sem bloom, sem sombras, sem texturas grandes.
 
 ## 12. Segurança e limites operacionais
 

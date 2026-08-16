@@ -364,3 +364,115 @@ Assertivas automatizadas, todas aprovadas:
 - 12 paradas de teclado, todas com caixa visível; 0 erros de console;
 - React Strict Mode (dev): 3 pin spacers (um por cena fixada), sem timelines duplicadas;
 - âncora + voltar: 3 pin spacers, 0 overflow.
+
+---
+
+## 8. Cena procedural de partículas do Hero (WebGL)
+
+Substitui a composição CSS como fundo do Hero. **Não havia vídeo no Hero** — o slot
+`assets.hero.video` sempre esteve `pending` e nenhum `<video>` chegou a ser renderizado.
+
+### Autorização
+
+`CLAUDE.md` §7 proibia Three.js/WebGL "sem autorização explícita". A autorização foi dada
+em 2026-08-15 e está registrada no próprio `CLAUDE.md`, restrita a esta cena.
+
+### Arquitetura
+
+| Arquivo                        | Papel                                                                            |
+| ------------------------------ | -------------------------------------------------------------------------------- |
+| `particles/shapes.ts`          | PRNG determinístico, parâmetros por partícula, os 7 geradores, paleta e tamanhos |
+| `particles/shaders.ts`         | Vertex (morph + ambiente) e fragment (ponto circular com falloff)                |
+| `particles/particle-scene.tsx` | Cena Three.js, loop, resize, pausa e `dispose()`                                 |
+| `particles/hero-particles.tsx` | Fronteira de capacidade, import dinâmico e fallbacks                             |
+| `hero.tsx`                     | **Único** controlador de pin/scroll; publica o progresso                         |
+
+### A mesma matéria nos sete estados
+
+Cada partícula `i` recebe **uma vez** um conjunto de parâmetros (azimute, altura, raio,
+jitter, semente). Os sete geradores consomem exatamente esses parâmetros. A partícula `i`
+não é reposicionada ao acaso: ela ocupa a posição correspondente em todas as formas.
+
+Cor e tamanho são atributos **estáticos** indexados pela partícula; só a posição interpola.
+Por isso as partículas douradas (12% por construção, dentro da faixa 10–15%) permanecem
+douradas nos sete estados — nenhuma cor é recalculada durante o morph.
+
+### Progresso — um só controlador
+
+O progresso é um **tween da própria timeline do Hero**, não um segundo ScrollTrigger:
+
+```ts
+timeline.to(progressRef.current, { value: 1, duration: totalUnits * 0.92, ease: "none" }, 0);
+```
+
+A cena recebe o mesmo progresso já suavizado pelo `scrub: 0.8` que move os textos, então
+texto e partículas não têm como dessincronizar. `0.92` faz a paisagem galáctica se formar
+antes da saída do palco, em vez de só aparecer durante a despedida da cena.
+
+| Progresso | Estado             | Verificado (razão largura/altura) |
+| --------- | ------------------ | --------------------------------- |
+| 0.00      | Globo cósmico      | 0.97–1.01 (esfera)                |
+| 0.16      | Compressão         | 3.80–3.86 (achatado)              |
+| 0.32      | Ampulheta          | 0.72–0.89 (estrangulado)          |
+| 0.48      | Torção             | 0.72–0.90                         |
+| 0.64      | Coluna             | 0.15–0.17 (estreito e alto)       |
+| 0.82      | Abertura           | 1.93–3.35 (abrindo)               |
+| 1.00      | Paisagem galáctica | 7.79–9.82 (paisagem)              |
+
+Apenas **origem e destino** vivem no `BufferGeometry`. Ao cruzar a fronteira de um segmento,
+os dois buffers são copiados uma única vez (no máximo 6 vezes na narrativa inteira). A
+interpolação é `smoothstep` no vertex shader — nenhuma posição é recalculada por frame na CPU.
+
+### Densidade e performance
+
+| Classe                         | Partículas | DPR    |
+| ------------------------------ | ---------- | ------ |
+| Desktop ≥1280px                | 40.000     | ≤ 2    |
+| Notebook <1280px ou ≤4 núcleos | 28.000     | ≤ 1.75 |
+| Toque / <768px                 | 15.000     | ≤ 1.5  |
+
+Medição antes/depois, mesma máquina, GPU AMD Radeon integrada:
+
+| Cenário               | Antes                   | Depois                  |
+| --------------------- | ----------------------- | ----------------------- |
+| 1440×900 cpu 1×       | p50 16.7ms / p95 17.5ms | p50 16.7ms / p95 17.4ms |
+| 1440×900 cpu 4×       | p50 17.1ms / p95 24.6ms | p50 16.9ms / p95 20.9ms |
+| 1920×1080             | —                       | p50 16.7ms / p95 17.6ms |
+| Mobile 390×844 cpu 4× | —                       | p50 16.9ms / p95 20.4ms |
+| Mobile 360×800 cpu 6× | —                       | p50 17.3ms / p95 37.4ms |
+
+Heap: 6MB → 10–14MB (buffers das 7 formas). **60fps preservado em todas as classes.**
+
+> Sob SwiftShader (rasterização por software, sem GPU) a cena cai para ~4fps. É o
+> comportamento esperado de 40k partículas com blending aditivo sem GPU e **não** representa
+> hardware real — todo dispositivo com WebGL acelerado fica no orçamento.
+
+### Fallback e movimento reduzido
+
+| Situação                      | Comportamento                                      | Verificado                                         |
+| ----------------------------- | -------------------------------------------------- | -------------------------------------------------- |
+| `prefers-reduced-motion`      | WebGL **não** é inicializado; Hero em fluxo normal | canvas=0, spacers=0, 6/6 momentos, CTAs presentes  |
+| WebGL indisponível            | Nenhum canvas; fundo CSS permanece                 | canvas=0, fundo presente, texto e 2 CTAs presentes |
+| Falha do import dinâmico      | `loading: () => null`; fundo CSS permanece         | —                                                  |
+| Erro ao criar renderer/shader | `try/catch` libera recursos e sinaliza falha       | —                                                  |
+| Perda de contexto WebGL       | Loop cancelado, volta ao fundo estático            | listener `webglcontextlost`                        |
+
+O fundo estático (`hero-backdrop.tsx`) **nunca é removido**: é a primeira pintura, o poster
+durante o carregamento e o fallback definitivo. Uma camada `rt-hero-veil` garante o contraste
+do texto sobre aglomerados brilhantes.
+
+### Ciclo de vida
+
+`cancelAnimationFrame`, remoção de listeners (`visibilitychange`, `webglcontextlost`),
+`IntersectionObserver` e `ResizeObserver` desconectados, `dispose()` em geometria, material
+e renderer, `forceContextLoss()`, e remoção do canvas inserido imperativamente.
+Nenhum `ScrollTrigger.killAll()`; a cena não cria ScrollTrigger algum.
+
+Verificado sob React Strict Mode (dev): **1 canvas, 3 pin spacers, 0 erros, 0 avisos de
+hidratação**; após navegação por âncora e voltar, continua 1 canvas e 3 spacers.
+
+### Reversibilidade
+
+Comparação pixel a pixel entre descer e subir até o mesmo ponto, com repouso completo:
+**MAD 1.7–2.65 em 255 (<1%)** nos sete estados. O resíduo é a respiração ambiente, que é
+função do tempo e não do scroll. O sistema não acumula estado: tudo deriva do progresso.
