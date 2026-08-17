@@ -26,7 +26,6 @@ import { heroBeats } from "@/content/narrative";
 import { gsap, MEDIA, refreshAfterFonts, type MediaConditions } from "@/lib/gsap";
 
 import { HeroBackdrop } from "./hero-backdrop";
-import { HeroParticles } from "./particles/hero-particles";
 
 /**
  * Classifica a frase pelo numero de caracteres para escolher o nivel
@@ -45,27 +44,9 @@ const SIGNATURE_HOLD = 1.3;
 /** Duracao da saida da cena, antes de o pin ser liberado. */
 const EXIT_DURATION = 0.6;
 
-/**
- * Fracao da timeline em que a narrativa de particulas se completa.
- *
- * A paisagem galactica precisa ser alcancada ANTES da saida do palco, senao o
- * ultimo estado so apareceria enquanto a cena ja esta se despedindo. O restante
- * da timeline mantem a galaxia formada.
- */
-const PARTICLE_SPAN = 0.92;
-
 export function Hero() {
   const root = useRef<HTMLElement>(null);
   const { openForm } = useContact();
-
-  /**
-   * Ponte de progresso entre a timeline do Hero e a cena WebGL.
-   *
-   * Objeto mutavel, nunca estado do React: o valor e escrito pelo GSAP e lido
-   * dentro do `requestAnimationFrame` da cena, sem provocar um unico render
-   * durante a rolagem.
-   */
-  const progressRef = useRef({ value: 0 });
 
   useLayoutEffect(() => {
     const section = root.current;
@@ -83,9 +64,6 @@ export function Hero() {
       if (reduceMotion) {
         section.dataset.scene = "flow";
         gsap.set(section, { "--scene-heat": 1 });
-        // A cena de particulas nao e montada sob movimento reduzido; o
-        // progresso fica no estado final para qualquer leitor do ref.
-        progressRef.current.value = 1;
         return;
       }
 
@@ -121,19 +99,6 @@ export function Hero() {
           invalidateOnRefresh: true,
         },
       });
-
-      // PROGRESSO COMPARTILHADO — texto e WebGL na mesma timeline.
-      //
-      // O valor e um tween da PRÓPRIA timeline, não um segundo ScrollTrigger.
-      // Assim a cena recebe exatamente o mesmo progresso suavizado pelo
-      // `scrub` que move os textos: nada pode dessincronizar, e continua
-      // existindo um único controlador de pin na seção.
-      progressRef.current.value = 0;
-      timeline.to(
-        progressRef.current,
-        { value: 1, duration: totalUnits * PARTICLE_SPAN, ease: "none" },
-        0,
-      );
 
       beats.forEach((beat, index) => {
         const lines = gsap.utils.toArray<HTMLElement>("[data-hero-line]", beat);
@@ -253,16 +218,7 @@ export function Hero() {
       aria-label="Apresentação da Ramos Tecnologia"
     >
       <div data-hero-frame className="rt-hero-frame">
-        {/* Fundo estático: primeira pintura, poster enquanto a cena carrega e
-            fallback definitivo se o WebGL falhar. Nunca é removido. */}
         <HeroBackdrop />
-
-        {/* Cena procedural de partículas, sobreposta ao fundo estático. */}
-        <HeroParticles progressRef={progressRef} />
-
-        {/* Guarda de contraste sobre as partículas: mantém o texto legível
-            mesmo sobre aglomerados brilhantes do núcleo galáctico. */}
-        <div className="rt-hero-veil" aria-hidden />
 
         <div data-hero-stage className="rt-hero-stage">
           {/* Faixa 1 do grid: apenas os momentos textuais. Os botoes NAO

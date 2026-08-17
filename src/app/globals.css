@@ -558,40 +558,6 @@
     z-index: 1;
   }
 
-  /* Guarda de contraste entre as particulas e o texto.
-     A cena WebGL usa blending aditivo: o nucleo galactico pode ficar claro o
-     bastante para comprometer os 4.5:1 do texto. Esta camada e o piso de
-     legibilidade — escura onde o texto vive, transparente nas bordas, para
-     nao apagar a composicao. */
-  .rt-hero-veil {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    background:
-      linear-gradient(
-        100deg,
-        rgba(5, 7, 15, 0.72) 0%,
-        rgba(5, 7, 15, 0.44) 38%,
-        rgba(5, 7, 15, 0) 68%
-      ),
-      radial-gradient(120% 85% at 50% 50%, transparent 42%, rgba(5, 7, 15, 0.6) 100%);
-  }
-
-  @media (max-width: 1023px) {
-    /* No celular o texto ocupa a largura toda: a guarda precisa cobrir mais. */
-    .rt-hero-veil {
-      background:
-        linear-gradient(
-          180deg,
-          rgba(5, 7, 15, 0.55) 0%,
-          rgba(5, 7, 15, 0.68) 45%,
-          rgba(5, 7, 15, 0.78) 100%
-        ),
-        radial-gradient(130% 80% at 50% 45%, transparent 30%, rgba(5, 7, 15, 0.65) 100%);
-    }
-  }
-
   .rt-hero-copy {
     font-family: var(--font-display);
     font-weight: 700;
