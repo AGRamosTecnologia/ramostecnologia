@@ -79,10 +79,11 @@ return () => mm.revert(); // cleanup completo, sempre
 | Campo                   | Valor                                                                                                                                                                                                           |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Propósito narrativo** | Conduzir do conflito à entrada da Ramos dentro de uma única cena controlada.                                                                                                                                    |
-| **Trigger**             | `trigger: section`, `start: "top top"`, `pin: frame`, `scrub: 0.8`, `anticipatePin: 1`                                                                                                                          |
+| **Trigger**             | `trigger: section`, `start: "top top"`, `pin: frame`, `scrub: 0.5`, `anticipatePin: 1`                                                                                                                          |
 | **Distância**           | Calculada a partir das unidades da timeline: `totalUnits * 48%` no desktop (~331%) e `* 34%` no mobile (~235%). Assim cada momento recebe sempre a mesma fatia de scroll.                                       |
 | **Técnica**             | Uma timeline com labels. **O nó fixado (`frame`) nunca é animado** — todo transform ocorre em filhos internos (`layer`, `copy`).                                                                                |
 | **Entrada / Saída**     | Cada momento: `autoAlpha 0 → 1` + revelação por linha com máscara (`yPercent 115 → 0` no desktop, `100 → 0` no mobile, stagger `0.05`). Saída: `autoAlpha → 0`, `yPercent → -46`, ≈0.7× da entrada.             |
+| **Fundo**               | Dois vídeos percorridos pela rolagem — ver §8. A composição CSS permanece por baixo como primeira pintura e fallback.                                                                                           |
 | **Camadas**             | 4 camadas de parallax: campo (`yPercent -6`), malha (`-12`), feixe (`-20`), grão (estático). Deslocamento pequeno para não dessincronizar.                                                                      |
 | **Atmosfera**           | `--scene-heat` (0 → 1) é interpolada pela própria timeline na seção; as camadas do backdrop a consomem via `calc()`. Nenhum `setState` por frame. A virada (momento 4) acende o azul elétrico.                  |
 | **Replay**              | Reversível — subir restaura o contexto narrativo.                                                                                                                                                               |
@@ -364,3 +365,82 @@ Assertivas automatizadas, todas aprovadas:
 - 12 paradas de teclado, todas com caixa visível; 0 erros de console;
 - React Strict Mode (dev): 3 pin spacers (um por cena fixada), sem timelines duplicadas;
 - âncora + voltar: 3 pin spacers, 0 overflow.
+
+---
+
+## 8. Narrativa em vídeo do Hero (percorrida pela rolagem)
+
+Dois vídeos empilhados atrás dos textos, percorridos pela **mesma timeline** que já
+movia os seis momentos. Não existe um segundo ScrollTrigger na seção.
+
+### Integração
+
+Os momentos textuais aprovados caem em `0`, `0.145`, `0.290`, `0.435`, `0.580` e `0.725`
+da timeline. As faixas pedidas para o vídeo (`0.15`, `0.30`, `0.45`, `0.55`, `0.78`) caem
+praticamente sobre elas — e a virada textual acontece **dentro** da janela de crossfade
+`0.45–0.55`. Por isso nenhum tempo, offset, easing ou deslocamento de texto foi alterado:
+o vídeo foi encaixado sobre a marcação existente.
+
+`at(fracao) = fracao * totalUnits` converte as faixas em posições absolutas da timeline.
+
+### Mapeamento verificado no navegador
+
+| Progresso | Momento        | `Fragmentação`     | `Sistema Organizado` | Crossfade                 |
+| --------- | -------------- | ------------------ | -------------------- | ------------------------- |
+| 0%        | Problema       | `t=0`              | `t=0`                | A=1 B=0                   |
+| 15%       | Presença fraca | `t=2.651`          | `t=0`                | A=1 B=0                   |
+| 30%       | Sintomas       | `t=5.302`          | `t=0`                | A=1 B=0                   |
+| 45%       | — fim do ato I | `t=7.95` (último)  | `t=0`                | A=1 B=0                   |
+| 50%       | **Virada**     | `t=7.95` congelado | `t=0`                | A=0.50 B=0.50, pulso=1.00 |
+| 55%       | —              | `t=7.95`           | `t=0`                | A=0 B=1                   |
+| 78%       | Assinatura     | `t=7.95`           | `t=4.066`            | A=0 B=1                   |
+| 100%      | —              | `t=7.95`           | `t=7.95` (último)    | A=0 B=1                   |
+
+`duration - 0.05` evita cair no quadro vazio do fim. Ambos os vídeos permanecem
+`paused` em todos os pontos: o tempo é escrito, nunca reproduzido.
+
+### Reversibilidade
+
+Subindo, os mesmos pontos foram medidos com **desvio máximo de 0,00s** em relação à
+descida. O sistema não acumula estado — tudo deriva do progresso.
+
+### Pulso da virada
+
+CSS puro escalado pela timeline: anel azul (`--color-blue`) com núcleo dourado
+(`--color-gold`), `scale 0.25 → 0.9 → 1.7` com `autoAlpha 0 → 1 → 0` dentro de
+`0.45–0.55`. Sem flash branco, sem corte seco, atrás do texto. Reversível por ser scrub.
+
+### Camadas
+
+```
+rt-hero-frame
+├── HeroBackdrop        composição CSS — primeira pintura e fallback
+├── rt-hero-media       vídeo A + vídeo B + quadro final + pulso + vinheta
+└── rt-hero-stage       textos e CTAs (inalterados)
+```
+
+`.rt-hero-video-overlay` é o piso de legibilidade sobre qualquer quadro.
+
+### Desktop, mobile e movimento reduzido
+
+|                | Comportamento                                                        | Verificado                                      |
+| -------------- | -------------------------------------------------------------------- | ----------------------------------------------- |
+| Desktop        | Pin, scrub `0.5`, seis momentos, crossfade e pulso                   | mapeamento exato, reverso 0,00s                 |
+| Mobile         | Mesma narrativa, distância menor (`totalUnits * 34%`), `playsInline` | chega ao último quadro, 0 overflow              |
+| Reduced motion | Sem pin, sem scrub, sem pulso; quadro final estático                 | **0 downloads de `.mp4`**, 6/6 momentos, 2 CTAs |
+
+`preload="none"` no HTML e elevado para `auto` apenas no ramo com movimento: quem pediu
+movimento reduzido não baixa nenhum byte de vídeo.
+
+### Ciclo de vida
+
+Uma única timeline. Listeners de `loadedmetadata` são registrados só quando necessário e
+removidos no cleanup do `matchMedia`. `timeline.scrollTrigger?.refresh()` após anexar as
+tweens realinha a cena quando os metadados chegam depois de o visitante já ter rolado —
+verificado com rede lenta: em `prog=0.181` o vídeo ficou em `t=3.19`, contra `3.20`
+esperados. Nenhum `ScrollTrigger.killAll()`.
+
+### Limitação registrada
+
+Os vídeos **não foram reencodados** — `ffmpeg` não está disponível nesta máquina. As cópias
+publicadas são idênticas aos originais (7,9 MB no total). Ver `docs/V2-ASSETS-PENDING.md` §2.11.

@@ -51,11 +51,11 @@ export const assets = {
       alt: "Composicao atmosferica da Ramos Tecnologia",
     }),
     /**
-     * Vídeo do Hero. Nao existe arquivo e nenhum elemento `<video>` e
-     * renderizado enquanto `status === "pending"` — nada e baixado.
+     * Slot generico de video do Hero.
      *
-     * Aviso registrado em docs/V2-ASSETS-PENDING.md: scrub/seeking de video
-     * NAO foi implementado nem validado nesta entrega.
+     * SUPERADO pela narrativa de dois videos controlados pela rolagem —
+     * ver `heroScrollVideos` abaixo. Mantido apenas como espaco reservado
+     * para uma eventual peca unica futura; nenhum componente o consome.
      */
     video: slot({
       path: "/media/hero/hero",
@@ -121,6 +121,35 @@ export const assets = {
       fallback: "deep-field",
       alt: "Ramos Tecnologia",
     }),
+  },
+} as const;
+
+/**
+ * Videos da narrativa do Hero, percorridos pela rolagem.
+ *
+ * Sao os UNICOS videos do site. Nunca tocam sozinhos: o tempo de cada um e
+ * escrito pela timeline do Hero. Publicados em `public/videos/`; os originais
+ * permanecem intocados em `videos/`.
+ *
+ * Os posters cobrem os dois extremos da narrativa e evitam quadro preto:
+ * o primeiro quadro da fragmentacao antes de qualquer decodificacao, e o
+ * ultimo quadro do sistema organizado como estado final e fallback estatico
+ * de movimento reduzido.
+ */
+export const heroScrollVideos = {
+  /** Ato I — a materia se desfaz. Controlado de 0% a 45% do progresso. */
+  fragmentation: {
+    src: "/videos/fragmentacao-scroll.mp4",
+    poster: "/videos/poster-fragmentacao-first.webp",
+    posterFallback: "/videos/poster-fragmentacao-first.jpg",
+    label: "Fragmentação",
+  },
+  /** Ato II — a materia se organiza. Controlado de 55% a 100%. */
+  organized: {
+    src: "/videos/sistema-organizado-scroll.mp4",
+    poster: "/videos/poster-sistema-organizado-last.webp",
+    posterFallback: "/videos/poster-sistema-organizado-last.jpg",
+    label: "Sistema Organizado",
   },
 } as const;
 

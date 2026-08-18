@@ -174,6 +174,22 @@ componente precisa mudar.
 
 ---
 
+## 2.11 Vídeos da narrativa do Hero — ENTREGUES
+
+Os dois vídeos da primeira seção existem e estão publicados. Deixam de ser pendência.
+
+|                      |                                                                                                                                                                                                                                                                                                              |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Assets**           | `public/videos/fragmentacao-scroll.mp4` · `public/videos/sistema-organizado-scroll.mp4`                                                                                                                                                                                                                      |
+| **Originais**        | `videos/Fragmentação.mp4` · `videos/Sistema Organizado.mp4` (preservados, fora do versionamento)                                                                                                                                                                                                             |
+| **Formato**          | MP4 · 1280×720 · 8,000s cada · sem áudio                                                                                                                                                                                                                                                                     |
+| **Peso**             | 3,4 MB + 4,5 MB = 7,9 MB                                                                                                                                                                                                                                                                                     |
+| **Posters**          | `poster-fragmentacao-first.webp` (62 KB) · `poster-sistema-organizado-last.webp` (100 KB), com `.jpg` de reserva                                                                                                                                                                                             |
+| **Uso**              | Percorridos pela rolagem, nunca reproduzidos sozinhos. Ver `docs/V2-MOTION-MAP.md` §8.                                                                                                                                                                                                                       |
+| **⚠ Pendência real** | **Não foram reencodados.** `ffmpeg` não está disponível nesta máquina, então as cópias publicadas são idênticas aos originais. Falta o passo de otimização para scrub: H.264 `yuv420p`, 24 fps, `faststart` e keyframe a cada ~12 quadros. Com isso o seeking fica mais preciso e o peso deve cair bastante. |
+
+---
+
 ## 3. Pendências que não são mídia
 
 Registradas aqui por bloquearem funcionalidade real. Documentadas em
