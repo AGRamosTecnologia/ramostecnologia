@@ -370,77 +370,81 @@ Assertivas automatizadas, todas aprovadas:
 
 ## 8. Narrativa em vídeo do Hero (percorrida pela rolagem)
 
-Dois vídeos empilhados atrás dos textos, percorridos pela **mesma timeline** que já
-movia os seis momentos. Não existe um segundo ScrollTrigger na seção.
+Dois vídeos empilhados atrás dos textos. Toda a lógica vive em
+`hero-video-scene.ts`, isolada da narrativa textual.
 
-### Integração
+### Causa do scrub travado (corrigida)
 
-Os momentos textuais aprovados caem em `0`, `0.145`, `0.290`, `0.435`, `0.580` e `0.725`
-da timeline. As faixas pedidas para o vídeo (`0.15`, `0.30`, `0.45`, `0.55`, `0.78`) caem
-praticamente sobre elas — e a virada textual acontece **dentro** da janela de crossfade
-`0.45–0.55`. Por isso nenhum tempo, offset, easing ou deslocamento de texto foi alterado:
-o vídeo foi encaixado sobre a marcação existente.
+Os arquivos publicados tinham **um único keyframe, em t=0** — 192 quadros, B-frames,
+nenhum ponto de entrada intermediário. Cada `currentTime` obrigava o decodificador a
+percorrer o clipe inteiro, então o vídeo só parecia mudar nas fronteiras dos textos.
 
-`at(fracao) = fracao * totalUnits` converte as faixas em posições absolutas da timeline.
+Reencodados com `-g 6 -keyint_min 6 -sc_threshold 0 -bf 0`: **32 keyframes por clipe,
+um a cada 0,250s**. Verificado com `ffprobe`.
 
-### Mapeamento verificado no navegador
+### Dois triggers, um pin
 
-| Progresso | Momento        | `Fragmentação`     | `Sistema Organizado` | Crossfade                 |
-| --------- | -------------- | ------------------ | -------------------- | ------------------------- |
-| 0%        | Problema       | `t=0`              | `t=0`                | A=1 B=0                   |
-| 15%       | Presença fraca | `t=2.651`          | `t=0`                | A=1 B=0                   |
-| 30%       | Sintomas       | `t=5.302`          | `t=0`                | A=1 B=0                   |
-| 45%       | — fim do ato I | `t=7.95` (último)  | `t=0`                | A=1 B=0                   |
-| 50%       | **Virada**     | `t=7.95` congelado | `t=0`                | A=0.50 B=0.50, pulso=1.00 |
-| 55%       | —              | `t=7.95`           | `t=0`                | A=0 B=1                   |
-| 78%       | Assinatura     | `t=7.95`           | `t=4.066`            | A=0 B=1                   |
-| 100%      | —              | `t=7.95`           | `t=7.95` (último)    | A=0 B=1                   |
+O vídeo **não** compartilha o scrub dos textos. Ele tem ScrollTrigger próprio, ancorado
+nas mesmas coordenadas do trigger existente (`start: () => textTrigger.start`,
+`end: () => textTrigger.end`, já resolvidas em pixels), **sem pin** e com
+`refreshPriority: -1` para atualizar depois dele.
 
-`duration - 0.05` evita cair no quadro vazio do fim. Ambos os vídeos permanecem
-`paused` em todos os pontos: o tempo é escrito, nunca reproduzido.
+Assim o vídeo usa `scrub: 0.22` — cola na barra de rolagem — enquanto os textos mantêm
+o amortecimento aprovado, intocado. Nenhuma tween textual foi alterada.
 
-### Reversibilidade
+### Mapeamento verificado
 
-Subindo, os mesmos pontos foram medidos com **desvio máximo de 0,00s** em relação à
-descida. O sistema não acumula estado — tudo deriva do progresso.
+| Progresso | Fragmentação       | Sistema Organizado | Camadas                                  |
+| --------- | ------------------ | ------------------ | ---------------------------------------- |
+| 0%        | `t=0` (+ ambiente) | `t=0`              | A=1 B=0                                  |
+| 10%       | `t=1.767`          | `t=0`              | A=1 B=0                                  |
+| 20%       | `t=3.535`          | `t=0`              | A=1 B=0                                  |
+| 30%       | `t=5.302`          | `t=0`              | A=1 B=0                                  |
+| 40%       | `t=7.069`          | `t=0`              | A=1 B=0                                  |
+| 45%       | `t=7.95` (último)  | `t=0`              | A=1 B=0                                  |
+| 50%       | congelado          | `t=0`              | **A=0.50 B=0.50**, escurecimento no pico |
+| 55%       | `t=7.95`           | `t=0`              | A=0 B=1                                  |
+| 70%       | `t=7.95`           | `t=2.648`          | A=0 B=1                                  |
+| 85%       | `t=7.95`           | `t=5.299`          | A=0 B=1                                  |
+| 100%      | `t=7.95`           | `t=7.95` (último)  | A=0 B=1                                  |
 
-### Pulso da virada
+**Continuidade:** amostragem a cada 2,5% produziu **19 tempos distintos em 19 amostras**
+em cada ato — o vídeo avança em todos os valores intermediários, não em degraus.
 
-CSS puro escalado pela timeline: anel azul (`--color-blue`) com núcleo dourado
-(`--color-gold`), `scale 0.25 → 0.9 → 1.7` com `autoAlpha 0 → 1 → 0` dentro de
-`0.45–0.55`. Sem flash branco, sem corte seco, atrás do texto. Reversível por ser scrub.
+**Reversibilidade:** desvio máximo de 0,228s entre descer e subir, coerente com o
+`scrub: 0.22`.
 
-### Camadas
+### Dissolução
 
-```
-rt-hero-frame
-├── HeroBackdrop        composição CSS — primeira pintura e fallback
-├── rt-hero-media       vídeo A + vídeo B + quadro final + pulso + vinheta
-└── rt-hero-stage       textos e CTAs (inalterados)
-```
+Apenas opacidade cruzada entre 45% e 55%, mais um escurecimento azul-marinho de no
+máximo 28% que sobe e volta no meio da troca. **Sem círculo, sem anel, sem pulso, sem
+brilho dourado, sem expansão, sem escala, sem blur, sem flash** — o pulso radial anterior
+foi removido do DOM, do CSS e da timeline.
 
-`.rt-hero-video-overlay` é o piso de legibilidade sobre qualquer quadro.
+### Movimento ambiente no topo
 
-### Desktop, mobile e movimento reduzido
+Enquanto o progresso está em ~0 e a rolagem está parada, `Fragmentação` oscila o
+`currentTime` entre 0 e 0,4s (3,5s, `yoyo`, `sine.inOut`) — a cena respira sem avançar
+a narrativa. Medido: amplitude de 0,386s. Qualquer movimento de rolagem mata a oscilação
+e devolve o controle ao progresso; ela só volta após ~420ms de rolagem parada no topo.
+Pausa com a aba oculta. Desativada por completo em `prefers-reduced-motion`.
 
-|                | Comportamento                                                        | Verificado                                      |
-| -------------- | -------------------------------------------------------------------- | ----------------------------------------------- |
-| Desktop        | Pin, scrub `0.5`, seis momentos, crossfade e pulso                   | mapeamento exato, reverso 0,00s                 |
-| Mobile         | Mesma narrativa, distância menor (`totalUnits * 34%`), `playsInline` | chega ao último quadro, 0 overflow              |
-| Reduced motion | Sem pin, sem scrub, sem pulso; quadro final estático                 | **0 downloads de `.mp4`**, 6/6 momentos, 2 CTAs |
+### Fontes responsivas
 
-`preload="none"` no HTML e elevado para `auto` apenas no ramo com movimento: quem pediu
-movimento reduzido não baixa nenhum byte de vídeo.
+`src` é atribuída em tempo de execução (1080 no desktop, 720 no toque) e o HTML não
+declara `<source>`. Verificado: o mobile requisita **apenas** os arquivos 720.
 
-### Ciclo de vida
+### Movimento reduzido
 
-Uma única timeline. Listeners de `loadedmetadata` são registrados só quando necessário e
-removidos no cleanup do `matchMedia`. `timeline.scrollTrigger?.refresh()` após anexar as
-tweens realinha a cena quando os metadados chegam depois de o visitante já ter rolado —
-verificado com rede lenta: em `prog=0.181` o vídeo ficou em `t=3.19`, contra `3.20`
-esperados. Nenhum `ScrollTrigger.killAll()`.
+Sem scrub, sem ambiente, sem download — **0 requisições `.mp4`**. O último quadro entra
+como imagem estática. Textos, momentos e CTAs seguem exatamente o comportamento aprovado.
 
-### Limitação registrada
+### Navegadores
 
-Os vídeos **não foram reencodados** — `ffmpeg` não está disponível nesta máquina. As cópias
-publicadas são idênticas aos originais (7,9 MB no total). Ver `docs/V2-ASSETS-PENDING.md` §2.11.
+Chromium/Chrome, Firefox e WebKit, todos em cold load: mesmo mapeamento, mesma
+dissolução, 0 erros.
+
+### Limitação
+
+Desktop soma 25,7 MB e mobile 13,5 MB. Ver `docs/V2-ASSETS-PENDING.md` §2.11 para as
+opções de redução.

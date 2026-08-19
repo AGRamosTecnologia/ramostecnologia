@@ -128,8 +128,16 @@ export const assets = {
  * Videos da narrativa do Hero, percorridos pela rolagem.
  *
  * Sao os UNICOS videos do site. Nunca tocam sozinhos: o tempo de cada um e
- * escrito pela timeline do Hero. Publicados em `public/videos/`; os originais
- * permanecem intocados em `videos/`.
+ * escrito pelo progresso da rolagem. Publicados em `public/videos/`; os
+ * originais permanecem intocados em `videos/`.
+ *
+ * Reencodados para SEEKING FREQUENTE: keyframe a cada 6 quadros (32 por clipe,
+ * um a cada 0,250s), sem B-frames, `faststart`. Os arquivos anteriores tinham
+ * um unico keyframe em t=0, o que obrigava o decodificador a percorrer o clipe
+ * inteiro a cada busca — a causa real do scrub travado.
+ *
+ * Apenas UMA das variantes e baixada: a `src` e atribuida em tempo de execucao
+ * conforme o dispositivo, e o HTML nao declara `<source>`.
  *
  * Os posters cobrem os dois extremos da narrativa e evitam quadro preto:
  * o primeiro quadro da fragmentacao antes de qualquer decodificacao, e o
@@ -139,14 +147,18 @@ export const assets = {
 export const heroScrollVideos = {
   /** Ato I — a materia se desfaz. Controlado de 0% a 45% do progresso. */
   fragmentation: {
-    src: "/videos/fragmentacao-scroll.mp4",
+    /** 1920x1080 — desktop. */
+    desktop: "/videos/fragmentacao-scrub-1080.mp4",
+    /** 1280x720 — toque e telas pequenas. */
+    mobile: "/videos/fragmentacao-scrub-720.mp4",
     poster: "/videos/poster-fragmentacao-first.webp",
     posterFallback: "/videos/poster-fragmentacao-first.jpg",
     label: "Fragmentação",
   },
   /** Ato II — a materia se organiza. Controlado de 55% a 100%. */
   organized: {
-    src: "/videos/sistema-organizado-scroll.mp4",
+    desktop: "/videos/sistema-organizado-scrub-1080.mp4",
+    mobile: "/videos/sistema-organizado-scrub-720.mp4",
     poster: "/videos/poster-sistema-organizado-last.webp",
     posterFallback: "/videos/poster-sistema-organizado-last.jpg",
     label: "Sistema Organizado",

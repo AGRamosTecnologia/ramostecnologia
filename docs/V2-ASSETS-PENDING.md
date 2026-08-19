@@ -174,19 +174,28 @@ componente precisa mudar.
 
 ---
 
-## 2.11 Vídeos da narrativa do Hero — ENTREGUES
+## 2.11 Vídeos da narrativa do Hero — ENTREGUES E REENCODADOS
 
-Os dois vídeos da primeira seção existem e estão publicados. Deixam de ser pendência.
+|                    |                                                                                                                  |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| **Desktop (1080)** | `fragmentacao-scrub-1080.mp4` (10,6 MB) · `sistema-organizado-scrub-1080.mp4` (15,1 MB)                          |
+| **Mobile (720)**   | `fragmentacao-scrub-720.mp4` (5,5 MB) · `sistema-organizado-scrub-720.mp4` (8,0 MB)                              |
+| **Originais**      | `videos/Fragmentação.mp4` · `videos/Sistema Organizado.mp4` (preservados, fora do versionamento)                 |
+| **Codificação**    | H.264 High @4.1 · `yuv420p` · 24 fps · sem áudio · sem B-frames · `faststart` · CRF 19 · preset `slow`           |
+| **Keyframes**      | **32 por clipe, um a cada 0,250s (6 quadros)** — verificado com `ffprobe`                                        |
+| **Posters**        | `poster-fragmentacao-first.webp` (62 KB) · `poster-sistema-organizado-last.webp` (100 KB), com `.jpg` de reserva |
+| **Uso**            | Percorridos pela rolagem, nunca reproduzidos sozinhos. Ver `docs/V2-MOTION-MAP.md` §8.                           |
 
-|                      |                                                                                                                                                                                                                                                                                                              |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Assets**           | `public/videos/fragmentacao-scroll.mp4` · `public/videos/sistema-organizado-scroll.mp4`                                                                                                                                                                                                                      |
-| **Originais**        | `videos/Fragmentação.mp4` · `videos/Sistema Organizado.mp4` (preservados, fora do versionamento)                                                                                                                                                                                                             |
-| **Formato**          | MP4 · 1280×720 · 8,000s cada · sem áudio                                                                                                                                                                                                                                                                     |
-| **Peso**             | 3,4 MB + 4,5 MB = 7,9 MB                                                                                                                                                                                                                                                                                     |
-| **Posters**          | `poster-fragmentacao-first.webp` (62 KB) · `poster-sistema-organizado-last.webp` (100 KB), com `.jpg` de reserva                                                                                                                                                                                             |
-| **Uso**              | Percorridos pela rolagem, nunca reproduzidos sozinhos. Ver `docs/V2-MOTION-MAP.md` §8.                                                                                                                                                                                                                       |
-| **⚠ Pendência real** | **Não foram reencodados.** `ffmpeg` não está disponível nesta máquina, então as cópias publicadas são idênticas aos originais. Falta o passo de otimização para scrub: H.264 `yuv420p`, 24 fps, `faststart` e keyframe a cada ~12 quadros. Com isso o seeking fica mais preciso e o peso deve cair bastante. |
+**Causa do scrub travado anterior:** os arquivos publicados antes tinham **um único
+keyframe, em t=0**, com 192 quadros e B-frames. Cada busca obrigava o decodificador a
+percorrer o clipe desde o início. Os novos arquivos têm 32 pontos de entrada por clipe.
+
+**⚠ Peso.** O desktop soma **25,7 MB** e o mobile **13,5 MB**. O custo vem de duas
+escolhas combinadas: keyframe a cada 6 quadros (I-frames são caros) e o upscale para
+1080 a partir de uma fonte 720. Só uma variante é baixada por dispositivo. Se o peso
+incomodar, os caminhos são, em ordem de impacto: manter o desktop em 1280×720 (elimina
+o upscale), subir o CRF para 22–23, ou afrouxar o keyframe para 8–12 quadros — este
+último degrada um pouco a precisão do seeking.
 
 ---
 

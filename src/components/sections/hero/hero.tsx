@@ -27,6 +27,7 @@ import { gsap, MEDIA, refreshAfterFonts, type MediaConditions } from "@/lib/gsap
 
 import { HeroBackdrop } from "./hero-backdrop";
 import { HeroVideoBackdrop } from "./hero-video-backdrop";
+import { createHeroVideoScene } from "./hero-video-scene";
 
 /**
  * Classifica a frase pelo numero de caracteres para escolher o nivel
@@ -44,29 +45,6 @@ function beatLength(lines: readonly string[]): "short" | "medium" | "long" {
 const SIGNATURE_HOLD = 1.3;
 /** Duracao da saida da cena, antes de o pin ser liberado. */
 const EXIT_DURATION = 0.6;
-
-/**
- * Faixas de progresso da narrativa em video, como fracao de 0 a 1 do
- * progresso total da secao.
- *
- * Estes pontos coincidem com os momentos textuais que ja existiam: os
- * momentos caem em 0, 0.145, 0.290, 0.435, 0.580 e 0.725 da timeline, ou
- * seja, a virada textual acontece exatamente dentro da janela de crossfade
- * 0.45-0.55. Por isso NENHUM tempo de texto precisou ser alterado — o video
- * foi encaixado sobre a marcacao aprovada, e nao o contrario.
- */
-const VIDEO_MAP = {
-  /** Fragmentacao percorre do primeiro ao ultimo quadro. */
-  fragmentationEnd: 0.45,
-  /** Janela do crossfade e do pulso. */
-  turnStart: 0.45,
-  turnEnd: 0.55,
-  /** Sistema Organizado percorre daqui ate o fim. */
-  organizedStart: 0.55,
-} as const;
-
-/** Margem para parar antes do fim exato e nao cair em quadro vazio. */
-const TAIL_SAFETY = 0.05;
 
 export function Hero() {
   const root = useRef<HTMLElement>(null);
@@ -134,119 +112,11 @@ export function Hero() {
         },
       });
 
-      // ---------------------------------------------------------------------
-      // NARRATIVA EM VIDEO — encaixada NESTA timeline, sem ScrollTrigger novo.
-      //
-      // `at(fracao)` converte as faixas de VIDEO_MAP em posicoes absolutas da
-      // timeline existente, entao video, crossfade, pulso e texto compartilham
-      // um unico progresso. Nada aqui altera as tweens de texto.
-      // ---------------------------------------------------------------------
-      const at = (fraction: number) => fraction * totalUnits;
-
-      const media = section.querySelector<HTMLElement>("[data-hero-media]");
-      const videoA = section.querySelector<HTMLVideoElement>('[data-hero-video="a"]');
-      const videoB = section.querySelector<HTMLVideoElement>('[data-hero-video="b"]');
-      const pulse = section.querySelector<HTMLElement>("[data-hero-pulse]");
-
-      /** Listeners de metadados, removidos no cleanup deste ramo. */
-      const metadataCleanups: (() => void)[] = [];
-
-      if (media && videoA && videoB) {
-        media.dataset.heroMedia = "video";
-
-        // O download so comeca no ramo com movimento.
-        videoA.preload = "auto";
-        videoB.preload = "auto";
-        videoA.load();
-        videoB.load();
-
-        gsap.set(videoA, { autoAlpha: 1 });
-        gsap.set(videoB, { autoAlpha: 0 });
-
-        // Crossfade reversivel. Sem corte seco: as duas camadas se cruzam
-        // dentro da janela da virada.
-        timeline
-          .to(
-            videoA,
-            {
-              autoAlpha: 0,
-              ease: "none",
-              duration: at(VIDEO_MAP.turnEnd) - at(VIDEO_MAP.turnStart),
-            },
-            at(VIDEO_MAP.turnStart),
-          )
-          .to(
-            videoB,
-            {
-              autoAlpha: 1,
-              ease: "none",
-              duration: at(VIDEO_MAP.turnEnd) - at(VIDEO_MAP.turnStart),
-            },
-            at(VIDEO_MAP.turnStart),
-          );
-
-        if (pulse) {
-          // Pulso da virada: nasce discreto, expande e some. Escala e opacidade
-          // apenas — nada que force layout. Reversivel por ser scrub.
-          const turnSpan = at(VIDEO_MAP.turnEnd) - at(VIDEO_MAP.turnStart);
-          gsap.set(pulse, { autoAlpha: 0, scale: 0.25 });
-          timeline
-            .to(
-              pulse,
-              { autoAlpha: 1, scale: 0.9, ease: "power2.out", duration: turnSpan * 0.45 },
-              at(VIDEO_MAP.turnStart),
-            )
-            .to(
-              pulse,
-              { autoAlpha: 0, scale: 1.7, ease: "power2.in", duration: turnSpan * 0.55 },
-              at(VIDEO_MAP.turnStart) + turnSpan * 0.45,
-            );
-        }
-
-        /**
-         * Liga o tempo de um video a uma faixa da timeline.
-         *
-         * So pode rodar depois de `loadedmetadata`: antes disso `duration` e
-         * `NaN` e a tween nasceria invalida.
-         */
-        const bindTime = (video: HTMLVideoElement, from: number, to: number) => {
-          const attach = () => {
-            if (!Number.isFinite(video.duration) || video.duration <= 0) return;
-            video.pause();
-            video.currentTime = 0;
-
-            timeline.fromTo(
-              video,
-              { currentTime: 0 },
-              {
-                currentTime: Math.max(0, video.duration - TAIL_SAFETY),
-                ease: "none",
-                duration: at(to) - at(from),
-              },
-              at(from),
-            );
-
-            // Realinha a cena com a posicao de scroll atual, caso os metadados
-            // tenham chegado depois de o visitante ja ter rolado.
-            timeline.scrollTrigger?.refresh();
-          };
-
-          if (video.readyState >= 1) {
-            attach();
-          } else {
-            video.addEventListener("loadedmetadata", attach, { once: true });
-            metadataCleanups.push(() => video.removeEventListener("loadedmetadata", attach));
-          }
-        };
-
-        // 0 -> 45%: fragmentacao do primeiro ao ultimo quadro.
-        // 45% -> 55%: sem tween, entao ela CONGELA no ultimo quadro.
-        bindTime(videoA, 0, VIDEO_MAP.fragmentationEnd);
-
-        // Ate 55%: sem tween, entao permanece no primeiro quadro.
-        // 55% -> 100%: sistema organizado ate o ultimo quadro, que fica.
-        bindTime(videoB, VIDEO_MAP.organizedStart, 1);
-      }
+      // Camada de video do fundo. Toda a logica vive em `hero-video-scene.ts`;
+      // aqui so guardamos a limpeza. Nenhuma tween de texto e tocada.
+      const disposeVideo = timeline.scrollTrigger
+        ? createHeroVideoScene(section, timeline.scrollTrigger, { desktop })
+        : () => {};
 
       beats.forEach((beat, index) => {
         const lines = gsap.utils.toArray<HTMLElement>("[data-hero-line]", beat);
@@ -347,8 +217,7 @@ export function Hero() {
       // revertidos por `mm.revert()`.
       return () => {
         section.dataset.scene = "flow";
-        metadataCleanups.forEach((remove) => remove());
-        if (media) media.dataset.heroMedia = "idle";
+        disposeVideo();
       };
     });
 
