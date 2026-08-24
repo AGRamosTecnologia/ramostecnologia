@@ -10,6 +10,7 @@
  * Mapa de motion em `docs/V2-MOTION-MAP.md` §3.1.
  */
 
+import Image from "next/image";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { useContact } from "@/components/providers/contact-provider";
@@ -70,7 +71,17 @@ export function SiteHeader() {
     <header ref={headerRef} data-state="top" className="rt-header">
       <div className="rt-header-inner">
         <a href="#inicio" className="rt-wordmark">
-          <span className="rt-wordmark-mark" aria-hidden />
+          {/* Simbolo oficial da marca. Dimensoes explicitas evitam layout shift;
+              o nome ao lado permanece em texto, que continua legivel em 72px de
+              header — o lockup completo teria a palavra ilegivel nesse tamanho. */}
+          <Image
+            src="/brand/ramos-simbolo-256.png"
+            alt=""
+            width={256}
+            height={256}
+            className="rt-wordmark-mark"
+            priority
+          />
           {company.name}
         </a>
 

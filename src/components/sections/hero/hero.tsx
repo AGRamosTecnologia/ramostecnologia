@@ -3,16 +3,22 @@
 /**
  * EFEITO-ASSINATURA 1 — Hero cinematografico.
  *
- * Cena fixada, controlada pela rolagem, com seis momentos textuais encadeados
- * por uma timeline com scrub. Funciona INTEGRALMENTE sem video e sem imagem:
- * a composicao abstrata em CSS e a cena real desta entrega.
+ * UMA unica fonte de progresso, normalizada de 0 a 1, conduz TODA a narrativa:
+ * o `currentTime` do video, a troca dos momentos textuais, a entrada da CTA,
+ * a saida da cena e a entrega para a secao seguinte.
  *
- * Enhancement progressivo: o servidor renderiza `data-scene="flow"` — todos os
- * momentos em fluxo vertical, legiveis, sem depender de JavaScript. A timeline
- * eleva para `data-scene="cinematic"` antes da pintura (`useLayoutEffect`).
+ * Antes existiam DOIS ScrollTrigger sobre o mesmo intervalo — o dos textos com
+ * `scrub: 0.5` e o do video com `scrub: 0.22`. A diferenca entre eles era o
+ * que fazia os quadros saltarem e as transicoes de texto parecerem quebradas.
  *
- * Regra critica: o no fixado (`[data-hero-frame]`) NUNCA e animado. Todos os
- * transforms acontecem em filhos internos.
+ * Estrutura por dispositivo:
+ *   - desktop/tablet paisagem: `pin` no wrapper estavel (`[data-hero-frame]`);
+ *   - celular retrato: `position: sticky` no mesmo wrapper, SEM pin, com um
+ *     ScrollTrigger usado apenas para calcular o progresso;
+ *   - movimento reduzido: composicao estatica em fluxo, sem scrub e sem video.
+ *
+ * Regra critica: o no fixado NUNCA e animado. Todos os transforms acontecem em
+ * filhos internos.
  *
  * Mapa completo em `docs/V2-MOTION-MAP.md` §3.2.
  */
@@ -23,7 +29,13 @@ import { useContact } from "@/components/providers/contact-provider";
 import { ArrowDown, ArrowRight } from "@/components/ui/icons";
 import { company } from "@/content/site";
 import { heroBeats } from "@/content/narrative";
-import { gsap, MEDIA, refreshAfterFonts, type MediaConditions } from "@/lib/gsap";
+import {
+  gsap,
+  MEDIA,
+  ScrollTrigger,
+  refreshAfterFonts,
+  type MediaConditions,
+} from "@/lib/gsap";
 
 import { HeroBackdrop } from "./hero-backdrop";
 import { HeroVideoBackdrop } from "./hero-video-backdrop";
@@ -41,10 +53,34 @@ function beatLength(lines: readonly string[]): "short" | "medium" | "long" {
   return "long";
 }
 
-/** Tempo que o momento de assinatura + CTAs permanecem antes da saida. */
-const SIGNATURE_HOLD = 1.3;
-/** Duracao da saida da cena, antes de o pin ser liberado. */
-const EXIT_DURATION = 0.6;
+/* --------------------------------------------------------------------------
+   DISTRIBUICAO DO PROGRESSO (0 a 1)
+
+   0.000 .. 0.720   seis momentos textuais, um a cada 0.144
+   0.720 .. 0.930   momento de assinatura + CTA, composicao estavel
+   0.750            CTA entra
+   0.000 .. 0.930   video percorre do primeiro ao ultimo quadro
+   0.930 .. 1.000   saida curta (7%): o conteudo sai e o fundo converge para a
+                    cor da secao seguinte
+
+   O antigo mapa gastava 25% do percurso com o palco ja em opacidade 0 e o
+   video congelado no ultimo quadro — era o intervalo vazio antes de
+   "O que muda".
+   -------------------------------------------------------------------------- */
+
+/** Fatia de progresso de cada momento textual. */
+const BEAT_STEP = 0.144;
+/** Progresso em que a CTA entra. */
+const CTA_AT = 0.75;
+/** Fracao em que o video alcanca o ultimo quadro e passa a segurar. */
+const VIDEO_SPAN = 0.93;
+/** Inicio da saida da cena. */
+const EXIT_START = 0.93;
+/** Duracao da saida — dentro da faixa de 5% a 8%. */
+const EXIT_SPAN = 1 - EXIT_START;
+
+/** Distancia de rolagem da narrativa no desktop, em % da viewport. */
+const DESKTOP_TRAVEL = 300;
 
 export function Hero() {
   const root = useRef<HTMLElement>(null);
@@ -60,96 +96,90 @@ export function Hero() {
     mm.add(MEDIA, (context) => {
       const { desktop, reduceMotion } = context.conditions as MediaConditions;
 
-      // Movimento reduzido: variante projetada. Sem pin, sem scrub — os seis
-      // momentos permanecem em fluxo vertical, na ordem do DOM, com a
-      // atmosfera ja no estado final.
+      // ---------------------------------------------------------------
+      // Movimento reduzido: variante projetada. Sem pin, sem sticky, sem
+      // scrub e sem video — os seis momentos permanecem em fluxo vertical,
+      // na ordem do DOM, com a atmosfera ja no estado final.
+      // ---------------------------------------------------------------
       if (reduceMotion) {
         section.dataset.scene = "flow";
         gsap.set(section, { "--scene-heat": 1 });
 
-        // Fundo estatico: o ultimo quadro de "Sistema Organizado", ja o
-        // estado final da narrativa. Os elementos <video> permanecem com
-        // `preload="none"` e nenhum byte de video e baixado.
         const media = section.querySelector<HTMLElement>("[data-hero-media]");
         if (media) media.dataset.heroMedia = "static";
         return;
       }
 
-      section.dataset.scene = "cinematic";
+      section.dataset.scene = desktop ? "cinematic" : "cinematic-sticky";
 
       const frame = section.querySelector<HTMLElement>("[data-hero-frame]");
       const stage = section.querySelector<HTMLElement>("[data-hero-stage]");
       const beats = gsap.utils.toArray<HTMLElement>("[data-hero-beat]", section);
       const cta = section.querySelector<HTMLElement>("[data-hero-cta]");
       const cue = section.querySelector<HTMLElement>("[data-hero-cue]");
+      const exitVeil = section.querySelector<HTMLElement>("[data-hero-exit]");
       if (!frame || !stage || beats.length === 0) return;
 
       const travel = desktop ? 115 : 100;
-      // Um momento por unidade, mais a permanencia final e a saida.
-      const totalUnits = beats.length - 1 + SIGNATURE_HOLD + EXIT_DURATION;
+      /** Unidade de tempo de um momento, para reaproveitar o ritmo aprovado. */
+      const U = BEAT_STEP;
 
       // Estado inicial: apenas o primeiro momento visivel.
       beats.forEach((beat, index) => {
         gsap.set(beat, { autoAlpha: index === 0 ? 1 : 0 });
       });
+      if (exitVeil) gsap.set(exitVeil, { opacity: 0 });
 
-      const timeline = gsap.timeline({
-        scrollTrigger: {
-          trigger: section,
-          start: "top top",
-          // A distancia acompanha o numero de unidades da timeline, para que
-          // cada momento receba a mesma fatia de scroll independente de
-          // quantos momentos existam.
-          end: () => `+=${Math.round(totalUnits * (desktop ? 48 : 34))}%`,
-          pin: frame,
-          // 0.5 em vez de 0.8: o seeking de video precisa acompanhar a barra
-          // de rolagem mais de perto. Unico ajuste de sincronizacao feito na
-          // timeline aprovada — offsets, easing e deslocamentos dos textos
-          // permanecem exatamente como estavam.
-          scrub: 0.5,
-          anticipatePin: 1,
-          invalidateOnRefresh: true,
-        },
-      });
+      // ---------------------------------------------------------------
+      // A UNICA timeline. Duracao normalizada: 1 = narrativa inteira.
+      // ---------------------------------------------------------------
+      const timeline = gsap.timeline({ paused: true });
+      // Fixa a escala em 1 para que a tween de video possa entrar depois dos
+      // metadados sem reescalar o que ja foi posicionado.
+      timeline.to({}, { duration: 1 }, 0);
 
-      // Camada de video do fundo. Toda a logica vive em `hero-video-scene.ts`;
-      // aqui so guardamos a limpeza. Nenhuma tween de texto e tocada.
-      const disposeVideo = timeline.scrollTrigger
-        ? createHeroVideoScene(section, timeline.scrollTrigger, { desktop })
-        : () => {};
-
+      // Momentos textuais — mesmo ritmo e mesmo easing de antes, apenas
+      // reescalados para a fatia normalizada.
       beats.forEach((beat, index) => {
         const lines = gsap.utils.toArray<HTMLElement>("[data-hero-line]", beat);
-        const start = index;
+        const start = index * U;
         const isFirst = index === 0;
         const isLast = index === beats.length - 1;
 
         timeline.addLabel(beat.dataset.beatId ?? `beat-${index}`, start);
 
         if (!isFirst) {
-          timeline
-            .to(beat, { autoAlpha: 1, duration: 0.22, ease: "none" }, start)
-            .fromTo(
-              lines,
-              { yPercent: travel },
-              { yPercent: 0, duration: 0.38, stagger: 0.05, ease: "power2.out" },
-              start,
-            );
+          timeline.to(beat, { autoAlpha: 1, duration: 0.22 * U, ease: "none" }, start).fromTo(
+            lines,
+            { yPercent: travel },
+            {
+              yPercent: 0,
+              duration: 0.38 * U,
+              stagger: 0.05 * U,
+              ease: "power2.out",
+            },
+            start,
+          );
         }
 
-        // Saida ~0.7x da entrada. O ultimo momento permanece ate o fim da cena.
+        // Saida ~0.7x da entrada. O ultimo momento permanece ate a saida da cena.
         if (!isLast) {
           timeline
-            .to(beat, { autoAlpha: 0, duration: 0.18, ease: "none" }, start + 0.72)
+            .to(beat, { autoAlpha: 0, duration: 0.18 * U, ease: "none" }, start + 0.72 * U)
             .to(
               lines,
-              { yPercent: -46, duration: 0.26, stagger: 0.03, ease: "power2.in" },
-              start + 0.72,
+              {
+                yPercent: -46,
+                duration: 0.26 * U,
+                stagger: 0.03 * U,
+                ease: "power2.in",
+              },
+              start + 0.72 * U,
             );
         }
       });
 
-      // A virada: a Ramos entra e a cena esquenta. Indice 3 = momento "virada".
+      // A virada: a Ramos entra e a cena esquenta.
       const turnIndex = Math.max(
         0,
         heroBeats.findIndex((beat) => beat.tone === "turn"),
@@ -157,12 +187,11 @@ export function Hero() {
       timeline.fromTo(
         section,
         { "--scene-heat": 0 },
-        { "--scene-heat": 1, duration: 0.9, ease: "none" },
-        turnIndex - 0.25,
+        { "--scene-heat": 1, duration: 0.9 * U, ease: "none" },
+        (turnIndex - 0.25) * U,
       );
 
-      // Parallax entre camadas. Desktop usa as tres; mobile so as duas
-      // primeiras — a terceira e a mais cara e a que menos rende em tela pequena.
+      // Parallax entre camadas, ao longo de toda a narrativa.
       const layers: [string, number][] = desktop
         ? [
             ["field", -6],
@@ -176,48 +205,76 @@ export function Hero() {
 
       layers.forEach(([name, yPercent]) => {
         const layer = section.querySelector<HTMLElement>(`[data-hero-layer="${name}"]`);
-        if (layer) {
-          timeline.to(layer, { yPercent, ease: "none", duration: totalUnits }, 0);
-        }
+        if (layer) timeline.to(layer, { yPercent, ease: "none", duration: 1 }, 0);
       });
 
       if (cue) {
-        timeline.to(cue, { autoAlpha: 0, duration: 0.4, ease: "none" }, 0.2);
+        timeline.to(cue, { autoAlpha: 0, duration: 0.4 * U, ease: "none" }, 0.2 * U);
       }
-
-      const signatureAt = beats.length - 1;
 
       if (cta) {
-        // Os CTAs entram com o momento de assinatura. A faixa deles ja ocupa
-        // altura reservada no grid, entao a entrada nao desloca nada.
+        // A faixa dos CTAs ja ocupa altura reservada no grid, entao a entrada
+        // nao desloca nada.
         gsap.set(cta, { autoAlpha: 0 });
-        timeline.to(
-          cta,
-          { autoAlpha: 1, duration: 0.3, ease: "power2.out" },
-          signatureAt + 0.2,
-        );
+        timeline.to(cta, { autoAlpha: 1, duration: 0.3 * U, ease: "power2.out" }, CTA_AT);
       }
 
-      // SAIDA DA CENA — antes de o pin ser liberado.
+      // ---------------------------------------------------------------
+      // SAIDA — ultimos 7%. Curta, suave e sem intervalo vazio depois.
       //
-      // Sem este trecho, o ultimo momento e os botoes permaneciam em opacidade
-      // total ate o instante exato em que o pin soltava: a Hero "entrava" na
-      // secao seguinte. Agora a cena se despede dentro do proprio pin, e o
-      // scroll so e devolvido depois que o palco ja saiu.
-      //
-      // O alvo e `stage`, filho interno — o no fixado (`frame`) permanece
-      // intocado, preservando as medidas do ScrollTrigger.
+      // O conteudo sai e, ao mesmo tempo, o veu converge para `navy-900`, a
+      // cor com que a secao seguinte comeca. Quando o pin/sticky solta, a
+      // moldura ja esta exatamente na cor de "O que muda" — sem costura
+      // visivel e sem o fundo anterior aparecendo por baixo.
+      // ---------------------------------------------------------------
       timeline.to(
         stage,
-        { autoAlpha: 0, yPercent: -8, duration: EXIT_DURATION, ease: "power2.in" },
-        signatureAt + SIGNATURE_HOLD,
+        { autoAlpha: 0, yPercent: -8, duration: EXIT_SPAN, ease: "power2.in" },
+        EXIT_START,
       );
 
-      // `data-scene` e os listeners de metadados sao imperativos e nao sao
-      // revertidos por `mm.revert()`.
+      if (exitVeil) {
+        timeline.to(exitVeil, { opacity: 1, duration: EXIT_SPAN, ease: "none" }, EXIT_START);
+      }
+
+      // ---------------------------------------------------------------
+      // O UNICO ScrollTrigger da secao.
+      // ---------------------------------------------------------------
+      const scrollTrigger = ScrollTrigger.create({
+        trigger: section,
+        start: "top top",
+        // Desktop fixa e mede a distancia; no celular a altura da propria
+        // secao (em `svh`, no CSS) define o percurso e o sticky sai sozinho
+        // quando o wrapper termina.
+        end: desktop ? () => `+=${DESKTOP_TRAVEL}%` : "bottom bottom",
+        pin: desktop ? frame : false,
+        pinSpacing: desktop,
+        anticipatePin: desktop ? 1 : 0,
+        scrub: 0.3,
+        animation: timeline,
+        invalidateOnRefresh: true,
+      });
+
+      // Camada de video. Entra na MESMA timeline — nao cria trigger proprio.
+      let refreshed = false;
+      const disposeVideo = createHeroVideoScene(section, timeline, {
+        desktop,
+        videoSpan: VIDEO_SPAN,
+        onReady: () => {
+          // Uma unica remedicao, apos os metadados. Nunca durante a rolagem.
+          if (refreshed) return;
+          refreshed = true;
+          scrollTrigger.refresh();
+        },
+      });
+
+      // `data-scene` e a cena de video sao imperativos e nao voltam sozinhos
+      // com `mm.revert()`.
       return () => {
-        section.dataset.scene = "flow";
         disposeVideo();
+        scrollTrigger.kill();
+        timeline.kill();
+        section.dataset.scene = "flow";
       };
     });
 
@@ -316,11 +373,18 @@ export function Hero() {
               <ArrowRight size={18} />
             </button>
 
-            <a href="#projetos" className="rt-btn rt-btn-secondary">
-              Conhecer nossos projetos
-            </a>
+            {/* Indicador de rolagem — NAO e botao, NAO e link, sem href e sem
+                cursor de ponteiro. So convida a continuar rolando. */}
+            <p data-hero-scrollhint className="rt-hero-scrollhint" aria-hidden>
+              <span>Conhecer nossos projetos</span>
+              <ArrowDown size={16} data-ambient-motion className="rt-hero-scrollhint-arrow" />
+            </p>
           </div>
         </div>
+
+        {/* Veu de saida: converge para a cor da secao seguinte nos ultimos 7%,
+            de modo que a entrega nao mostre costura nem fundo anterior. */}
+        <span data-hero-exit className="rt-hero-exit" aria-hidden />
 
         <p data-hero-cue className="rt-hero-cue" aria-hidden>
           <ArrowDown size={18} />

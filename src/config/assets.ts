@@ -67,21 +67,27 @@ export const assets = {
     }),
   },
   founders: {
-    "ana-luz": slot({
-      path: "/media/founders/ana-luz",
-      ratio: 4 / 5,
-      ratioLabel: "4:5",
+    /**
+     * FOTOGRAFIA CONJUNTA de Ana Luz e Paulo Luz — uma unica imagem com os
+     * dois juntos. Substitui os dois retratos individuais anteriores.
+     *
+     * PARA SUBSTITUIR: coloque o arquivo em `public/media/founders/` com o
+     * nome abaixo (`.avif`, `.webp` e `.jpg`) e troque `status` para
+     * "ready". Nenhum componente precisa mudar.
+     *
+     * Enquanto `status === "pending"`, NENHUMA requisicao de imagem e feita:
+     * o `MediaFrame` renderiza apenas a composicao abstrata de marca.
+     *
+     * Proporcao 16:10 — o enquadramento precisa acomodar as duas pessoas lado
+     * a lado com folga, sem cortar rostos.
+     */
+    together: slot({
+      path: "/media/founders/ana-luz-e-paulo-luz",
+      ratio: 16 / 10,
+      ratioLabel: "16:10",
       status: "pending",
       fallback: "portrait-frame",
-      alt: "Ana Luz, fundadora e desenvolvedora da Ramos Tecnologia",
-    }),
-    "paulo-luz": slot({
-      path: "/media/founders/paulo-luz",
-      ratio: 4 / 5,
-      ratioLabel: "4:5",
-      status: "pending",
-      fallback: "portrait-frame",
-      alt: "Paulo Luz, fundador e desenvolvedor da Ramos Tecnologia",
+      alt: "Ana Luz e Paulo Luz, fundadores e desenvolvedores da Ramos Tecnologia",
     }),
   },
   projects: {
@@ -144,29 +150,69 @@ export const assets = {
  * ultimo quadro do sistema organizado como estado final e fallback estatico
  * de movimento reduzido.
  */
-export const heroScrollVideos = {
-  /** Ato I — a materia se desfaz. Controlado de 0% a 45% do progresso. */
-  fragmentation: {
-    /** 1920x1080 — desktop. */
-    desktop: "/videos/fragmentacao-scrub-1080.mp4",
-    /** 1280x720 — toque e telas pequenas. */
-    mobile: "/videos/fragmentacao-scrub-720.mp4",
-    poster: "/videos/poster-fragmentacao-first.webp",
-    posterFallback: "/videos/poster-fragmentacao-first.jpg",
-    label: "Fragmentação",
+/**
+ * Narrativa do Hero — UM unico arquivo por dispositivo.
+ *
+ * Fragmentacao e Sistema Organizado ja vem reunidos, com a transicao entre os
+ * dois momentos incorporada ao proprio arquivo. Antes eram dois videos
+ * separados, ambos baixados e decodificados ao mesmo tempo, com a dissolucao
+ * feita em CSS.
+ *
+ * Codificados para busca frequente: 24 fps, quadro-chave a cada 0,25 s
+ * (`-g 6 -keyint_min 6 -sc_threshold 0 -bf 0`), sem faixa de audio e com
+ * `faststart`. Duracao real de 15,417 s (370 quadros).
+ *
+ * `mobile` e RETRATO 720x1280. A variante paisagem anterior precisava de um
+ * upscale enorme para cobrir uma viewport vertical — era essa a causa da
+ * perda de nitidez no celular.
+ */
+export const heroScrollNarrative = {
+  /** 1280x720 — desktop e tablet em paisagem. */
+  desktop: "/videos/caos-ao-sistema-scroll-desktop.mp4",
+  /** 720x1280 — celular em retrato. */
+  mobile: "/videos/caos-ao-sistema-scroll-mobile.mp4",
+  /** Ultimo quadro. Fundo sob movimento reduzido e se o video falhar. */
+  poster: "/videos/caos-ao-sistema-final.jpg",
+  /** Medidas reais de cada variante, para `width`/`height` explicitos. */
+  size: {
+    desktop: { width: 1280, height: 720 },
+    mobile: { width: 720, height: 1280 },
   },
-  /** Ato II — a materia se organiza. Controlado de 55% a 100%. */
-  organized: {
-    desktop: "/videos/sistema-organizado-scrub-1080.mp4",
-    mobile: "/videos/sistema-organizado-scrub-720.mp4",
-    poster: "/videos/poster-sistema-organizado-last.webp",
-    posterFallback: "/videos/poster-sistema-organizado-last.jpg",
-    label: "Sistema Organizado",
-  },
+  label: "Do caos ao sistema",
 } as const;
 
+/**
+ * Capas dos projetos em video.
+ *
+ * Arquivos originais em `capas projetos/` (preservados, fora do bundle).
+ * Publicados otimizados: sem faixa de audio, 1280 de largura, `faststart`.
+ * A associacao e pelo nome do arquivo de origem — `video-capa-elisangela.mp4`
+ * e `video-capa-douglas.mp4` —, sem ambiguidade entre os dois.
+ *
+ * `ratio` e o do arquivo (~2.08:1), mais largo que a moldura 16:10 do card.
+ * O recorte fica por conta de `object-fit: cover`, entao a proporcao original
+ * e preservada e nada e esticado.
+ */
+export type ProjectCover = {
+  readonly src: string;
+  readonly poster: string;
+  readonly ratio: number;
+};
+
+export const projectCovers: Record<ProjectAssetKey, ProjectCover> = {
+  "elisangela-neri": {
+    src: "/videos/projects/elisangela-capa-1280.mp4",
+    poster: "/videos/projects/elisangela-capa-poster.jpg",
+    ratio: 1280 / 614,
+  },
+  "douglas-brito": {
+    src: "/videos/projects/douglas-capa-1280.mp4",
+    poster: "/videos/projects/douglas-capa-poster.jpg",
+    ratio: 1280 / 612,
+  },
+};
+
 export type ProjectAssetKey = keyof typeof assets.projects;
-export type FounderAssetKey = keyof typeof assets.founders;
 
 /** `true` quando o arquivo real ja existe e deve ser renderizado. */
 export function isAssetReady(asset: AssetSlot): boolean {

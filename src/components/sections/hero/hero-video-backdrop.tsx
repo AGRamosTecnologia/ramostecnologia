@@ -1,46 +1,38 @@
 /**
  * Camada de fundo em video do Hero.
  *
- * MARCACAO PURA — sem hooks, sem efeito, sem ScrollTrigger proprio.
- * Toda a logica vive em `hero-video-scene.ts`, que so enxerga os atributos
+ * MARCACAO PURA — sem hooks, sem efeito, sem ScrollTrigger proprio. Toda a
+ * logica vive em `hero-video-scene.ts`, que so enxerga os atributos
  * `data-hero-*` daqui. Os textos e o palco nao sao tocados por este arquivo.
  *
- * Os videos NUNCA tocam sozinhos: sem `autoplay`, sem `loop`, sem controles e
- * sem audio. O tempo de cada um e escrito pelo progresso da rolagem.
+ * UM unico <video>. Antes eram dois, ambos com `preload="auto"` e ambos
+ * decodificados ao mesmo tempo; a transicao entre os momentos agora ja vem
+ * dentro do proprio arquivo.
  *
- * Os elementos nascem SEM `src` e com `preload="none"`. Quem escolhe a fonte
- * (1080 no desktop, 720 no toque) e a atribui e a cena, em tempo de execucao —
- * assim so uma variante e baixada, nunca as duas.
+ * O video NUNCA toca sozinho: sem `autoplay`, sem `loop`, sem controles e sem
+ * audio. O tempo e escrito exclusivamente pelo progresso da rolagem.
+ *
+ * Nasce SEM `src`. Quem escolhe a variante (paisagem no desktop, retrato no
+ * celular) e a atribui e a cena, em tempo de execucao — assim uma unica
+ * variante e baixada, nunca as duas.
  */
 
-import { heroScrollVideos } from "@/config/assets";
+import { heroScrollNarrative } from "@/config/assets";
 
 export function HeroVideoBackdrop() {
   return (
     <div data-hero-media="idle" className="rt-hero-media" aria-hidden>
-      {/* Ato I — fragmentacao. O poster do primeiro quadro evita o retangulo
-          preto enquanto os metadados ainda nao chegaram. */}
       <video
-        data-hero-video="a"
+        data-hero-video
         className="rt-hero-video"
-        poster={heroScrollVideos.fragmentation.poster}
-        preload="none"
+        poster={heroScrollNarrative.poster}
+        preload="auto"
         muted
         playsInline
         disablePictureInPicture
         tabIndex={-1}
-      />
-
-      {/* Ato II — sistema organizado. Entra pela dissolucao em 45%-55%. */}
-      <video
-        data-hero-video="b"
-        className="rt-hero-video"
-        poster={heroScrollVideos.organized.poster}
-        preload="none"
-        muted
-        playsInline
-        disablePictureInPicture
-        tabIndex={-1}
+        width={heroScrollNarrative.size.desktop.width}
+        height={heroScrollNarrative.size.desktop.height}
       />
 
       {/* Quadro final estatico. Visivel apenas sob movimento reduzido ou se o
@@ -50,16 +42,11 @@ export function HeroVideoBackdrop() {
       <img
         data-hero-still
         className="rt-hero-still"
-        src={heroScrollVideos.organized.poster}
+        src={heroScrollNarrative.poster}
         alt=""
         loading="lazy"
         decoding="async"
       />
-
-      {/* Escurecimento azul-marinho muito discreto no meio da dissolucao.
-          Substitui o antigo pulso circular: sem circulo, sem anel, sem brilho
-          dourado, sem expansao, sem flash. */}
-      <span data-hero-dissolve className="rt-hero-dissolve" />
 
       {/* Vinheta de legibilidade sobre o video. */}
       <span className="rt-hero-video-overlay" />

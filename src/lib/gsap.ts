@@ -12,6 +12,15 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 gsap.registerPlugin(ScrollTrigger);
 
 /**
+ * No celular, mostrar e esconder a barra de endereco muda a altura da viewport
+ * e disparava um refresh completo do ScrollTrigger no meio da rolagem — era
+ * uma das causas dos saltos de quadro durante gestos rapidos. Com isto, o
+ * refresh so acontece quando a LARGURA muda de verdade (giro de tela ou
+ * redimensionamento real), nao a cada oscilacao de altura.
+ */
+ScrollTrigger.config({ ignoreMobileResize: true });
+
+/**
  * Condicoes para `gsap.matchMedia()`.
  *
  * A API depreciada equivalente do ScrollTrigger e proibida no projeto — use

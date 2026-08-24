@@ -305,7 +305,7 @@
     z-index: 200;
     padding: 0.75rem 1.25rem;
     background: var(--color-blue);
-    color: var(--color-void);
+    color: #ffffff;
     border-radius: var(--radius-md);
     font-weight: 600;
     transform: translateY(-200%);
@@ -342,11 +342,17 @@
       transform var(--dur-base) var(--ease);
   }
 
-  /* Azul eletrico com texto quase preto: 5.17:1.
-     Branco sobre azul daria 3.89:1 e reprovaria. */
+  /* Texto, setas e icones em branco puro, por decisao de marca.
+     Os icones usam `currentColor`, entao herdam daqui sem regra propria.
+
+     Custo medido e aceito: branco sobre `--color-blue` da 3.89:1, abaixo do
+     piso AA de 4.5:1 para os 15px/600 do botao (o texto quase preto anterior
+     dava 5.17:1). No hover, sobre `--color-blue-soft`, cai para 2.77:1.
+     Para recuperar AA sem perder o branco, o fundo precisaria escurecer para
+     ~#2563EB (5.17:1) — mudanca de fundo nao autorizada nesta etapa. */
   .rt-btn-primary {
     background: var(--color-blue);
-    color: var(--color-void);
+    color: #ffffff;
   }
 
   .rt-btn-secondary {
@@ -409,23 +415,6 @@
   /* ==========================================================================
      Superficies
      ========================================================================== */
-
-  .rt-card {
-    background: var(--color-navy-700);
-    border: 1px solid var(--rt-line);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-card);
-    transition:
-      border-color var(--dur-base) var(--ease),
-      transform var(--dur-base) var(--ease);
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .rt-card:hover {
-      border-color: var(--rt-line-strong);
-      transform: translateY(-2px);
-    }
-  }
 
   /* ==========================================================================
      Reveal por IntersectionObserver
@@ -614,14 +603,6 @@
   /* Dissolucao: escurecimento azul-marinho uniforme e muito discreto no meio
      da troca. Substitui o antigo pulso circular — sem circulo, sem anel, sem
      brilho dourado, sem expansao, sem flash, sem blur. */
-  .rt-hero-dissolve {
-    position: absolute;
-    inset: 0;
-    opacity: 0;
-    /* Teto baixo de proposito: alguns pontos percentuais bastam para suavizar
-       a passagem sem apagar a imagem. A opacidade final e escrita pela cena. */
-    background: rgba(5, 7, 15, 0.28);
-  }
 
   /* Vinheta sobre o video: garante os 4.5:1 do texto sobre qualquer quadro. */
   .rt-hero-video-overlay {
@@ -639,15 +620,18 @@
 
   @media (max-width: 1023px) {
     /* No celular o texto ocupa a largura toda: a vinheta cobre mais. */
+    /* Antes chegava a 0.76 de escurecimento somado a um radial de 0.58: o
+       quadro ficava apagado e parecia fora de foco. Agora o suficiente para
+       ler os textos, preservando a imagem. */
     .rt-hero-video-overlay {
       background:
         linear-gradient(
           180deg,
-          rgba(5, 7, 15, 0.55) 0%,
-          rgba(5, 7, 15, 0.64) 46%,
-          rgba(5, 7, 15, 0.76) 100%
+          rgba(5, 7, 15, 0.42) 0%,
+          rgba(5, 7, 15, 0.5) 46%,
+          rgba(5, 7, 15, 0.62) 100%
         ),
-        radial-gradient(130% 82% at 50% 45%, transparent 32%, rgba(5, 7, 15, 0.58) 100%);
+        radial-gradient(130% 82% at 50% 45%, transparent 38%, rgba(5, 7, 15, 0.44) 100%);
     }
   }
 
@@ -694,6 +678,52 @@
     display: none;
   }
 
+  /* Indicador de rolagem junto ao CTA principal.
+     Reaproveita a linguagem do "Role para continuar": mono, caixa alta,
+     entreletra larga, seta para baixo. NAO e botao nem link — sem ponteiro,
+     sem estado de foco, sem alvo de clique. */
+  .rt-hero-scrollhint {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    /* Alinha opticamente com a altura do botao ao lado. */
+    min-height: 48px;
+    padding-inline: 0.25rem;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--color-ink-dim);
+    cursor: default;
+    user-select: none;
+  }
+
+  .rt-hero-scrollhint-arrow {
+    color: var(--color-blue-soft);
+    animation: rt-scrollhint 2.8s var(--ease-inout) infinite;
+    will-change: transform;
+  }
+
+  /* Deslocamento de 5px, lento e discreto. */
+  @keyframes rt-scrollhint {
+    0%,
+    100% {
+      transform: translateY(-2px);
+    }
+    50% {
+      transform: translateY(3px);
+    }
+  }
+
+  @media (max-width: 1023px) {
+    /* No celular o indicador vai para baixo do botao principal, com folga. */
+    .rt-hero-scrollhint {
+      flex-basis: 100%;
+      justify-content: center;
+      margin-top: 0.25rem;
+    }
+  }
+
   /* --- Modo flow (base, sem JS, e reduced motion) ------------------------- */
 
   .rt-hero[data-scene="flow"] .rt-hero-frame {
@@ -728,14 +758,44 @@
      entao a composicao nao salta quando os botoes aparecem.
      ---------------------------------------------------------------------- */
 
-  .rt-hero[data-scene="cinematic"] .rt-hero-frame {
+  .rt-hero[data-scene^="cinematic"] .rt-hero-frame {
     height: 100svh;
     min-height: 30rem;
     display: grid;
     overflow: hidden;
   }
 
-  .rt-hero[data-scene="cinematic"] .rt-hero-stage {
+  /* CELULAR EM RETRATO — sticky, nao pin.
+     A secao externa carrega a distancia da narrativa; a moldura gruda logo
+     abaixo do cabecalho e solta sozinha quando o wrapper termina. O wrapper
+     NAO pode ter overflow nem transform, senao o sticky quebra — o recorte do
+     video fica na propria moldura, que e filha.
+     `svh` e a referencia estavel: nao muda quando a barra de endereco
+     aparece ou some. */
+  .rt-hero[data-scene="cinematic-sticky"] {
+    --hero-travel: 210svh;
+    height: calc(100svh + var(--hero-travel));
+  }
+
+  .rt-hero[data-scene="cinematic-sticky"] .rt-hero-frame {
+    position: sticky;
+    top: var(--header-h);
+    height: calc(100svh - var(--header-h));
+  }
+
+  /* Veu de saida: converge para a cor com que "O que muda" comeca, nos
+     ultimos 7% do progresso. Sem isto, o fundo da narrativa ainda aparecia
+     enquanto a proxima secao ja entrava em quadro. */
+  .rt-hero-exit {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    opacity: 0;
+    background: var(--color-navy-900);
+  }
+
+  .rt-hero[data-scene^="cinematic"] .rt-hero-stage {
     position: absolute;
     inset: 0;
     width: min(100% - 2 * var(--gutter), var(--container));
@@ -747,7 +807,7 @@
     padding-block: calc(var(--header-h) + clamp(0.5rem, 3vh, 2rem)) clamp(3.25rem, 8vh, 5rem);
   }
 
-  .rt-hero[data-scene="cinematic"] .rt-hero-copy-area {
+  .rt-hero[data-scene^="cinematic"] .rt-hero-copy-area {
     position: relative;
     display: grid;
     /* `min-height: 0` permite que a faixa 1fr encolha de verdade em telas
@@ -755,19 +815,19 @@
     min-height: 0;
   }
 
-  .rt-hero[data-scene="cinematic"] .rt-hero-beat {
+  .rt-hero[data-scene^="cinematic"] .rt-hero-beat {
     /* Todos os momentos ocupam a mesma celula e se alternam no tempo. */
     grid-area: 1 / 1;
     max-width: 100%;
     min-width: 0;
   }
 
-  .rt-hero[data-scene="cinematic"] .rt-hero-cta {
+  .rt-hero[data-scene^="cinematic"] .rt-hero-cta {
     position: relative;
     z-index: 2;
   }
 
-  .rt-hero[data-scene="cinematic"] .rt-hero-cue {
+  .rt-hero[data-scene^="cinematic"] .rt-hero-cue {
     position: absolute;
     left: 50%;
     bottom: 1.25rem;
@@ -786,29 +846,29 @@
   /* Composicao assimetrica por alinhamento de grid — sem `top`/`left`
      percentuais, que quebravam quando a frase mudava de altura. */
   @media (min-width: 1024px) {
-    .rt-hero[data-scene="cinematic"] .rt-hero-beat[data-beat-align="left-low"] {
+    .rt-hero[data-scene^="cinematic"] .rt-hero-beat[data-beat-align="left-low"] {
       align-self: end;
       justify-self: start;
     }
-    .rt-hero[data-scene="cinematic"] .rt-hero-beat[data-beat-align="left-mid"] {
+    .rt-hero[data-scene^="cinematic"] .rt-hero-beat[data-beat-align="left-mid"] {
       align-self: center;
       justify-self: start;
     }
-    .rt-hero[data-scene="cinematic"] .rt-hero-beat[data-beat-align="right-mid"] {
+    .rt-hero[data-scene^="cinematic"] .rt-hero-beat[data-beat-align="right-mid"] {
       align-self: center;
       justify-self: end;
       text-align: right;
     }
-    .rt-hero[data-scene="cinematic"] .rt-hero-beat[data-beat-align="center-low"] {
+    .rt-hero[data-scene^="cinematic"] .rt-hero-beat[data-beat-align="center-low"] {
       align-self: end;
       justify-self: center;
       text-align: center;
     }
-    .rt-hero[data-scene="cinematic"] .rt-hero-beat[data-beat-align="left-high"] {
+    .rt-hero[data-scene^="cinematic"] .rt-hero-beat[data-beat-align="left-high"] {
       align-self: start;
       justify-self: start;
     }
-    .rt-hero[data-scene="cinematic"] .rt-hero-beat[data-beat-align="center"] {
+    .rt-hero[data-scene^="cinematic"] .rt-hero-beat[data-beat-align="center"] {
       align-self: center;
       justify-self: start;
     }
@@ -817,7 +877,7 @@
   /* Notebook de viewport baixa: a composicao vertical perde sentido quando
      sobra pouca altura. Tudo converge para o centro, com corpo menor. */
   @media (min-width: 1024px) and (max-height: 760px) {
-    .rt-hero[data-scene="cinematic"] .rt-hero-beat {
+    .rt-hero[data-scene^="cinematic"] .rt-hero-beat {
       align-self: center;
     }
   }
@@ -825,17 +885,17 @@
   /* Tablet e celular: uma unica regiao segura. O texto ocupa a largura
      inteira da area de copy e nunca disputa espaco com os botoes. */
   @media (max-width: 1023px) {
-    .rt-hero[data-scene="cinematic"] .rt-hero-beat {
+    .rt-hero[data-scene^="cinematic"] .rt-hero-beat {
       align-self: center;
       justify-self: start;
       text-align: left;
     }
 
-    .rt-hero[data-scene="cinematic"] .rt-hero-copy {
+    .rt-hero[data-scene^="cinematic"] .rt-hero-copy {
       max-width: 100%;
     }
 
-    .rt-hero[data-scene="cinematic"] .rt-hero-cta .rt-btn {
+    .rt-hero[data-scene^="cinematic"] .rt-hero-cta .rt-btn {
       flex: 1 1 14rem;
     }
   }
@@ -906,12 +966,13 @@
     color: var(--color-ink);
   }
 
+  /* Simbolo oficial da marca (o "R"). Proporcao 1:1 preservada; largura e
+     altura fixas em CSS evitam layout shift antes da imagem decodificar. */
   .rt-wordmark-mark {
-    width: 10px;
-    height: 10px;
-    border-radius: 2px;
-    background: var(--color-blue);
-    box-shadow: 0 0 12px rgba(46, 123, 255, 0.6);
+    width: 28px;
+    height: 28px;
+    flex: 0 0 auto;
+    object-fit: contain;
   }
 
   .rt-nav {
@@ -973,6 +1034,42 @@
   /* ==========================================================================
      Dores e transformacao
      ========================================================================== */
+
+  /* ------------------------------------------------------------------
+     Costura entre a cena de video e "O que muda"
+
+     Diagnostico: NAO ha faixa vazia. O espaco entre as duas secoes e 0px —
+     sem margem, sem borda, sem pin-spacer orfao. Os 144px de respiro sao o
+     `--section-rhythm` intencional. O que se via como corte era uma quebra
+     de TOM: a borda inferior do video, texturada e clara, encostando no navy
+     chapado do fundo.
+
+     A correcao e tonal: um degrade vertical sobe sobre o fim do video e
+     termina exatamente na cor de fundo da secao seguinte. Sem blur, sem
+     backdrop-filter, sem faixa preta e sem tocar o video.
+     ------------------------------------------------------------------ */
+
+  .rt-transform {
+    --rt-seam: 160px;
+  }
+
+  .rt-transform::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(-1 * var(--rt-seam));
+    height: var(--rt-seam);
+    z-index: 2;
+    pointer-events: none;
+    background: linear-gradient(to bottom, rgba(7, 11, 24, 0) 0%, var(--color-navy-900) 100%);
+  }
+
+  @media (max-width: 767px) {
+    .rt-transform {
+      --rt-seam: 100px;
+    }
+  }
 
   .rt-transform-list {
     list-style: none;
@@ -1327,6 +1424,18 @@
   }
 
   /* Moldura de marca. Deliberadamente NAO imita a interface do projeto. */
+  /* Capa de projeto em video. Preenche a moldura 16:10 por recorte, sem
+     esticar: o arquivo e mais largo (~2.08:1) e as sobras saem pelas laterais.
+     O raio e o corte vem do proprio `.rt-portfolio-media`, que ja tem
+     `overflow: hidden`. */
+  .rt-project-cover {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+  }
+
   .rt-portfolio-brandframe {
     position: absolute;
     inset: clamp(0.75rem, 2vw, 1.5rem);
@@ -1433,6 +1542,67 @@
   }
 
   /* ==========================================================================
+     Fundadores — composicao unica
+
+     Uma fotografia conjunta e um bloco de conteudo. Nao ha card por pessoa:
+     a paridade entre Ana Luz e Paulo Luz e estrutural, nao replicada.
+     ========================================================================== */
+
+  .rt-founders {
+    display: grid;
+    gap: var(--space-xl);
+    align-items: center;
+  }
+
+  .rt-founders-media {
+    min-width: 0;
+  }
+
+  .rt-founders-content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-lg);
+    min-width: 0;
+  }
+
+  .rt-founders-names {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--space-lg);
+  }
+
+  /* Hairline sutil entre os dois nomes, sem transformar cada um em card. */
+  .rt-founders-names li + li {
+    border-top: 1px solid var(--rt-line);
+    padding-top: var(--space-lg);
+  }
+
+  .rt-founders-name {
+    font-family: var(--font-display);
+    font-size: var(--fs-h3);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+    color: var(--color-ink);
+  }
+
+  .rt-founders-role {
+    margin-top: 0.25rem;
+    font-size: var(--fs-sm);
+    color: var(--color-champagne);
+  }
+
+  /* Desktop: foto ~57%, conteudo ~43%. */
+  @media (min-width: 900px) {
+    .rt-founders {
+      grid-template-columns: minmax(0, 57fr) minmax(17rem, 43fr);
+      gap: var(--space-4xl);
+    }
+  }
+
+  /* ==========================================================================
      Processo
      ========================================================================== */
 
@@ -1506,6 +1676,79 @@
     isolation: isolate;
   }
 
+  /* ------------------------------------------------------------------
+     Aurora da chamada final (SoftAurora / React Bits, via ogl)
+
+     Camada decorativa ENTRE o fundo em CSS ja existente e o conteudo.
+     Nao captura ponteiro e fica fora da arvore de acessibilidade, entao o
+     CTA continua clicavel e anunciado normalmente.
+
+     Ordem de pintura na secao:
+       1. base .rt-final (--color-void)
+       2. .rt-final-layer-a / -b + grao  (fundo aprovado, tambem o fallback)
+       3. .rt-final-aurora   z-index 0   (canvas WebGL)
+       4. .rt-final-veil     z-index 1   (contraste do texto)
+       5. .rt-container      z-index 2   (titulo, apoio e CTA)
+     ------------------------------------------------------------------ */
+
+  .rt-final-aurora {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    pointer-events: none;
+    /* Acima do fundo aprovado, abaixo do veu e do conteudo. Nunca negativo:
+       z-index negativo empurraria o canvas para tras do fundo da secao. */
+    z-index: 0;
+  }
+
+  /* O container e o canvas precisam de caixa propria com altura real — sem
+     isso o canvas herda altura de linha e o renderer mede zero. */
+  .rt-aurora-canvas,
+  .rt-aurora-canvas canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Veu de contraste: moderado, nunca uma superficie opaca. Escurece o miolo
+     onde vivem titulo, apoio e CTA e devolve a aurora nas laterais e nas
+     bordas. Sem blur, sem backdrop-filter, sem blend mode.
+
+     O valor anterior chegava a 0.84 de opacidade no centro e apagava o canvas
+     por completo: a aurora renderizava, mas nao atravessava o veu. */
+  .rt-final-veil {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background:
+      radial-gradient(
+        ellipse 74% 60% at 50% 48%,
+        rgba(5, 7, 15, 0.28) 0%,
+        rgba(5, 7, 15, 0.14) 48%,
+        rgba(5, 7, 15, 0.26) 100%
+      ),
+      linear-gradient(180deg, rgba(7, 11, 24, 0.28) 0%, rgba(7, 11, 24, 0) 42%);
+  }
+
+  @media (max-width: 767px) {
+    /* Celular: a coluna de texto ocupa a largura inteira, entao o miolo do veu
+       fecha um pouco mais. A aurora NAO e atenuada por opacidade — reduzi-la
+       aqui foi o que a tornou invisivel no telefone. */
+    .rt-final-veil {
+      background:
+        radial-gradient(
+          ellipse 92% 56% at 50% 46%,
+          rgba(5, 7, 15, 0.4) 0%,
+          rgba(5, 7, 15, 0.24) 52%,
+          rgba(5, 7, 15, 0.32) 100%
+        ),
+        linear-gradient(180deg, rgba(7, 11, 24, 0.34) 0%, rgba(7, 11, 24, 0) 40%);
+    }
+  }
+
   .rt-final-layer {
     position: absolute;
     inset: -18%;
@@ -1545,7 +1788,7 @@
     height: 56px;
     border-radius: 999px;
     background: var(--color-blue);
-    color: var(--color-void);
+    color: #ffffff;
     box-shadow: 0 16px 40px -16px rgba(46, 123, 255, 0.8);
     transition: transform var(--dur-base) var(--ease);
   }
@@ -1617,7 +1860,6 @@
 
   /* Feedback de estado continua existindo, apenas mais curto. */
   .rt-btn,
-  .rt-card,
   .rt-link {
     transition-duration: 1ms;
   }

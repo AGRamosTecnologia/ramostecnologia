@@ -174,30 +174,40 @@ componente precisa mudar.
 
 ---
 
-## 2.11 Vídeos da narrativa do Hero — ENTREGUES E REENCODADOS
+## 2.11 Vídeo da narrativa do Hero — ARQUIVO ÚNICO
 
-|                    |                                                                                                                  |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| **Desktop (1080)** | `fragmentacao-scrub-1080.mp4` (10,6 MB) · `sistema-organizado-scrub-1080.mp4` (15,1 MB)                          |
-| **Mobile (720)**   | `fragmentacao-scrub-720.mp4` (5,5 MB) · `sistema-organizado-scrub-720.mp4` (8,0 MB)                              |
-| **Originais**      | `videos/Fragmentação.mp4` · `videos/Sistema Organizado.mp4` (preservados, fora do versionamento)                 |
-| **Codificação**    | H.264 High @4.1 · `yuv420p` · 24 fps · sem áudio · sem B-frames · `faststart` · CRF 19 · preset `slow`           |
-| **Keyframes**      | **32 por clipe, um a cada 0,250s (6 quadros)** — verificado com `ffprobe`                                        |
-| **Posters**        | `poster-fragmentacao-first.webp` (62 KB) · `poster-sistema-organizado-last.webp` (100 KB), com `.jpg` de reserva |
-| **Uso**            | Percorridos pela rolagem, nunca reproduzidos sozinhos. Ver `docs/V2-MOTION-MAP.md` §8.                           |
+|                               |                                                                                                  |
+| ----------------------------- | ------------------------------------------------------------------------------------------------ |
+| **Desktop / tablet paisagem** | `caos-ao-sistema-scroll-desktop.mp4` — 1280 × 720 (6,7 MB)                                       |
+| **Celular retrato**           | `caos-ao-sistema-scroll-mobile.mp4` — **720 × 1280, retrato** (4,5 MB)                           |
+| **Poster**                    | `caos-ao-sistema-final.jpg` (115 KB) — último quadro                                             |
+| **Originais**                 | `videos/Fragmentação.mp4` · `videos/Sistema Organizado.mp4` (preservados, fora do versionamento) |
+| **Duração**                   | **15,417 s · 370 quadros · 24 fps**                                                              |
+| **Codificação**               | H.264 High · `yuv420p` · sem áudio · sem B-frames · `faststart` · CRF 24 · preset `slow`         |
+| **Keyframes**                 | **62 por arquivo, um a cada 0,249 s (6 quadros)** — verificado com `ffprobe`                     |
+| **Uso**                       | Percorrido pela rolagem, nunca reproduzido sozinho. Ver `docs/V2-MOTION-MAP.md` §8.              |
 
-**Causa do scrub travado anterior:** os arquivos publicados antes tinham **um único
-keyframe, em t=0**, com 192 quadros e B-frames. Cada busca obrigava o decodificador a
-percorrer o clipe desde o início. Os novos arquivos têm 32 pontos de entrada por clipe.
+Fragmentação e Sistema Organizado vêm **reunidos em um único arquivo**, com a transição
+entre os dois momentos já incorporada (crossfade de 0,584 s em 7,416 s). Antes eram dois
+clipes separados, ambos baixados e decodificados ao mesmo tempo, com a dissolução feita
+em CSS.
 
-**⚠ Peso.** O desktop soma **25,7 MB** e o mobile **13,5 MB**. O custo vem de duas
-escolhas combinadas: keyframe a cada 6 quadros (I-frames são caros) e o upscale para
-1080 a partir de uma fonte 720. Só uma variante é baixada por dispositivo. Se o peso
-incomodar, os caminhos são, em ordem de impacto: manter o desktop em 1280×720 (elimina
-o upscale), subir o CRF para 22–23, ou afrouxar o keyframe para 8–12 quadros — este
-último degrada um pouco a precisão do seeking.
+**Nitidez no celular.** A variante mobile anterior era **paisagem 1280 × 720** e precisava
+de um upscale enorme para cobrir uma viewport vertical com `object-fit: cover` — era essa
+a causa da perda de nitidez. A variante atual é retrato nativo.
 
----
+**Peso.** Desktop caiu de 25,7 MB para 6,7 MB; mobile, de 13,5 MB para 4,5 MB. Só uma
+variante é baixada por dispositivo, atribuída em tempo de execução.
+
+### Arquivos órfãos (podem ser removidos)
+
+Os quatro clipes do formato anterior e seus posters não são mais referenciados por
+nenhum componente. Somam **38 MB** em `public/videos/` e foram mantidos apenas para
+não descartar mídia sem autorização:
+
+`fragmentacao-scrub-1080.mp4` · `fragmentacao-scrub-720.mp4` ·
+`sistema-organizado-scrub-1080.mp4` · `sistema-organizado-scrub-720.mp4` ·
+`poster-fragmentacao-first.{webp,jpg}` · `poster-sistema-organizado-last.{webp,jpg}`
 
 ## 3. Pendências que não são mídia
 

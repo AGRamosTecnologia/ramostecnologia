@@ -161,33 +161,6 @@ export const supportServices = [
   },
 ] as const;
 
-/** Distincao explicita entre os tipos de atendimento pos-entrega. */
-export const supportDistinctions = [
-  {
-    id: "correcao",
-    term: "Correção",
-    definition:
-      "Algo que foi entregue não está funcionando como combinado. É tratado como correção do escopo original.",
-  },
-  {
-    id: "manutencao",
-    term: "Manutenção",
-    definition:
-      "Atualizações e ajustes no que já existe, para manter o projeto atual e funcionando.",
-  },
-  {
-    id: "funcionalidade",
-    term: "Nova funcionalidade",
-    definition:
-      "Algo que não estava no escopo entregue. Amplia o projeto e é orçado separadamente.",
-  },
-  {
-    id: "suporte",
-    term: "Suporte mensal",
-    definition: "Acompanhamento contínuo, condicionado à assinatura mensal ativa.",
-  },
-] as const;
-
 /** Opcoes do campo "tipo de serviço" no formulario. */
 export const serviceOptions: readonly { id: ServiceId; label: string }[] = [
   ...services.map((service) => ({ id: service.id, label: service.name })),

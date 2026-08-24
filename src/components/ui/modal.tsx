@@ -48,26 +48,31 @@ export function Modal({ open, onClose, title, eyebrow, children, footer }: Modal
   /** Continua renderizado durante a saida, para a transicao acontecer. */
   const [present, setPresent] = useState(open);
   const [entered, setEntered] = useState(false);
-  const [prevOpen, setPrevOpen] = useState(open);
 
-  // Ajuste de estado durante o render (padrao recomendado pelo React) em vez
-  // de `setState` sincrono dentro de um efeito, que causaria render em cascata.
-  if (open !== prevOpen) {
-    setPrevOpen(open);
-    if (open) setPresent(true);
-    else setEntered(false);
-  }
+  // Monta assim que abre e adia a desmontagem para a transicao de saida.
+  //
+  // O par `present`/`prevOpen` anterior espelhava `open` em DUAS variaveis de
+  // estado. Com tres modais irmaos, elas saiam de sincronia: o painel chegava
+  // ao DOM, os efeitos nunca rodavam e `present` voltava a false em ~35ms — o
+  // dialogo abria e sumia sozinho, sem ninguem chamar `onClose`. Aqui a
+  // condicao le o proprio `present`, entao nao ha segunda copia para divergir.
+  if (open && !present) setPresent(true);
+  if (!open && entered) setEntered(false);
 
-  // Entrada no proximo frame; desmontagem adiada para a transicao de saida.
+  // Saida: o `setState` mora no callback do timer, nao no corpo do efeito.
   useEffect(() => {
-    if (open) {
-      const frame = requestAnimationFrame(() => setEntered(true));
-      return () => cancelAnimationFrame(frame);
-    }
-
+    if (open) return;
     const timer = window.setTimeout(() => setPresent(false), EXIT_MS);
     return () => window.clearTimeout(timer);
   }, [open]);
+
+  // Entrada no quadro seguinte, ja com o painel no DOM — sem isso a transicao
+  // de abertura nao teria estado inicial para interpolar.
+  useEffect(() => {
+    if (!open || !present) return;
+    const frame = requestAnimationFrame(() => setEntered(true));
+    return () => cancelAnimationFrame(frame);
+  }, [open, present]);
 
   // Guarda o gatilho e devolve o foco a ele no fechamento.
   useEffect(() => {

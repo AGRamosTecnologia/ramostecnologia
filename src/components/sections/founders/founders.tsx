@@ -1,24 +1,28 @@
 /**
  * Fundadores e desenvolvedores.
  *
- * PARIDADE ABSOLUTA entre Ana Luz e Paulo Luz: mesmo enquadramento, mesmo
- * tamanho, mesma hierarquia, mesmo tratamento e descricoes equivalentes.
- * O `delay` do reveal e IDENTICO para os dois — a paridade tambem e temporal,
- * ninguem entra primeiro.
+ * COMPOSICAO UNICA: uma so fotografia conjunta e um bloco de conteudo, em vez
+ * de um card por pessoa. A paridade deixa de depender de dois cards espelhados
+ * e passa a ser estrutural — Ana Luz e Paulo Luz ocupam a mesma linha, com o
+ * mesmo peso tipografico e a mesma hierarquia.
  *
  * Somente "Ana Luz" e "Paulo Luz". Nomes civis completos nunca aparecem.
  *
- * Placeholder: frame abstrato 4:5. Sem pessoa generica, sem banco de imagens,
- * sem rosto gerado, sem silhueta que simule fotografia.
- * Ver `docs/V2-ASSETS-PENDING.md` §2.3-2.4.
+ * A fotografia conjunta ainda sera produzida. Ate la o `MediaFrame` mostra a
+ * composicao abstrata de marca e NAO faz nenhuma requisicao de imagem. O
+ * caminho futuro esta centralizado em `assets.founders.together`.
  */
 
 import { MediaFrame } from "@/components/ui/media-frame";
 import { Reveal, RevealRoot } from "@/components/ui/reveal";
-import { assets, type FounderAssetKey } from "@/config/assets";
+import { assets } from "@/config/assets";
 import { founders } from "@/content/site";
 
 export function Founders() {
+  /* As duas descricoes sao identicas no conteudo — vale para os dois por
+     igual. Exibida uma vez, sem duplicar o mesmo paragrafo lado a lado. */
+  const sharedDescription = founders[0].description;
+
   return (
     <section id="fundadores" className="rt-section" aria-labelledby="founders-title">
       <RevealRoot className="rt-container">
@@ -33,22 +37,27 @@ export function Founders() {
           </p>
         </Reveal>
 
-        <div className="mt-14 grid gap-10 sm:grid-cols-2 sm:gap-8 lg:gap-12">
-          {founders.map((founder) => (
-            /* delay identico: nenhum dos dois entra antes do outro. */
-            <Reveal key={founder.id} as="article" delay={0} className="flex flex-col">
-              <MediaFrame asset={assets.founders[founder.id as FounderAssetKey]} />
+        {/* Bloco unico. `delay` igual ao da entrada anterior: a secao continua
+            entrando do mesmo jeito, so o alvo mudou de dois cards para um. */}
+        <Reveal as="article" delay={0} className="rt-founders mt-14">
+          {/* Area da fotografia conjunta — 16:10, reservada desde ja. */}
+          <div className="rt-founders-media">
+            <MediaFrame asset={assets.founders.together} />
+          </div>
 
-              <h3 className="mt-6 font-[family-name:var(--font-display)] text-[length:var(--fs-h3)] leading-tight">
-                {founder.name}
-              </h3>
-              <p className="mt-1 text-[0.9375rem] text-[var(--color-champagne)]">
-                {founder.role}
-              </p>
-              <p className="rt-prose mt-4 text-[0.9375rem]">{founder.description}</p>
-            </Reveal>
-          ))}
-        </div>
+          <div className="rt-founders-content">
+            <ul className="rt-founders-names">
+              {founders.map((founder) => (
+                <li key={founder.id}>
+                  <p className="rt-founders-name">{founder.name}</p>
+                  <p className="rt-founders-role">{founder.role}</p>
+                </li>
+              ))}
+            </ul>
+
+            <p className="rt-prose text-[length:var(--fs-sm)]">{sharedDescription}</p>
+          </div>
+        </Reveal>
       </RevealRoot>
     </section>
   );

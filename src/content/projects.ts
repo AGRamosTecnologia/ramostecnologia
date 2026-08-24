@@ -40,7 +40,7 @@ export const projects: readonly Project[] = [
     field: "Fisioterapia",
     description:
       "Landing page desenvolvida para apresentar o atendimento em fisioterapia e organizar o contato com novos pacientes.",
-    href: "https://douglasbritofisio.netlify.app/",
+    href: "https://dbfisioterapia.com.br/",
   },
 ] as const;
 

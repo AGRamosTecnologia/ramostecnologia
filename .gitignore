@@ -72,3 +72,10 @@ secrets/
 # Videos originais entregues pelo cliente. Permanecem em disco e sao a fonte
 # das copias publicadas em public/videos/, que sao essas sim versionadas.
 /videos/
+
+# Local Netlify folder
+.netlify
+
+# local source assets
+/capas projetos/
+/logos/

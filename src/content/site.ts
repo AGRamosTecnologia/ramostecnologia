@@ -72,15 +72,6 @@ export const commercialTerms = [
   { id: "support", label: "Suporte continuado mediante assinatura mensal" },
 ] as const;
 
-/** Faixa de posicionamento — exatamente os cinco pontos autorizados. */
-export const positioning = [
-  "Atendimento em todo o Brasil",
-  "Desenvolvimento personalizado",
-  "Contato direto com os fundadores e desenvolvedores",
-  "Projetos responsivos",
-  "Soluções preparadas para evoluir",
-] as const;
-
 /** Como a empresa e apresentada. Proxima e tecnica — nunca "grande agencia". */
 export const companyPillars = [
   {

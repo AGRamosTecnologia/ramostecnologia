@@ -8,6 +8,8 @@
  * de ambiente e simplesmente nao renderiza nada quando ausente.
  */
 
+import Image from "next/image";
+
 import { Instagram } from "@/components/ui/icons";
 import { contactEmail } from "@/config/env";
 import { services, supportServices } from "@/content/services";
@@ -22,7 +24,13 @@ export function SiteFooter() {
         <div className="grid gap-12 lg:grid-cols-12">
           <div className="lg:col-span-4">
             <p className="rt-wordmark !text-[1.125rem]">
-              <span className="rt-wordmark-mark" aria-hidden />
+              <Image
+                src="/brand/ramos-simbolo-256.png"
+                alt=""
+                width={256}
+                height={256}
+                className="rt-wordmark-mark"
+              />
               {company.name}
             </p>
             <p className="rt-prose mt-4 max-w-[34ch] text-[0.9375rem]">{company.tagline}</p>

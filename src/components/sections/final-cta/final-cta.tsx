@@ -13,16 +13,40 @@
  * Mapa de motion em `docs/V2-MOTION-MAP.md` §3.10.
  */
 
-import { useLayoutEffect, useRef } from "react";
+import dynamic from "next/dynamic";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 
 import { useContact } from "@/components/providers/contact-provider";
 import { ArrowRight } from "@/components/ui/icons";
 import { finalCta } from "@/content/narrative";
 import { gsap, MEDIA, type MediaConditions } from "@/lib/gsap";
 
+/**
+ * SoftAurora carrega sob demanda e apenas no cliente: o `ogl` fica fora do
+ * bundle inicial, e esta secao vive bem abaixo da dobra.
+ */
+const SoftAurora = dynamic(() => import("./soft-aurora"), {
+  ssr: false,
+  loading: () => null,
+});
+
+/**
+ * Hexadecimal literal, sempre. `hexToVec3()` faz `parseInt` de fatias da
+ * string: passar `var(--color-blue)`, `hsl(...)` ou `oklch(...)` produziria
+ * `NaN` nos uniforms e um shader preto. Estes dois valores sao os definidos
+ * para a aurora — azul predominante, dourado secundario.
+ */
+const AURORA_BLUE = "#2563EB";
+const AURORA_GOLD = "#D6A84B";
+
 export function FinalCta() {
   const root = useRef<HTMLElement>(null);
   const { openForm } = useContact();
+
+  /* Se o WebGL nao inicializar, a aurora sai de cena e o fundo em CSS ja
+     existente permanece — sem tela preta e sem mensagem de erro. */
+  const [auroraFailed, setAuroraFailed] = useState(false);
+  const handleAuroraFailure = useCallback(() => setAuroraFailed(true), []);
 
   useLayoutEffect(() => {
     const section = root.current;
@@ -95,7 +119,34 @@ export function FinalCta() {
         <span className="rt-grain" />
       </div>
 
-      <div className="rt-container relative z-1 flex flex-col items-center text-center">
+      {/* Aurora decorativa. Nao toca conteudo, texto, CTA nem as animacoes
+          existentes — e uma camada de fundo a mais. */}
+      {auroraFailed ? null : (
+        <div className="rt-final-aurora" aria-hidden>
+          <SoftAurora
+            speed={0.28}
+            scale={1.55}
+            brightness={0.82}
+            color1={AURORA_BLUE}
+            color2={AURORA_GOLD}
+            noiseFrequency={1.8}
+            noiseAmplitude={0.75}
+            bandHeight={0.42}
+            bandSpread={0.88}
+            octaveDecay={0.22}
+            layerOffset={0.35}
+            colorSpeed={0.22}
+            enableMouseInteraction={false}
+            mouseInfluence={0.06}
+            onFailure={handleAuroraFailure}
+          />
+        </div>
+      )}
+
+      {/* Veu de contraste entre a aurora e o texto. */}
+      {auroraFailed ? null : <span className="rt-final-veil" aria-hidden />}
+
+      <div className="rt-container relative z-2 flex flex-col items-center text-center">
         <h2
           id="final-cta-title"
           className="max-w-[24ch] font-[family-name:var(--font-display)] text-[length:var(--fs-h1)] leading-[1.06] tracking-[-0.025em]"

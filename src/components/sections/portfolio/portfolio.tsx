@@ -21,10 +21,11 @@ import { useLayoutEffect, useRef } from "react";
 
 import { useContact } from "@/components/providers/contact-provider";
 import { ArrowUpRight } from "@/components/ui/icons";
-import { MediaFrame } from "@/components/ui/media-frame";
-import { assets } from "@/config/assets";
+import { assets, projectCovers } from "@/config/assets";
 import { projects } from "@/content/projects";
 import { gsap, MEDIA, type MediaConditions } from "@/lib/gsap";
+
+import { ProjectCover } from "./project-cover";
 
 export function Portfolio() {
   const root = useRef<HTMLElement>(null);
@@ -174,10 +175,9 @@ export function Portfolio() {
                     coluna de texto para fora da viewport. */}
                 <div data-project-frame className="rt-portfolio-media">
                   <div data-project-inner className="absolute inset-0">
-                    <MediaFrame
-                      asset={assets.projects[project.id]}
-                      fill
-                      className="!rounded-none !border-0"
+                    <ProjectCover
+                      cover={projectCovers[project.id]}
+                      label={assets.projects[project.id].alt}
                     />
                   </div>
 
