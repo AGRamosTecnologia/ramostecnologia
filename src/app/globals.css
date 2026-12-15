@@ -580,8 +580,11 @@
      `flow`      estado base, renderizado no servidor. Todos os momentos em
                  coluna, legiveis sem JavaScript. Tambem e o estado de
                  `prefers-reduced-motion`.
-     `cinematic` elevado pela timeline GSAP antes da pintura. Cena fixada com
-                 os momentos sobrepostos, controlados pelo scrub.
+     `cinematic` aplicado pelo script de boot do Hero durante o parse (antes
+                 da primeira pintura) e assumido pela timeline GSAP na
+                 hidratacao. Cena fixada com os momentos sobrepostos,
+                 controlados pelo scrub. `cinematic-sticky` e a variante do
+                 celular.
      ========================================================================== */
 
   .rt-hero {
@@ -616,6 +619,22 @@
       0 0 18px rgba(5, 7, 15, 0.85);
   }
 
+  /* Kickers dos momentos do Hero. O `ink-dim` global (eyebrows do resto do
+     site, sobre fundo liso) nao segura 4.5:1 sobre o nucleo luminoso da
+     rede no quadro da virada (desktop 1440: p95 1.80:1). Aqui, e so aqui: `ink` (token
+     existente; `ink-muted` ainda deixava 2.7% dos pixels abaixo de 4.5:1 na
+     virada) e um contorno escuro rente ao glifo, como o da linha de valor —
+     sombra de legibilidade, nao glow. O `overflow: hidden` da mascara de
+     linha corta o contorno na altura da linha. Medicao registrada
+     em docs/V2-DIAGNOSTICO-FINAL.md §10 (Fase 2, revisao). */
+  .rt-hero-beat .rt-eyebrow {
+    color: var(--color-ink);
+    text-shadow:
+      0 0 2px rgba(5, 7, 15, 0.95),
+      0 0 6px rgba(5, 7, 15, 0.9),
+      0 0 18px rgba(5, 7, 15, 0.85);
+  }
+
   /* ------------------------------------------------------------------
      Camada de video do Hero
 
@@ -638,8 +657,8 @@
     height: 100%;
     object-fit: cover;
     object-position: center;
-    /* Sem o video carregado a caixa fica transparente e a composicao CSS
-       aparece por baixo — nunca um retangulo preto. */
+    /* Sem quadro decodificado a caixa fica transparente e o poster (ou a
+       composicao CSS) aparece por baixo — nunca um retangulo preto. */
     background: transparent;
     /* Nenhum filtro, blur ou escala: nada que degrade a nitidez do quadro. */
     filter: none;
@@ -650,22 +669,49 @@
     opacity: 0;
   }
 
-  /* Quadro final estatico: so no fallback de movimento reduzido. */
-  .rt-hero-still {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    opacity: 0;
-    transition: opacity var(--dur-slow) var(--ease);
+  /* POSTER DO PRIMEIRO QUADRO, por variante, como fundo da camada de midia.
+     So a regra da cena em uso casa, entao o navegador baixa um unico `url()`
+     — e so na cena cinematografica (nunca no `flow` sem JS). A cena e
+     aplicada pelo script de boot durante o parse, entao o poster pinta antes
+     da hidratacao. Ate a imagem chegar, a composicao CSS aparece por baixo.
+     As variaveis vem de `hero-video-backdrop.tsx` (caminhos em
+     `src/config/assets.ts`). */
+  .rt-hero[data-scene="cinematic"] .rt-hero-media {
+    background: var(--hero-poster-desktop) center / cover no-repeat;
   }
 
-  .rt-hero-media[data-hero-media="static"] .rt-hero-still {
-    opacity: 1;
+  .rt-hero[data-scene="cinematic-sticky"] .rt-hero-media {
+    background: var(--hero-poster-mobile) center / cover no-repeat;
+  }
+
+  /* Movimento reduzido: ULTIMO quadro como still estatico. Media query, nao
+     JavaScript: pinta ja na primeira pintura e so e baixado sob
+     `prefers-reduced-motion: reduce`. O video nunca recebe `src` aqui. */
+  @media (prefers-reduced-motion: reduce) {
+    .rt-hero[data-scene="flow"] .rt-hero-media {
+      background: var(--hero-still) center / cover no-repeat;
+    }
   }
 
   .rt-hero-media[data-hero-media="static"] .rt-hero-video {
+    display: none;
+  }
+
+  /* Falha do video (erro, metadados ou primeiro quadro que nunca chegam):
+     sai o video e sai o poster. A composicao CSS volta a ser o fundo. */
+  .rt-hero[data-scene] .rt-hero-media[data-hero-media="failed"] {
+    background: none;
+  }
+
+  .rt-hero-media[data-hero-media="failed"] .rt-hero-video {
+    display: none;
+  }
+
+  /* Com quadro decodificado, o video e opaco e cobre a moldura inteira: a
+     composicao abstrata sai da renderizacao (parallax, luz da virada, blur
+     e grao deixam de pintar e de compor). Volta inteira se o video falhar,
+     porque o atributo e removido. */
+  .rt-hero[data-hero-frames] .rt-hero-backdrop {
     display: none;
   }
 
@@ -799,15 +845,11 @@
     padding-block: calc(var(--header-h) + 3rem) var(--section-rhythm);
   }
 
+  /* Ordem do DOM = ordem visual: linha de valor, 1o momento, faixa de CTA,
+     momentos 2 a 6. A CTA cabe na primeira tela de 360x640 em diante. */
   .rt-hero[data-scene="flow"] .rt-hero-stage {
     width: min(100% - 2 * var(--gutter), var(--container));
     margin-inline: auto;
-    display: flex;
-    flex-direction: column;
-    gap: clamp(2.5rem, 5vw, 4rem);
-  }
-
-  .rt-hero[data-scene="flow"] .rt-hero-copy-area {
     display: flex;
     flex-direction: column;
     gap: clamp(2.5rem, 5vw, 4rem);
@@ -847,6 +889,19 @@
     height: calc(100svh + var(--hero-travel));
   }
 
+  /* DESKTOP ANTES DA HIDRATACAO — reserva do percurso fixado.
+     Depois da hidratacao o ScrollTrigger embrulha a moldura num espacador
+     com a altura da moldura + `DESKTOP_TRAVEL` (300% de `innerHeight`, em
+     `hero.tsx`). Sem esta reserva, a secao teria so 100svh ate o pin existir:
+     a "O que muda" comecaria logo abaixo, a costura dela (`.rt-transform
+     ::before`, 160px para cima) escurecia a CTA na primeira pintura, e tudo
+     abaixo saltaria 300svh na hidratacao. O atributo `data-hero-boot` so sai
+     no primeiro `onRefresh` do trigger, ja com o espacador aplicado.
+     MANTENHA 300svh IGUAL A `DESKTOP_TRAVEL`. */
+  .rt-hero[data-hero-boot][data-scene="cinematic"] {
+    height: calc(max(100svh, 30rem) + 300svh);
+  }
+
   .rt-hero[data-scene="cinematic-sticky"] .rt-hero-frame {
     position: sticky;
     top: var(--header-h);
@@ -871,28 +926,55 @@
     width: min(100% - 2 * var(--gutter), var(--container));
     margin-inline: auto;
     display: grid;
-    grid-template-rows: auto 1fr auto;
+    /* Areas nomeadas: a ordem do DOM (valor, 1o momento, CTA, momentos 2-6)
+       nao decide a posicao aqui — cada filho vai para a sua faixa.
+       `minmax(0, 1fr)` permite que a faixa de copy encolha de verdade em
+       telas baixas em vez de empurrar a faixa de CTA para fora. */
+    grid-template-areas:
+      "value"
+      "copy"
+      "cta";
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
     row-gap: clamp(1rem, 3vh, 2rem);
     /* Margens de seguranca: header em cima, indicador de scroll embaixo. */
     padding-block: calc(var(--header-h) + clamp(0.5rem, 3vh, 2rem)) clamp(3.25rem, 8vh, 5rem);
   }
 
-  .rt-hero[data-scene^="cinematic"] .rt-hero-copy-area {
-    position: relative;
-    display: grid;
-    /* `min-height: 0` permite que a faixa 1fr encolha de verdade em telas
-       baixas em vez de empurrar a faixa de CTA para fora. */
-    min-height: 0;
+  .rt-hero[data-scene^="cinematic"] .rt-hero-value {
+    grid-area: value;
   }
 
   .rt-hero[data-scene^="cinematic"] .rt-hero-beat {
     /* Todos os momentos ocupam a mesma celula e se alternam no tempo. */
-    grid-area: 1 / 1;
+    grid-area: copy;
     max-width: 100%;
     min-width: 0;
   }
 
+  /* Estado inicial da timeline, ja no CSS: so o 1o momento visivel e o
+     indicador de projetos reservando altura. E o mesmo estado que o GSAP
+     aplica na hidratacao (ele escreve inline e assume dali), entao a
+     primeira pintura e a pintura pos-hidratacao sao identicas.
+     Os momentos se escondem SO por `opacity`, nunca por `visibility`: assim
+     o `h1` e a narrativa inteira ficam na arvore de acessibilidade desde a
+     carga, na ordem do DOM, sem depender da rolagem (CLAUDE.md §10). Como
+     dividem a mesma celula, so o momento ativo recebe o ponteiro (o GSAP
+     alterna `pointer-events` junto com a opacidade): a selecao de texto
+     nunca cai num momento invisivel empilhado por cima. O indicador de
+     projetos e decorativo (`aria-hidden`) e pode usar `visibility`. */
+  .rt-hero[data-scene^="cinematic"] .rt-hero-beat:not([data-beat-lead]) {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .rt-hero[data-scene^="cinematic"] .rt-hero-scrollhint {
+    visibility: hidden;
+    opacity: 0;
+  }
+
   .rt-hero[data-scene^="cinematic"] .rt-hero-cta {
+    grid-area: cta;
     position: relative;
     z-index: 2;
   }
@@ -1782,79 +1864,6 @@
     padding-block: clamp(6rem, 14vw, 11rem);
     background: var(--color-void);
     isolation: isolate;
-  }
-
-  /* ------------------------------------------------------------------
-     Aurora da chamada final (SoftAurora / React Bits, via ogl)
-
-     Camada decorativa ENTRE o fundo em CSS ja existente e o conteudo.
-     Nao captura ponteiro e fica fora da arvore de acessibilidade, entao o
-     CTA continua clicavel e anunciado normalmente.
-
-     Ordem de pintura na secao:
-       1. base .rt-final (--color-void)
-       2. .rt-final-layer-a / -b + grao  (fundo aprovado, tambem o fallback)
-       3. .rt-final-aurora   z-index 0   (canvas WebGL)
-       4. .rt-final-veil     z-index 1   (contraste do texto)
-       5. .rt-container      z-index 2   (titulo, apoio e CTA)
-     ------------------------------------------------------------------ */
-
-  .rt-final-aurora {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-    pointer-events: none;
-    /* Acima do fundo aprovado, abaixo do veu e do conteudo. Nunca negativo:
-       z-index negativo empurraria o canvas para tras do fundo da secao. */
-    z-index: 0;
-  }
-
-  /* O container e o canvas precisam de caixa propria com altura real — sem
-     isso o canvas herda altura de linha e o renderer mede zero. */
-  .rt-aurora-canvas,
-  .rt-aurora-canvas canvas {
-    display: block;
-    width: 100%;
-    height: 100%;
-  }
-
-  /* Veu de contraste: moderado, nunca uma superficie opaca. Escurece o miolo
-     onde vivem titulo, apoio e CTA e devolve a aurora nas laterais e nas
-     bordas. Sem blur, sem backdrop-filter, sem blend mode.
-
-     O valor anterior chegava a 0.84 de opacidade no centro e apagava o canvas
-     por completo: a aurora renderizava, mas nao atravessava o veu. */
-  .rt-final-veil {
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    pointer-events: none;
-    background:
-      radial-gradient(
-        ellipse 74% 60% at 50% 48%,
-        rgba(5, 7, 15, 0.28) 0%,
-        rgba(5, 7, 15, 0.14) 48%,
-        rgba(5, 7, 15, 0.26) 100%
-      ),
-      linear-gradient(180deg, rgba(7, 11, 24, 0.28) 0%, rgba(7, 11, 24, 0) 42%);
-  }
-
-  @media (max-width: 767px) {
-    /* Celular: a coluna de texto ocupa a largura inteira, entao o miolo do veu
-       fecha um pouco mais. A aurora NAO e atenuada por opacidade — reduzi-la
-       aqui foi o que a tornou invisivel no telefone. */
-    .rt-final-veil {
-      background:
-        radial-gradient(
-          ellipse 92% 56% at 50% 46%,
-          rgba(5, 7, 15, 0.4) 0%,
-          rgba(5, 7, 15, 0.24) 52%,
-          rgba(5, 7, 15, 0.32) 100%
-        ),
-        linear-gradient(180deg, rgba(7, 11, 24, 0.34) 0%, rgba(7, 11, 24, 0) 40%);
-    }
   }
 
   .rt-final-layer {

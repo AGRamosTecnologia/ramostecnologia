@@ -1,3 +1,29 @@
 [build]
   command = "npm run build"
   publish = ".next"
+
+# --------------------------------------------------------------------------
+# Cache de midia publica (Fase 2, 2026-12-15)
+#
+# Sem estes headers o Netlify servia `/videos/*` com
+# `Cache-Control: public, max-age=0`: cada visita revalidava os videos.
+#
+# Os arquivos de `public/` NAO tem hash no nome, entao o cache do navegador
+# nao e invalidado pelo deploy (o CDN do Netlify e). Por isso 30 dias, e nao
+# `immutable` de um ano. REGRA: trocar o conteudo de uma midia = publicar com
+# NOME NOVO (ex.: `-v2`) e atualizar `src/config/assets.ts`. Ver
+# docs/V2-ASSETS-PENDING.md.
+#
+# `/_next/static/*` (JS, CSS e fontes com hash) ja sai com
+# `max-age=31536000, immutable` pelo runtime do Next no Netlify; nao repetir.
+# --------------------------------------------------------------------------
+
+[[headers]]
+  for = "/videos/*"
+  [headers.values]
+    Cache-Control = "public, max-age=2592000, stale-while-revalidate=86400"
+
+[[headers]]
+  for = "/brand/*"
+  [headers.values]
+    Cache-Control = "public, max-age=2592000, stale-while-revalidate=86400"

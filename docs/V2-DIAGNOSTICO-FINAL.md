@@ -1,7 +1,7 @@
 # Diagnóstico para os ajustes finais — Ramos Tecnologia V2
 
-- **Data:** 2026-12-15 (fases 0 e 1 concluídas no mesmo dia — ver §10)
-- **Fase:** estudo. Nenhum arquivo de código foi alterado.
+- **Data:** 2026-12-15 (fases 0, 1 e 2 executadas no mesmo dia — ver §10)
+- **Fase:** execução. Fases 0 e 1 commitadas em `ef66362`; Fase 2 concluída no working tree, **não commitada**. Este documento nasceu como estudo (§1–§5 descrevem o estado antes das fases; as marcas "Fase N" indicam o que já foi resolvido).
 - **Objetivo dos ajustes finais:** colocar o site no link da bio do Instagram (`@ramostecnologia.ofc`) e entregá-lo a clientes para divulgação.
 - **Consequência:** o tráfego principal será mobile, dentro do navegador interno do Instagram, e a prévia do link precisa aparecer bem quando ele for colado no WhatsApp.
 - **Fontes:** quatro estudos feitos por subagentes (motion e arquitetura; conteúdo, SEO e acessibilidade; QA de build e renderização; instalação de skills) e o grafo do graphify. Os achados de severidade alta foram conferidos no código pelo diretor.
@@ -12,14 +12,14 @@ Este documento é o ponto de partida de toda sessão nova desta fase. Atualize a
 
 ## 1. Estado atual
 
-- **Stack confirmada:** Next 16.3.1 (App Router, Turbopack), React 19.2.8, Tailwind 4, GSAP 3.15 + ScrollTrigger. Há também `ogl` (WebGL) na chamada final, o que o CLAUDE.md proíbe — ver §3.
+- **Stack confirmada:** Next 16.3.1 (App Router, Turbopack), React 19.2.8, Tailwind 4, GSAP 3.15 + ScrollTrigger. Havia também `ogl` (WebGL) na chamada final, o que o CLAUDE.md proíbe — **removido na Fase 2** (D3).
 - **Seções em `src/app/page.tsx` (nesta ordem):** Hero, Transformation, Services, Portfolio, Process, Company, Founders, Faq, FinalCta.
 - **Seções exigidas pelo CLAUDE.md §2 que não existem:** "Faixa de posicionamento" e "Manutenção/Hospedagem/Domínio/Suporte". Os serviços complementares aparecem só no rodapé e no select do formulário.
 - **Mídia real já em uso:**
   - vídeo do Hero, desktop 6,95 MB (≥ 1024px) e mobile 4,67 MB (< 1024px);
   - capas em vídeo dos dois projetos, 3,52 MB e 2,34 MB;
   - símbolo da marca.
-- **Mídia sem uso:** cerca de 39,6 MB de vídeos em `public/videos/` não são referenciados pelo código, mas são publicados (`fragmentacao-*`, `sistema-organizado-*`, `poster-fragmentacao-*`, `poster-sistema-organizado-*`).
+- **Mídia sem uso:** cerca de 39,6 MB de vídeos em `public/videos/` não eram referenciados pelo código, mas eram publicados (`fragmentacao-*`, `sistema-organizado-*`, `poster-fragmentacao-*`, `poster-sistema-organizado-*`). **Removidos na Fase 2** (D12).
 
 ### Verificações de base
 
@@ -64,11 +64,13 @@ Estes itens impedem que o link da bio funcione como canal de venda.
    - As capas dos projetos têm `autoPlay`, o que anula o `preload="metadata"` (`src/components/sections/portfolio/project-cover.tsx:93-106`). Elas começam a baixar antes do vídeo do Hero, mesmo abaixo da dobra e mesmo com reduced-motion.
    - O vídeo do Hero usa `preload="auto"` com `load()` imediato (`hero-video-backdrop.tsx:29`, `hero-video-scene.ts:55-56`).
    - **Direção:** capas com `preload="none"` e `src` atribuída pelo IntersectionObserver que já existe; vídeo do Hero com `preload="metadata"` e carga completa após a primeira interação ou em idle.
+   - **Fase 2 (resolvido no código):** Lighthouse mobile 10.536 → 482 KiB. O vídeo do Hero ficou com `preload="none"` (não `metadata`) — ver §10.
 5. **Abertura do WhatsApp frágil.** `window.open(url, "_blank", "noopener,noreferrer")` (`project-form-modal.tsx:148`) sempre retorna `null`, então o código não sabe se foi bloqueado. Mesmo assim, a linha 149 marca envio feito e a 223 diz "aberta em outra aba". No navegador interno do Instagram a nova aba costuma falhar.
    - **Direção:** navegação de topo no celular ou um `<a href>` real depois da validação. Testar em iOS e Android reais.
 6. **Prévia de link inexistente.** Em `src/app/layout.tsx:45-63` faltam `openGraph.images`, `twitter.card` e `metadataBase` (depende do domínio). Não existem `opengraph-image`, `sitemap.ts`, `robots.ts` nem `manifest`. O link colado no WhatsApp ou numa DM sai sem imagem.
 7. **Build frágil no Netlify.** O cache persistente do Turbopack corrompido quebra `next/font/google`, e o Netlify restaura `.next/cache` entre deploys.
    - **Direção:** validar o build no Netlify antes de divulgar. Plano B: `next build --webpack` ou limpar o cache no deploy.
+   - **Fase 2:** plano B documentado em §10 ("Build no Netlify"); nada aplicado sem decisão do dono.
 
 ---
 
@@ -109,6 +111,7 @@ Estes itens impedem que o link da bio funcione como canal de venda.
 - **Easing fora do contrato:** o GSAP usa `power1/2/3`, enquanto o MASTER §6 define a família expo.
 - **Orçamento de dourado estourado:** cantos dourados duplos por painel no portfólio (`globals.css:1447-1467`) e índice dourado em todos os cards de serviço.
 - **Cache:** os vídeos saem com `Cache-Control: public, max-age=0`, e o `netlify.toml` não define headers.
+- **Fase 2 (resolvido no código):** aurora → CSS e `ogl` removido; guarda de `seeking` e fallback de `error`/`stalled`/timeout; poster do primeiro quadro por variante; camadas escondidas sob o vídeo desligadas e `--scene-heat` eliminada; pintura cinematográfica antes da hidratação; headers de cache no `netlify.toml`. Seguem para a Fase 5: `width` animado, `transition` sobre `--card-light`, altura do header, easing, orçamento de dourado.
 
 ### Conteúdo e fatos
 
@@ -148,7 +151,7 @@ Estes itens impedem que o link da bio funcione como canal de venda.
 - **Origem do contato:** a mensagem do WhatsApp não diz de onde o visitante veio. Uma opção é ler o UTM da bio.
 - **Campos sem uso:** `heroBeats[].mobile` e `assets.og` não são consumidos.
 - **Categoria fixa:** `project-modal.tsx:49` chama `openForm("landing-pages")` fixo, em vez de derivar a categoria do projeto.
-- **Vídeos órfãos:** os 39,6 MB de vídeos sem uso em `public/videos/` (ver §1).
+- **Vídeos órfãos:** os 39,6 MB de vídeos sem uso em `public/videos/` (ver §1). **Removidos na Fase 2.**
 
 ---
 
@@ -179,7 +182,7 @@ Atualizar o CLAUDE.md exige autorização do dono (decisão D9).
 | D0  | Número de WhatsApp, domínio final e e-mail                                                  | Indispensáveis para o lançamento. Sem o número não há conversão; sem o domínio não há prévia de link.                                                        | **Decidido em parte (2026-12-15):** número de WhatsApp fornecido; vive só em `.env.local` (não versionado) e precisa ir também para as variáveis do Netlify. Domínio e e-mail continuam pendentes.                                                                                                                                                                                                                                                                                                                |
 | D1  | "Gerenciamento de redes sociais" entra no site? Como principal (7º card) ou complementar?   | Confirmar o que inclui (criação de conteúdo? anúncios?). Não há projeto de portfólio que sirva de prova e é o nicho com mais tentação de métricas proibidas. | **Decidido (2026-12-15):** serviço principal, 7º card da pilha. Escopo informado pelo dono: criação de posts e artes, publicação, agendamento e gestão do perfil. Nada além disso: sem anúncios pagos, métricas, seguidores ou resultados prometidos. Executar na Fase 4.                                                                                                                                                                                                                                         |
 | D2  | URL correta do Douglas Brito                                                                | Confirmar qual está no ar                                                                                                                                    | **Decidido (2026-12-15):** `https://dbfisioterapia.com.br/`. O código já usava esta URL; o CLAUDE.md foi corrigido.                                                                                                                                                                                                                                                                                                                                                                                               |
-| D3  | Aurora WebGL (`ogl`) na chamada final                                                       | Substituir por CSS, que já existe como fallback, e remover a dependência                                                                                     | **Decidido (2026-12-15):** trocar por CSS e remover `ogl` do `package.json`.                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| D3  | Aurora WebGL (`ogl`) na chamada final                                                       | Substituir por CSS, que já existe como fallback, e remover a dependência                                                                                     | **Decidido (2026-12-15):** trocar por CSS e remover `ogl` do `package.json`. **Executado na Fase 2:** `soft-aurora.tsx` apagado, fundo só `.rt-final-layer-a/b` + grão, `npm uninstall ogl`.                                                                                                                                                                                                                                                                                                                      |
 | D4  | Libs que dependem de Motion/Framer Motion, Anime.js, Motion+ (pago)                         | Manter GSAP como único motor e usar essas libs só como referência portada para GSAP/CSS                                                                      | **Decidido (2026-12-15):** o dono autorizou o pacote gratuito `motion` para componentes específicos, convivendo com o GSAP. Continuam fora: Motion+ (pago), Anime.js, Lenis, Three.js/WebGL. Salvaguardas confirmadas com a D9 e registradas no CLAUDE.md §7: GSAP + ScrollTrigger donos de todo motion ligado à rolagem; `motion` só para interações de componente; nunca os dois no mesmo nó; import por componente e `LazyMotion`; reduced-motion obrigatório. Ainda não instalado.                            |
 | D5  | Contraste do botão primário                                                                 | Escurecer o fundo para cerca de `#2563EB`, mantendo o texto branco (5,17:1)                                                                                  | **Decidido e implementado (Fase 1, 2026-12-15):** tokens `--color-cta` `#2563EB` (5,17:1), `--color-cta-hover` `#1D4ED8` (6,70:1) e `--color-cta-active` `#1E40AF` (8,72:1), texto branco; anel de foco 6,22–7,26:1. `--color-blue` inalterado. MASTER §1.5 e §5 atualizados.                                                                                                                                                                                                                                     |
 | D6  | CTA visível e linha de proposta de valor na primeira tela do celular                        | Aceitar. É a maior alavanca de conversão vindo do Instagram.                                                                                                 | **Aprovado (2026-12-15).** CTA no header mobile e no Hero desde a primeira tela feitos na Fase 1; linha de proposta de valor também na Fase 1.                                                                                                                                                                                                                                                                                                                                                                    |
@@ -188,7 +191,7 @@ Atualizar o CLAUDE.md exige autorização do dono (decisão D9).
 | D9  | Atualizar o CLAUDE.md e os docs para refletir o estado real                                 | Autorizar. Hoje o CLAUDE.md descreve um projeto que não existe mais.                                                                                         | **Autorizado e feito (2026-12-15):** CLAUDE.md (§1, §3, §6, §7, §8, §11, §13), MASTER.md (§0, §1.2, §1.3, §1.5, §5, §9), `V2-MOTION-MAP.md` e `V2-ASSETS-PENDING.md`.                                                                                                                                                                                                                                                                                                                                             |
 | D10 | Plugin ponytail                                                                             | Não instalar. Injeta hooks em toda sessão e se sobrepõe ao caveman.                                                                                          | **Decidido (2026-12-15):** não instalar. O ponytail reduz o volume de código gerado e o caveman reduz a prosa; não são substitutos. O caveman continua.                                                                                                                                                                                                                                                                                                                                                           |
 | D11 | Atualizar humanizer (3.0→5.0), impeccable (4.1.2→4.13.16) e claude-seo (2.3.1→3.0.0, major) | Atualizar humanizer e impeccable. Revisar as mudanças do claude-seo antes de atualizar.                                                                      | **Autorizado (2026-12-15):** impeccable atualizado de 4.1.2 para 4.13.16 (vale após reiniciar o Claude Code). humanizer: a atualização via `npx skills` foi bloqueada pelo classificador de permissões; o dono roda no terminal. claude-seo fica para depois da revisão da 3.0.0.                                                                                                                                                                                                                                 |
-| D12 | Remover os 39,6 MB de vídeos órfãos de `public/videos/`                                     | Remover. Os originais seguem em `/videos/` (fora do git).                                                                                                    | **Autorizado (2026-12-15).** Executar na Fase 2.                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| D12 | Remover os 39,6 MB de vídeos órfãos de `public/videos/`                                     | Remover. Os originais seguem em `/videos/` (fora do git).                                                                                                    | **Autorizado (2026-12-15). Executado na Fase 2:** os 8 arquivos saíram de `public/videos/` (os originais seguem em `videos/`, fora do git). `public/brand/ramos-simbolo-128.png` também não é referenciado, mas a D12 não o cobre: aguarda decisão do dono.                                                                                                                                                                                                                                                       |
 | D13 | Imagem de Open Graph                                                                        | Gerar com `next/og` usando tipografia, cores e símbolo da marca. Não é imagem de IA nem banco de imagens.                                                    | **Aprovado (2026-12-15).** Executar na Fase 3, depois do domínio (`metadataBase`).                                                                                                                                                                                                                                                                                                                                                                                                                                |
 
 ---
@@ -237,8 +240,8 @@ Toda fase termina com `npm run format`, `lint`, `typecheck`, `build`, `audit:mot
 | Fase | Escopo                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Depende de        | Estado                                                                                                                                                              |
 | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 0    | Decisões D0–D13; atualizar CLAUDE.md e docs (§5)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Dono              | **Concluída (2026-12-15)**, exceto o que depende de terceiros: domínio e e-mail pendentes; humanizer a atualizar pelo dono; número a cadastrar no Netlify. Ver §10. |
-| 1    | **Conversão mobile:** CTA no header e na primeira dobra; proposta de valor na primeira tela; retorno do formulário sem número; abertura do WhatsApp; contraste do CTA; trava de scroll; restauração de foco; `dvh` no modal                                                                                                                                                                                                                                                                                                                     | D0, D5, D6        | **Concluída no código (2026-12-15), não commitada.** Ver §10.                                                                                                       |
-| 2    | **Performance e mídia:** carga das capas e do vídeo do Hero; poster do primeiro quadro; guarda de seek e fallback de erro; camadas sob o vídeo; salto na hidratação; aurora → CSS; headers de cache no `netlify.toml`; vídeos órfãos; build estável no Netlify; **CTA do Hero na primeira tela também no modo `flow`** (pré-hidratação e reduced-motion: hoje fica depois dos seis momentos, e a linha D6 o empurra mais 81–110px — achados 2 e F5 da revisão da Fase 1); conferir `public/brand/ramos-simbolo-128.png`, que não é referenciado | D3, D12           | Pendente                                                                                                                                                            |
+| 1    | **Conversão mobile:** CTA no header e na primeira dobra; proposta de valor na primeira tela; retorno do formulário sem número; abertura do WhatsApp; contraste do CTA; trava de scroll; restauração de foco; `dvh` no modal                                                                                                                                                                                                                                                                                                                     | D0, D5, D6        | **Concluída e commitada (`ef66362`, 2026-12-15).** Ver §10.                                                                                                         |
+| 2    | **Performance e mídia:** carga das capas e do vídeo do Hero; poster do primeiro quadro; guarda de seek e fallback de erro; camadas sob o vídeo; salto na hidratação; aurora → CSS; headers de cache no `netlify.toml`; vídeos órfãos; build estável no Netlify; **CTA do Hero na primeira tela também no modo `flow`** (pré-hidratação e reduced-motion: hoje fica depois dos seis momentos, e a linha D6 o empurra mais 81–110px — achados 2 e F5 da revisão da Fase 1); conferir `public/brand/ramos-simbolo-128.png`, que não é referenciado | D3, D12           | **Concluída no código (2026-12-15), não commitada.** Ver §10.                                                                                                       |
 | 3    | **SEO e compartilhamento:** `metadataBase`, imagem OG via `next/og`, Twitter card, `sitemap.ts`, `robots.ts`, `manifest`, JSON-LD, título e H1                                                                                                                                                                                                                                                                                                                                                                                                  | D0 (domínio), D13 | Pendente                                                                                                                                                            |
 | 4    | **Conteúdo e copy:** correções factuais; textos humanizados; `src/content/ui.ts`; seções faltantes (faixa de posicionamento e suporte/hospedagem/domínio); 7º card de redes sociais com o escopo da D1; FAQ e serviços reescritos conforme a D8                                                                                                                                                                                                                                                                                                 | D1, D2, D8        | Pendente                                                                                                                                                            |
 | 5    | **Polimento visual e motion:** pilha de serviços (card 06, foco, shift); vazio após o Hero; easing expo; orçamento de dourado; `width` → `scaleX`; header; alvos de toque; FAQ; itens P2                                                                                                                                                                                                                                                                                                                                                        | Fases 1, 2 e 4    | Pendente                                                                                                                                                            |
@@ -251,7 +254,7 @@ As fases 1 e 2 tocam os mesmos arquivos do Hero, então rodam em sequência. A f
 1. Ler `CLAUDE.md`, este documento e `design-system/ramos-tecnologia/MASTER.md`.
 2. Usar `graphify query "<pergunta>" --budget 2000` antes de varrer arquivos.
 3. Conferir o estado das decisões (§6) e da fase (§9).
-4. Ao concluir a fase: atualizar §6 e §9, rodar `/graphify . --update` e registrar o que não pôde ser validado.
+4. Ao concluir a fase: atualizar §6 e §9, rodar `graphify update .` e registrar o que não pôde ser validado.
 
 ---
 
@@ -266,7 +269,7 @@ As fases 1 e 2 tocam os mesmos arquivos do Hero, então rodam em sequência. A f
 - impeccable atualizado (4.1.2 → 4.13.16; vale após reiniciar o Claude Code). humanizer: o `npx skills` foi bloqueado pelo classificador de permissões; fica com o dono.
 - **Pendências de terceiros:** domínio; e-mail; cadastrar `NEXT_PUBLIC_WHATSAPP_NUMBER` nas variáveis do Netlify antes do deploy.
 
-### Fase 1 — conversão mobile (2026-12-15, não commitada)
+### Fase 1 — conversão mobile (2026-12-15, commitada em `ef66362`)
 
 Diretor + frontend (Opus, alto) + revisor (Opus, extra-alto), três rodadas de revisão. Relatório completo do revisor nas notas da sessão (`fase1-revisao.md`, fora do repositório).
 
@@ -288,3 +291,90 @@ Diretor + frontend (Opus, alto) + revisor (Opus, extra-alto), três rodadas de r
 **Não validado:** navegador interno do Instagram (iOS e Android); Safari/WebKit real (o caso "clique não foca o botão" e o `field-sizing` foram simulados); "Selecionar tudo" nativo do celular; VoiceOver e TalkBack; voltar depois de uma navegação real para `wa.me`/`ig.me`; CLS e contraste no build de produção. Os dois últimos ajustes (link do Direct junto da instrução de cópia e linhas da prévia estimadas por quebra) passaram no build, sem nova inspeção renderizada.
 
 **Adiado:** CTA do Hero no modo `flow` → Fase 2. Composição da linha D6 em 1280/1440 (fica 336–403px acima do 1º momento e lê como faixa sob o menu) → Fase 5. Ramo `hasWhatsapp` sem uso em `copyFeedbackText` (`project-form-modal.tsx`) → Fase 5.
+
+### Fase 2 — performance e mídia (2026-12-15, não commitada)
+
+Diretor + frontend (Opus, alto) + revisor (Opus, extra-alto). Relatórios completos nas notas da sessão, fora do repositório: `fase2-baseline.md`, `fase2-frontend.md` e `fase2-revisao.md`.
+
+**Entregue:**
+
+- **Capas do portfólio** (`project-cover.tsx`, `portfolio.tsx`): sem `autoPlay`, `preload="none"`. `poster` e `src` só são atribuídos quando a galeria (`[data-cover-zone]`) chega a uma tela de distância. Sob reduced-motion, só o poster; o vídeo nunca baixa.
+- **Vídeo do Hero** (`hero-video-scene.ts`, `hero-video-backdrop.tsx`):
+  - `src` com `preload="none"`. A carga completa (`preload="auto"`) começa na primeira interação (toque, ponteiro, roda, tecla, rolagem) ou em ocioso ~2,5 s depois do `load`. Com `saveData`, só na interação.
+  - Poster do **primeiro** quadro por variante (`caos-ao-sistema-inicio-desktop.webp`, 52,6 KB; `...-mobile.webp`, 30,2 KB), extraído do próprio mp4 com `ffmpeg`. Entra como fundo CSS da camada de mídia: só o da cena ativa baixa, e ele pinta antes da hidratação.
+  - O quadro final (`caos-ao-sistema-final.jpg`) baixa só sob reduced-motion.
+  - Guarda de `video.seeking`: no máximo um seek em voo; o alvo mais recente é aplicado no `seeked`.
+  - `error`, `stalled` antes do 1º quadro, metadados que não chegam em 10 s ou 1º quadro que não chega em 12 s → `data-hero-media="failed"`, a `src` sai e a composição CSS volta. Sem nova tentativa.
+- **Camadas sob o vídeo** (`hero-backdrop.tsx`, `hero.tsx`): `--scene-heat` eliminada (era variável herdada tweenada na `section` inteira); cada camada quente recebe tween de `opacity`. Enquanto o vídeo pinta quadros, o backdrop CSS fica em `display: none`.
+- **Salto na hidratação:** script inline síncrono (`src/components/ui/inline-script.tsx`) como primeiro filho do Hero. Ele define `data-scene` com as mesmas media queries do `gsap.matchMedia()` antes da primeira pintura. No desktop, o CSS reserva o percurso do pin (300svh) até o primeiro `onRefresh`. Se a hidratação não assumir em 8 s depois do `load`, volta para `flow`. Sem JS e com reduced-motion, `flow` desde o HTML.
+- **CTA do Hero na primeira tela também no `flow`** (achados 2 e F5 da Fase 1): DOM em linha de valor → 1º momento → faixa de CTA → momentos 2 a 6, sem `order` de CSS. A cena cinematográfica mantém a grade `value / copy / cta`.
+- **Aurora → CSS** (D3): `soft-aurora.tsx` apagado; `ogl` removido do `package.json` e do lock.
+- **Cache** (`netlify.toml`): `/videos/*` e `/brand/*` com `public, max-age=2592000, stale-while-revalidate=86400`. Os arquivos não têm hash no nome; regra "trocar o conteúdo = nome novo" em `V2-ASSETS-PENDING.md` §1.
+- **Vídeos órfãos** (D12): os 8 arquivos (~38 MB) saíram de `public/videos/`.
+- Docs: `V2-MOTION-MAP.md` (Hero, portfólio, chamada final, fallbacks, vídeo) e `V2-ASSETS-PENDING.md`.
+
+**Decisões do diretor nesta fase:**
+
+- **`preload="none"` em vez de `metadata` no vídeo do Hero.** Medido no Chrome (Slow 4G, variante mobile): `metadata` bufferizou ~956 KiB antes de qualquer interação; `none` com `src` atribuída, 0 bytes. O iOS Safari ignora `preload` de qualquer forma.
+- **CTA do Hero no `flow`:** opção (b) da revisão da Fase 1 (mudar o DOM), não aceitar só o CTA do header.
+- **Cache de 30 dias, não `immutable`:** os nomes não têm hash, e o deploy não invalida o cache do navegador.
+
+**Medições** (build de produção, número de teste só no processo):
+
+| Lighthouse mobile         | Antes (2 execuções) | Depois (mediana de 5, build final) |
+| ------------------------- | ------------------- | ---------------------------------- |
+| Performance               | 52–53               | 75 (71–84)                         |
+| FCP                       | 1,0–1,1 s           | 1,1 s                              |
+| LCP                       | 4,7–4,8 s           | 2,4 s (2,0–2,9)                    |
+| TBT                       | 1.970 ms            | 935 ms (528–1.517)                 |
+| Speed Index               | 4,4–4,6 s           | 3,0 s                              |
+| Peso                      | 10.536 KiB          | 482 KiB                            |
+| CLS                       | 0                   | 0                                  |
+| Acessibilidade / BP / SEO | 100 / 100 / 100     | 100 / 100 / 100                    |
+
+O build final foi medido sem outro processo pesado na máquina. Uma rodada anterior, feita com o revisor rodando navegadores em paralelo, deu TBT de 983–3.828 ms e não vale como referência.
+
+- **Rede sem rolar (390×664 e 1440×900):** antes, as duas capas (5,7 MB) começavam a baixar antes do vídeo do Hero, inclusive com reduced-motion. Depois, até a interação ou o ocioso, só o poster da variante (30 ou 52 KB); nenhuma capa e nenhum poster de capa. Com reduced-motion, só o quadro final (115 KB) e nenhum vídeo. Rolando até o portfólio, as capas carregam e tocam.
+- **Salto na hidratação:** antes, com CPU 6x, a composição `flow` ficava pintada ~4,5 s e então saltava (a API `layout-shift` registrava 0 no build; a revisão da Fase 1 mediu 0,706–0,752 em `next dev`). Depois: CLS 0 no build e no dev nos 5 viewports, e posição/visibilidade da linha de valor, do 1º momento e do CTA iguais antes e depois da hidratação.
+- **TBT restante:** a maior parte é hidratação do React/Next (~900 ms em CPU 4x) e a criação dos triggers das outras seções. Fica para a Fase 5.
+
+**Build no Netlify (plano B, documentado; nada aplicado):**
+
+O Next 16.3 liga por padrão o cache em disco do Turbopack também no build (`experimental.turbopackFileSystemCacheForBuild`, em `.next/cache/turbopack`; ver `node_modules/next/dist/docs/01-app/03-api-reference/05-config/01-next-config-js/turbopackFileSystemCache.md`). O runtime do Next no Netlify restaura `.next/cache` entre deploys, então um cache corrompido pode quebrar o próximo build (foi o que quebrou `next/font/google` no estudo). Opções, da mais simples para a mais drástica:
+
+1. **Na hora:** se o build do Netlify falhar com erro de `next/font/google`, usar "Clear cache and deploy site" no painel.
+2. **Preventivo recomendado:** `experimental: { turbopackFileSystemCacheForBuild: false }` em `next.config.ts`. Cada build começa limpo; o build local deste site leva ~3 s de compilação, então o custo é desprezível. Exige decisão do dono.
+3. **Alternativa sem mexer no Next:** `command = "rm -rf .next/cache/turbopack && npm run build"` no `netlify.toml`.
+4. **Último recurso:** `next build --webpack` (passou no estudo), mas troca o bundler de produção e exige QA completo de novo.
+
+Em qualquer caso, conferir no primeiro deploy (`curl -I` num deploy preview) que os headers de cache do `netlify.toml` saem nos arquivos de `public/`, e cadastrar `NEXT_PUBLIC_WHATSAPP_NUMBER` nas variáveis do Netlify antes.
+
+**Validado:** `format`, `lint`, `typecheck`, `build` e `audit:motion` (sem achado novo além do ruído de `.claude/skills` e de escolhas justificadas: `VIDEO_LOOP` das capas, `INFINITE_MOTION` da seta do Hero, `VIDEO_POSTER` em poster atribuído por CSS/IO). Rede, CLS e comparação pré/pós-hidratação nos 5 viewports. Fallbacks com mp4 404, mp4 que nunca responde e todo o JS abortado. Formulário com e sem número. Contraste sobre o poster novo (p95: linha de valor 12,2:1; kicker do 1º momento 4,84:1).
+
+**Revisão** (Opus, extra-alto; relatório em `fase2-revisao.md`): 0 bloqueantes, 4 importantes, 7 menores. Nenhum importante foi confirmado como regressão da Fase 2.
+
+- Corrigidos numa rodada do frontend:
+  - **I-1/I-2:** contraste dos kickers do Hero. Era p95 3,62:1 no `flow` reduced a 1440 e 1,80:1 em "A virada" sobre o vídeo no desktop. Agora `--color-ink` com contorno escuro, só em `.rt-hero-beat .rt-eyebrow`: pior caso p95 10,57:1.
+  - **I-3:** o único `h1` e os momentos 2 a 6 só entravam na árvore de acessibilidade depois da rolagem (`autoAlpha` → `visibility: hidden`), contra o CLAUDE.md §10. Agora os momentos se ocultam só por `opacity`, e a narrativa inteira é lida na ordem do DOM em qualquer modo.
+  - **M-1:** uma hidratação depois do failsafe de 8 s mantém `flow`, sem salto.
+  - **M-3:** o poster do LCP é pré-carregado por variante (`ReactDOM.preload` com `media`). Pedido em ~245 ms em vez de ~1,2 s.
+  - **M-4:** as capas reagem a mudança de reduced-motion em tempo de execução.
+  - **M-5:** `data-hero-frames`.
+  - **M-6:** JSDoc duplicado.
+- Registrados para a Fase 5/6:
+  - **I-4:** recarregar ou voltar sem bfcache perde a posição de rolagem de forma intermitente (desktop 11000 → 28, mobile 9000 → 10). Com bfcache a volta é perfeita. Verificar no aparelho, na volta do `wa.me`; direção: `history.scrollRestoration = "manual"` e restaurar após o primeiro refresh.
+  - **M-2:** resize ou rotação que cruza 1024px leva a página ao topo.
+  - **M-7:** botão flutuante do WhatsApp sobre o CTA da chamada final no celular.
+  - No `flow` reduced a 1440, o título do momento 5 (texto grande) mede p95 4,69:1, com ~2% dos pixels abaixo de 3:1 por um reflexo do quadro final.
+- **Re-revisão** (mesmo revisor): as oito correções se confirmam; 0 bloqueantes, 0 importantes, 4 menores.
+  - **RR-1** (introduzido na rodada): a faixa da CTA ficava `visibility: hidden` com o palco ainda a ~86% de opacidade. O diretor moveu o corte para 97% da saída (`hero.tsx`). Conferido no navegador: em 390×664 e 1440×900 a CTA segue visível até o palco chegar perto de 0.
+  - **RR-2** (aceito): sem JS, o preload ainda baixa o poster da variante (30 ou 52 KiB) sem usá-lo, e o console avisa de preload não usado. Custo pequeno num caso raro.
+  - **RR-3:** dois comentários desatualizados, em `hero-backdrop.tsx` e `globals.css`. Corrigidos pelo diretor; a regra dos kickers saiu do meio do comentário da D6.
+  - **RR-4** (anterior à Fase 2): no `flow` reduced, a 1ª linha do momento 5 fica no limite de 3:1 a 1280–1440 (p95 3,05–3,26, 4–5% dos pixels abaixo). Direção: reposicionar o quadro final ou um scrim lateral só no `flow` reduced. Fase 5.
+- O revisor também corrigiu o próprio método do I-1: media a caixa do elemento, não a do texto. Com o estilo antigo, o kicker do `flow` já passava (p95 5,04). A mudança de cor dos kickers se justifica pelo I-2.
+
+**Não validado:** aparelhos reais (iOS Safari, Android Chrome) e o navegador interno do Instagram — inclusive seeking/scrub, a reação do Safari à troca de `preload` e o autoplay das capas sob a política do iOS; Safari e Firefox desktop; `saveData` real; headers de cache no Netlify (só valem no deploy).
+
+**Para a Fase 5:** TBT de hidratação e dos triggers das outras seções (avaliar adiar a montagem abaixo da dobra); `fromTo` de `clipPath` do portfólio no mobile; `--cta-light` herdada na chamada final; controle de pausa das capas (WCAG 2.2.2); RR-4 (1ª linha do momento 5 sobre o quadro final no `flow` reduced a 1280–1440); I-4 (restauração de rolagem sem bfcache); M-2 (resize cruzando 1024px volta ao topo); botão flutuante do WhatsApp cobrindo a ponta do CTA da chamada final em 390×664 (anterior à Fase 2); manter os `300svh` da reserva de boot em sincronia com `DESKTOP_TRAVEL`.
+
+**Decisão pendente do dono:** apagar `public/brand/ramos-simbolo-128.png`, que não é referenciado (a D12 não o cobre).

@@ -131,26 +131,6 @@ export const assets = {
 } as const;
 
 /**
- * Videos da narrativa do Hero, percorridos pela rolagem.
- *
- * Sao os UNICOS videos do site. Nunca tocam sozinhos: o tempo de cada um e
- * escrito pelo progresso da rolagem. Publicados em `public/videos/`; os
- * originais permanecem intocados em `videos/`.
- *
- * Reencodados para SEEKING FREQUENTE: keyframe a cada 6 quadros (32 por clipe,
- * um a cada 0,250s), sem B-frames, `faststart`. Os arquivos anteriores tinham
- * um unico keyframe em t=0, o que obrigava o decodificador a percorrer o clipe
- * inteiro a cada busca — a causa real do scrub travado.
- *
- * Apenas UMA das variantes e baixada: a `src` e atribuida em tempo de execucao
- * conforme o dispositivo, e o HTML nao declara `<source>`.
- *
- * Os posters cobrem os dois extremos da narrativa e evitam quadro preto:
- * o primeiro quadro da fragmentacao antes de qualquer decodificacao, e o
- * ultimo quadro do sistema organizado como estado final e fallback estatico
- * de movimento reduzido.
- */
-/**
  * Narrativa do Hero — UM unico arquivo por dispositivo.
  *
  * Fragmentacao e Sistema Organizado ja vem reunidos, com a transicao entre os
@@ -165,14 +145,37 @@ export const assets = {
  * `mobile` e RETRATO 720x1280. A variante paisagem anterior precisava de um
  * upscale enorme para cobrir uma viewport vertical — era essa a causa da
  * perda de nitidez no celular.
+ *
+ * Sao os UNICOS videos de narrativa do site e nunca tocam sozinhos: o tempo e
+ * escrito pelo progresso da rolagem. Apenas UMA variante e baixada: a `src` e
+ * atribuida em tempo de execucao conforme o dispositivo, e o HTML nao declara
+ * `<source>`. Os originais permanecem intocados em `videos/`.
  */
 export const heroScrollNarrative = {
   /** 1280x720 — desktop e tablet em paisagem. */
   desktop: "/videos/caos-ao-sistema-scroll-desktop.mp4",
   /** 720x1280 — celular em retrato. */
   mobile: "/videos/caos-ao-sistema-scroll-mobile.mp4",
-  /** Ultimo quadro. Fundo sob movimento reduzido e se o video falhar. */
-  poster: "/videos/caos-ao-sistema-final.jpg",
+  /**
+   * PRIMEIRO quadro de cada variante (extraido com ffmpeg do proprio arquivo,
+   * WebP q78). E o que o visitante ve antes de o video ter quadro decodificado
+   * — a narrativa comeca no caos, entao o poster tambem comeca nele.
+   *
+   * Aplicado como `background-image` da camada de midia, por variavel CSS e
+   * so sob a cena cinematografica da variante: o navegador baixa apenas o
+   * poster que esta em uso, e ele pinta antes da hidratacao. Tambem vai como
+   * `<link rel="preload">` com `media` igual a condicao da cena
+   * (`hero-video-backdrop.tsx`), para ser descoberto antes do CSS.
+   */
+  posterStart: {
+    desktop: "/videos/caos-ao-sistema-inicio-desktop.webp",
+    mobile: "/videos/caos-ao-sistema-inicio-mobile.webp",
+  },
+  /**
+   * ULTIMO quadro (sistema organizado). Still do estado de movimento
+   * reduzido — baixado somente sob `prefers-reduced-motion: reduce`.
+   */
+  still: "/videos/caos-ao-sistema-final.jpg",
   /** Medidas reais de cada variante, para `width`/`height` explicitos. */
   size: {
     desktop: { width: 1280, height: 720 },

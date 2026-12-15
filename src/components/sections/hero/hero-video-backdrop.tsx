@@ -5,28 +5,52 @@
  * logica vive em `hero-video-scene.ts`, que so enxerga os atributos
  * `data-hero-*` daqui. Os textos e o palco nao sao tocados por este arquivo.
  *
- * UM unico <video>. Antes eram dois, ambos com `preload="auto"` e ambos
- * decodificados ao mesmo tempo; a transicao entre os momentos agora ja vem
- * dentro do proprio arquivo.
- *
  * O video NUNCA toca sozinho: sem `autoplay`, sem `loop`, sem controles e sem
  * audio. O tempo e escrito exclusivamente pelo progresso da rolagem.
  *
- * Nasce SEM `src`. Quem escolhe a variante (paisagem no desktop, retrato no
- * celular) e a atribui e a cena, em tempo de execucao — assim uma unica
- * variante e baixada, nunca as duas.
+ * Nasce SEM `src`, SEM `poster` e com `preload="none"`: nada do video e
+ * pedido pelo HTML. A cena escolhe a variante (paisagem no desktop, retrato
+ * no celular) e atribui a fonte em tempo de execucao — uma unica variante e
+ * baixada, nunca as duas, e nunca sob movimento reduzido.
+ *
+ * As imagens de fundo desta camada vem do CSS (`globals.css`, "Camada de
+ * video do Hero"), escolhidas pela cena em uso e alimentadas pelas variaveis
+ * abaixo, cujos caminhos vivem em `src/config/assets.ts`:
+ *   - cena cinematografica: PRIMEIRO quadro da variante, pintado antes da
+ *     hidratacao (o navegador so baixa o `url()` da regra que casa);
+ *   - movimento reduzido: ULTIMO quadro, como still estatico.
+ *
+ * O poster e o elemento de LCP, mas um `url()` de CSS so e descoberto depois
+ * do CSSOM. Por isso cada variante tambem vai para o `<head>` como
+ * `<link rel="preload" as="image">` com `media` IGUAL as condicoes da cena
+ * (`MEDIA.desktop` / `MEDIA.mobile`, incluindo `prefers-reduced-motion:
+ * no-preference`): o navegador so baixa a que casa, e nenhuma sob movimento
+ * reduzido. Sem `fetchPriority: "high"`: o React manda preloads de imagem de
+ * alta prioridade sem `srcset` tambem como cabecalho HTTP `Link`, e a
+ * prioridade ja e alta para uma imagem descoberta tao cedo.
  */
 
+import { preload } from "react-dom";
+
 import { heroScrollNarrative } from "@/config/assets";
+import { MEDIA } from "@/lib/gsap";
+
+const mediaStyle = {
+  "--hero-poster-desktop": `url("${heroScrollNarrative.posterStart.desktop}")`,
+  "--hero-poster-mobile": `url("${heroScrollNarrative.posterStart.mobile}")`,
+  "--hero-still": `url("${heroScrollNarrative.still}")`,
+} as React.CSSProperties;
 
 export function HeroVideoBackdrop() {
+  preload(heroScrollNarrative.posterStart.desktop, { as: "image", media: MEDIA.desktop });
+  preload(heroScrollNarrative.posterStart.mobile, { as: "image", media: MEDIA.mobile });
+
   return (
-    <div data-hero-media="idle" className="rt-hero-media" aria-hidden>
+    <div data-hero-media="idle" className="rt-hero-media" style={mediaStyle} aria-hidden>
       <video
         data-hero-video
         className="rt-hero-video"
-        poster={heroScrollNarrative.poster}
-        preload="auto"
+        preload="none"
         muted
         playsInline
         disablePictureInPicture
@@ -35,20 +59,7 @@ export function HeroVideoBackdrop() {
         height={heroScrollNarrative.size.desktop.height}
       />
 
-      {/* Quadro final estatico. Visivel apenas sob movimento reduzido ou se o
-          video falhar — nesses casos nenhum <video> chega a ser carregado. */}
-      {/* eslint-disable-next-line @next/next/no-img-element -- imagem decorativa
-          de fundo, servida direto de /public e sem necessidade de otimizacao. */}
-      <img
-        data-hero-still
-        className="rt-hero-still"
-        src={heroScrollNarrative.poster}
-        alt=""
-        loading="lazy"
-        decoding="async"
-      />
-
-      {/* Vinheta de legibilidade sobre o video. */}
+      {/* Vinheta de legibilidade sobre o video e sobre os quadros estaticos. */}
       <span className="rt-hero-video-overlay" />
     </div>
   );

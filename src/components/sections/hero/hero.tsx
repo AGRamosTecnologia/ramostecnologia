@@ -26,6 +26,20 @@
  * Regra critica: o no fixado NUNCA e animado. Todos os transforms acontecem em
  * filhos internos.
  *
+ * PRIMEIRA PINTURA = ESTADO INICIAL DO GSAP. O servidor entrega
+ * `data-scene="flow"` (sem JavaScript, o Hero e legivel em fluxo). Um script
+ * inline, PRIMEIRO filho da secao, roda durante o parse — antes de qualquer
+ * filho ser pintado — e, sem movimento reduzido, troca para `cinematic` ou
+ * `cinematic-sticky` com as MESMAS media queries de `MEDIA`. O CSS ja pinta
+ * so o primeiro momento, exatamente como a timeline comeca; a hidratacao
+ * apenas assume a cena, sem salto. Se o JavaScript nunca hidratar (bundle
+ * falhou), o proprio script volta para `flow` alguns segundos depois do
+ * `load`, e o conteudo completo fica legivel.
+ *
+ * ORDEM DO DOM = ORDEM DE LEITURA NO `flow`: linha de valor → 1o momento →
+ * faixa de CTA → momentos 2 a 6. No `cinematic` o palco e um grid com areas
+ * nomeadas e todos os momentos dividem a area `copy`, entre `value` e `cta`.
+ *
  * Mapa completo em `docs/V2-MOTION-MAP.md` §3.2.
  */
 
@@ -33,8 +47,9 @@ import { useLayoutEffect, useRef } from "react";
 
 import { useContact } from "@/components/providers/contact-provider";
 import { ArrowDown, ArrowRight } from "@/components/ui/icons";
+import { InlineScript } from "@/components/ui/inline-script";
 import { company } from "@/content/site";
-import { heroBeats, heroValueLine } from "@/content/narrative";
+import { heroBeats, heroValueLine, type HeroBeat } from "@/content/narrative";
 import {
   gsap,
   MEDIA,
@@ -46,6 +61,98 @@ import {
 import { HeroBackdrop } from "./hero-backdrop";
 import { HeroVideoBackdrop } from "./hero-video-backdrop";
 import { createHeroVideoScene } from "./hero-video-scene";
+
+/**
+ * Prazo, depois do `load`, para a hidratacao assumir a cena. Passado isso sem
+ * React, o script de boot devolve o Hero ao `flow` (todo o conteudo legivel)
+ * e marca `data-hero-boot-expired`: se a hidratacao chegar depois, ela mantem
+ * o `flow` nesta visita, em vez de trocar a cena sob quem ja esta lendo.
+ * A hidratacao marca `data-hero-owned` assim que assume, e o failsafe nao age
+ * mais (no desktop, `data-hero-boot` so sai no primeiro refresh do pin).
+ * Folgado de proposito: no pior caso medido (Slow 4G, CPU 6x) a hidratacao
+ * chega ~1,5 s depois do `load`.
+ */
+const BOOT_FALLBACK_MS = 8000;
+
+/**
+ * Roda durante o parse, com a secao como `parentNode`. Usa as mesmas
+ * condicoes de `MEDIA` que o `gsap.matchMedia()` usa depois — a cena pintada
+ * antes e depois da hidratacao e sempre a mesma.
+ */
+const HERO_BOOT_SCRIPT =
+  "(function(){try{" +
+  "var s=document.currentScript&&document.currentScript.parentNode;" +
+  "if(!s||!window.matchMedia)return;" +
+  "var m=function(q){return window.matchMedia(q).matches};" +
+  `if(m(${JSON.stringify(MEDIA.desktop)}))s.setAttribute("data-scene","cinematic");` +
+  `else if(m(${JSON.stringify(MEDIA.mobile)}))s.setAttribute("data-scene","cinematic-sticky");` +
+  "else return;" +
+  's.setAttribute("data-hero-boot","");' +
+  'var r=function(){if(s.hasAttribute("data-hero-owned")||!s.hasAttribute("data-hero-boot"))return;' +
+  's.removeAttribute("data-hero-boot");s.setAttribute("data-hero-boot-expired","");s.setAttribute("data-scene","flow")};' +
+  `var a=function(){setTimeout(r,${BOOT_FALLBACK_MS})};` +
+  'if(document.readyState==="complete")a();else window.addEventListener("load",a,{once:true});' +
+  "}catch(e){}})();";
+
+/** Um momento do Hero. Fora do componente porque aparece em dois pontos do DOM. */
+function HeroBeatBlock({ beat, index }: { beat: HeroBeat; index: number }) {
+  const isSignature = index === heroBeats.length - 1;
+  const length = beatLength(beat.lines);
+
+  return (
+    <div
+      data-hero-beat
+      data-beat-id={beat.id}
+      data-beat-align={beat.align}
+      data-beat-tone={beat.tone}
+      data-beat-lead={index === 0 ? "" : undefined}
+      className="rt-hero-beat"
+    >
+      {beat.kicker ? (
+        <p className="rt-eyebrow mb-4 overflow-hidden">
+          <span data-hero-line className="block">
+            {beat.kicker}
+          </span>
+        </p>
+      ) : null}
+
+      {isSignature ? (
+        <>
+          <p className="mb-5 overflow-hidden">
+            <span
+              data-hero-line
+              className="block font-[family-name:var(--font-mono)] text-[0.8125rem] tracking-[0.24em] text-[var(--color-champagne)] uppercase"
+            >
+              {company.name}
+            </span>
+          </p>
+          <h1 className="rt-hero-copy" data-beat-length={length}>
+            {beat.lines.map((line) => (
+              <span key={line} className="block overflow-hidden">
+                <span data-hero-line className="block">
+                  {line}
+                </span>
+              </span>
+            ))}
+          </h1>
+        </>
+      ) : (
+        /* Momentos narrativos sao paragrafos, nao titulos: cinco headings de
+           frase corrida poluiriam o outline do documento e a navegacao por
+           titulos. */
+        <p className="rt-hero-copy" data-beat-length={length}>
+          {beat.lines.map((line) => (
+            <span key={line} className="block overflow-hidden">
+              <span data-hero-line className="block">
+                {line}
+              </span>
+            </span>
+          ))}
+        </p>
+      )}
+    </div>
+  );
+}
 
 /**
  * Classifica a frase pelo numero de caracteres para escolher o nivel
@@ -97,23 +204,57 @@ export function Hero() {
     const section = root.current;
     if (!section) return;
 
+    /**
+     * A hidratacao assume a cena: sem `data-hero-boot`, o script de boot nao
+     * volta mais ao `flow`. No desktop o atributo tambem reserva, no CSS, a
+     * altura do percurso fixado; por isso so sai quando o ScrollTrigger ja
+     * aplicou o espacador do pin (primeiro `onRefresh`) — nenhum quadro fica
+     * sem a reserva.
+     */
+    const releaseBoot = () => {
+      delete section.dataset.heroBoot;
+    };
+
+    /**
+     * O failsafe do boot ja devolveu o Hero ao `flow` (hidratacao mais de 8 s
+     * depois do `load`)? Entao o `flow` fica nesta visita: trocar para a cena
+     * cinematografica agora moveria o conteudo sob quem ja rolou e esta lendo.
+     * Lido antes de marcar a posse, que desliga o failsafe.
+     */
+    const bootExpired = section.hasAttribute("data-hero-boot-expired");
+    section.dataset.heroOwned = "";
+
     const cancelRefresh = refreshAfterFonts();
     const mm = gsap.matchMedia(section);
 
     mm.add(MEDIA, (context) => {
       const { desktop, reduceMotion } = context.conditions as MediaConditions;
 
+      if (reduceMotion || !desktop || bootExpired) releaseBoot();
+
+      /** Nos da virada: opacidade fria no `style`, quente no atributo. */
+      const heatNodes = gsap.utils.toArray<HTMLElement>("[data-hero-heat]", section);
+      const warmOpacity = (node: HTMLElement) => Number(node.dataset.heroHeat ?? 1);
+
       // ---------------------------------------------------------------
       // Movimento reduzido: variante projetada. Sem pin, sem sticky, sem
       // scrub e sem video — os seis momentos permanecem em fluxo vertical,
-      // na ordem do DOM, com a atmosfera ja no estado final.
+      // na ordem do DOM, com a atmosfera ja no estado final. O ultimo
+      // quadro (still) vem do CSS, so sob `prefers-reduced-motion`.
       // ---------------------------------------------------------------
       if (reduceMotion) {
         section.dataset.scene = "flow";
-        gsap.set(section, { "--scene-heat": 1 });
+        heatNodes.forEach((node) => gsap.set(node, { opacity: warmOpacity(node) }));
 
         const media = section.querySelector<HTMLElement>("[data-hero-media]");
         if (media) media.dataset.heroMedia = "static";
+        return;
+      }
+
+      // Failsafe expirado: o mesmo `flow` que o script pintou, sem video
+      // (o elemento de video segue sem `src`) e sem scrub.
+      if (bootExpired) {
+        section.dataset.scene = "flow";
         return;
       }
 
@@ -125,16 +266,33 @@ export function Hero() {
       const scrollHint = section.querySelector<HTMLElement>("[data-hero-scrollhint]");
       const cue = section.querySelector<HTMLElement>("[data-hero-cue]");
       const exitVeil = section.querySelector<HTMLElement>("[data-hero-exit]");
-      if (!frame || !stage || beats.length === 0) return;
+      if (!frame || !stage || beats.length === 0) {
+        releaseBoot();
+        return;
+      }
 
       const travel = desktop ? 115 : 100;
       /** Unidade de tempo de um momento, para reaproveitar o ritmo aprovado. */
       const U = BEAT_STEP;
 
-      // Estado inicial: apenas o primeiro momento visivel.
-      beats.forEach((beat, index) => {
-        gsap.set(beat, { autoAlpha: index === 0 ? 1 : 0 });
-      });
+      // Estado inicial: apenas o primeiro momento visivel (o mesmo que o CSS
+      // ja pinta antes da hidratacao). UMA chamada por propriedade, para
+      // todos os alvos: o GSAP le todos os estilos e so depois escreve.
+      // Um `set`/`fromTo` com render imediato por momento intercalava
+      // leitura e escrita, e cada leitura forcava um recalculo de estilo
+      // (~75 ms do Hero na hidratacao, com CPU 4x).
+      const laterBeats = beats.slice(1);
+      const laterLines = laterBeats.flatMap((beat) =>
+        gsap.utils.toArray<HTMLElement>("[data-hero-line]", beat),
+      );
+      //
+      // Momentos: SO `opacity` (sem `visibility`/`autoAlpha`), para o `h1` e a
+      // narrativa ficarem na arvore de acessibilidade desde a carga. Como os
+      // momentos dividem a mesma celula, `pointer-events` acompanha a
+      // opacidade: so o momento ativo recebe ponteiro e selecao.
+      gsap.set(beats[0], { opacity: 1, pointerEvents: "auto" });
+      gsap.set(laterBeats, { opacity: 0, pointerEvents: "none" });
+      gsap.set(laterLines, { yPercent: travel });
       if (exitVeil) gsap.set(exitVeil, { opacity: 0 });
 
       // ---------------------------------------------------------------
@@ -155,24 +313,32 @@ export function Hero() {
 
         timeline.addLabel(beat.dataset.beatId ?? `beat-${index}`, start);
 
+        // Entrada: as linhas ja estao em `yPercent: travel` (set acima). O
+        // `from` continua explicito (imune ao `invalidateOnRefresh`), mas sem
+        // o render imediato por momento.
         if (!isFirst) {
-          timeline.to(beat, { autoAlpha: 1, duration: 0.22 * U, ease: "none" }, start).fromTo(
-            lines,
-            { yPercent: travel },
-            {
-              yPercent: 0,
-              duration: 0.38 * U,
-              stagger: 0.05 * U,
-              ease: "power2.out",
-            },
-            start,
-          );
+          timeline
+            .set(beat, { pointerEvents: "auto" }, start)
+            .to(beat, { opacity: 1, duration: 0.22 * U, ease: "none" }, start)
+            .fromTo(
+              lines,
+              { yPercent: travel },
+              {
+                yPercent: 0,
+                duration: 0.38 * U,
+                stagger: 0.05 * U,
+                ease: "power2.out",
+                immediateRender: false,
+              },
+              start,
+            );
         }
 
         // Saida ~0.7x da entrada. O ultimo momento permanece ate a saida da cena.
         if (!isLast) {
           timeline
-            .to(beat, { autoAlpha: 0, duration: 0.18 * U, ease: "none" }, start + 0.72 * U)
+            .set(beat, { pointerEvents: "none" }, start + 0.72 * U)
+            .to(beat, { opacity: 0, duration: 0.18 * U, ease: "none" }, start + 0.72 * U)
             .to(
               lines,
               {
@@ -186,17 +352,19 @@ export function Hero() {
         }
       });
 
-      // A virada: a Ramos entra e a cena esquenta.
+      // A virada: a Ramos entra e a cena esquenta. So `opacity`, e so nos
+      // nos que mudam — nada herdado pela subarvore da secao.
       const turnIndex = Math.max(
         0,
         heroBeats.findIndex((beat) => beat.tone === "turn"),
       );
-      timeline.fromTo(
-        section,
-        { "--scene-heat": 0 },
-        { "--scene-heat": 1, duration: 0.9 * U, ease: "none" },
-        (turnIndex - 0.25) * U,
-      );
+      heatNodes.forEach((node) => {
+        timeline.to(
+          node,
+          { opacity: warmOpacity(node), duration: 0.9 * U, ease: "none" },
+          (turnIndex - 0.25) * U,
+        );
+      });
 
       // Parallax entre camadas, ao longo de toda a narrativa.
       const layers: [string, number][] = desktop
@@ -239,11 +407,26 @@ export function Hero() {
       // moldura ja esta exatamente na cor de "O que muda" — sem costura
       // visivel e sem o fundo anterior aparecendo por baixo.
       // ---------------------------------------------------------------
-      timeline.to(
-        stage,
-        { autoAlpha: 0, yPercent: -8, duration: EXIT_SPAN, ease: "power2.in" },
-        EXIT_START,
-      );
+      //
+      // O palco sai so por `opacity` (o `h1` continua na arvore de
+      // acessibilidade depois que a cena passa). So a faixa da CTA ganha
+      // `visibility: hidden` no fim da saida: um botao invisivel nao pode
+      // seguir na ordem de Tab. O corte fica em 97% da saida, quando o palco
+      // (`power2.in`) ja esta em ~6% de opacidade — antes, em 50%, a CTA
+      // sumia de uma vez com o palco ainda a ~86%. O ultimo momento deixa de
+      // receber ponteiro.
+      const ctaBand = section.querySelector<HTMLElement>("[data-hero-cta]");
+      const lastBeat = beats[beats.length - 1];
+      timeline
+        .to(
+          stage,
+          { opacity: 0, yPercent: -8, duration: EXIT_SPAN, ease: "power2.in" },
+          EXIT_START,
+        )
+        .set(lastBeat, { pointerEvents: "none" }, EXIT_START);
+      if (ctaBand) {
+        timeline.set(ctaBand, { visibility: "hidden" }, EXIT_START + EXIT_SPAN * 0.97);
+      }
 
       if (exitVeil) {
         timeline.to(exitVeil, { opacity: 1, duration: EXIT_SPAN, ease: "none" }, EXIT_START);
@@ -265,19 +448,15 @@ export function Hero() {
         scrub: 0.3,
         animation: timeline,
         invalidateOnRefresh: true,
+        onRefresh: releaseBoot,
       });
 
-      // Camada de video. Entra na MESMA timeline — nao cria trigger proprio.
-      let refreshed = false;
+      // Camada de video. Entra na MESMA timeline — nao cria trigger proprio,
+      // e a chegada dos metadados nao remede a pagina (a tween nao muda o
+      // inicio nem o fim do trigger; a cena leva o video ao ponto atual).
       const disposeVideo = createHeroVideoScene(section, timeline, {
         desktop,
         videoSpan: VIDEO_SPAN,
-        onReady: () => {
-          // Uma unica remedicao, apos os metadados. Nunca durante a rolagem.
-          if (refreshed) return;
-          refreshed = true;
-          scrollTrigger.refresh();
-        },
       });
 
       // `data-scene` e a cena de video sao imperativos e nao voltam sozinhos
@@ -293,8 +472,12 @@ export function Hero() {
     return () => {
       cancelRefresh();
       mm.revert();
+      releaseBoot();
+      delete section.dataset.heroOwned;
     };
   }, []);
+
+  const [leadBeat, ...laterBeats] = heroBeats;
 
   return (
     <section
@@ -303,9 +486,14 @@ export function Hero() {
       data-hero=""
       data-scene="flow"
       className="rt-hero"
-      style={{ "--scene-heat": 0 } as React.CSSProperties}
       aria-label="Apresentação da Ramos Tecnologia"
+      // O script de boot troca `data-scene` antes da hidratacao; o DOM vence.
+      suppressHydrationWarning
     >
+      {/* PRIMEIRO filho: roda antes de qualquer conteudo da secao ser
+          pintado. Ver o comentario do topo e `HERO_BOOT_SCRIPT`. */}
+      <InlineScript html={HERO_BOOT_SCRIPT} />
+
       <div data-hero-frame className="rt-hero-frame">
         {/* Composicao CSS: primeira pintura e fallback se o video falhar. */}
         <HeroBackdrop />
@@ -319,71 +507,13 @@ export function Hero() {
               da cena. Paragrafo, nao heading: o H1 e o momento de assinatura. */}
           <p className="rt-hero-value">{heroValueLine}</p>
 
-          {/* Faixa 2 do grid: apenas os momentos textuais. Os botoes NAO
-              vivem aqui, entao nao ha como uma frase alta cruzar com eles. */}
-          <div className="rt-hero-copy-area">
-            {heroBeats.map((beat, index) => {
-              const isSignature = index === heroBeats.length - 1;
-              const length = beatLength(beat.lines);
+          {/* 1o momento logo apos a linha de valor. Area `copy` no grid. */}
+          <HeroBeatBlock beat={leadBeat} index={0} />
 
-              return (
-                <div
-                  key={beat.id}
-                  data-hero-beat
-                  data-beat-id={beat.id}
-                  data-beat-align={beat.align}
-                  data-beat-tone={beat.tone}
-                  className="rt-hero-beat"
-                >
-                  {beat.kicker ? (
-                    <p className="rt-eyebrow mb-4 overflow-hidden">
-                      <span data-hero-line className="block">
-                        {beat.kicker}
-                      </span>
-                    </p>
-                  ) : null}
-
-                  {isSignature ? (
-                    <>
-                      <p className="mb-5 overflow-hidden">
-                        <span
-                          data-hero-line
-                          className="block font-[family-name:var(--font-mono)] text-[0.8125rem] tracking-[0.24em] text-[var(--color-champagne)] uppercase"
-                        >
-                          {company.name}
-                        </span>
-                      </p>
-                      <h1 className="rt-hero-copy" data-beat-length={length}>
-                        {beat.lines.map((line) => (
-                          <span key={line} className="block overflow-hidden">
-                            <span data-hero-line className="block">
-                              {line}
-                            </span>
-                          </span>
-                        ))}
-                      </h1>
-                    </>
-                  ) : (
-                    /* Momentos narrativos sao paragrafos, nao titulos: cinco
-                       headings de frase corrida poluiriam o outline do
-                       documento e a navegacao por titulos. */
-                    <p className="rt-hero-copy" data-beat-length={length}>
-                      {beat.lines.map((line) => (
-                        <span key={line} className="block overflow-hidden">
-                          <span data-hero-line className="block">
-                            {line}
-                          </span>
-                        </span>
-                      ))}
-                    </p>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Faixa 3 do grid: regiao propria e estavel dos CTAs. A CTA fica
-              visivel desde a primeira tela; o indicador reserva altura mesmo
+          {/* Faixa de CTA: area `cta` do grid no cinematic (regiao propria e
+              estavel, nenhuma frase cruza com ela); no `flow`, logo depois
+              do 1o momento, para caber na primeira tela. A CTA fica visivel
+              desde a primeira tela; o indicador reserva altura mesmo
               invisivel, entao nada salta quando ele entra. */}
           <div data-hero-cta className="rt-hero-cta">
             <button
@@ -402,6 +532,12 @@ export function Hero() {
               <ArrowDown size={16} data-ambient-motion className="rt-hero-scrollhint-arrow" />
             </p>
           </div>
+
+          {/* Momentos 2 a 6, depois da CTA no DOM. No cinematic dividem a
+              area `copy` com o 1o momento e alternam no tempo. */}
+          {laterBeats.map((beat, offset) => (
+            <HeroBeatBlock key={beat.id} beat={beat} index={offset + 1} />
+          ))}
         </div>
 
         {/* Veu de saida: converge para a cor da secao seguinte nos ultimos 7%,

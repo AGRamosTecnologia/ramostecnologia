@@ -20,9 +20,8 @@ Os valores abaixo foram lidos no código. Onde o código não confirma, está es
   proibido (é smooth-scroll).
 - **Proibidos:** Lenis, `framer-motion`, Motion+ (pago), Anime.js, Three.js, WebGL, qualquer
   outra biblioteca de animação ou smooth-scroll.
-- **Legado a remover:** a aurora WebGL da chamada final (`soft-aurora.tsx`, dependência `ogl`).
-  Decisão D3: trocar pelo fallback em CSS (`.rt-final-layer-a/b`) e remover `ogl` na Fase 2.
-  Ver §3.10.
+- **Aurora removida (D3, Fase 2, 2026-12-15):** `soft-aurora.tsx` e a dependência `ogl` saíram.
+  A chamada final usa só o fundo em CSS (`.rt-final-layer-a/b` + grão). Ver §3.10.
 
 **Nível:** Cinematic. **Três efeitos-assinatura**, apoiados por movimento complementar discreto.
 
@@ -105,23 +104,23 @@ return () => mm.revert(); // cleanup completo, sempre
 
 Código: `src/components/sections/hero/hero.tsx` e `hero-video-scene.ts`.
 
-| Campo                   | Valor                                                                                                                                                                                                                                                                                                                              |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Propósito narrativo** | Conduzir do conflito à entrada da Ramos dentro de uma única cena controlada.                                                                                                                                                                                                                                                       |
-| **Trigger**             | **Um único** `ScrollTrigger`: `trigger: section`, `start: "top top"`, `scrub: 0.3`, `animation: timeline`, `invalidateOnRefresh: true`. Desktop: `pin: frame`, `pinSpacing: true`, `anticipatePin: 1`. Mobile: sem pin.                                                                                                            |
-| **Distância**           | Desktop: `end: "+=300%"` (constante `DESKTOP_TRAVEL`). Mobile: `end: "bottom bottom"`; a seção mede `100svh + 210svh` (`--hero-travel`), então o percurso é ~210svh.                                                                                                                                                               |
-| **Técnica**             | **Uma** timeline normalizada de 0 a 1 conduz textos, atmosfera, parallax, vídeo, indicador e saída. **O nó fixado (`[data-hero-frame]`) nunca é animado** — os transforms ocorrem em filhos (`[data-hero-stage]`, linhas, camadas).                                                                                                |
-| **Entrada / Saída**     | Cada momento (fatia `U = 0.144`): `autoAlpha 0 → 1` em `0.22U` + linhas `yPercent 115 → 0` (desktop) ou `100 → 0` (mobile), `0.38U`, stagger `0.05U`, `power2.out`. Saída em `início + 0.72U`: `autoAlpha → 0` em `0.18U`, linhas `yPercent → -46` em `0.26U`, stagger `0.03U`, `power2.in`. O primeiro momento já começa visível. |
-| **Fundo**               | **Um** vídeo por dispositivo, percorrido pela mesma timeline — ver §8. A composição CSS (`HeroBackdrop`) fica por baixo como primeira pintura e fallback.                                                                                                                                                                          |
-| **Camadas**             | Parallax ao longo de toda a timeline. Desktop: campo `-6`, malha `-12`, feixe `-20` (`yPercent`). Mobile: campo `-4`, malha `-7`.                                                                                                                                                                                                  |
-| **Atmosfera**           | `--scene-heat` 0 → 1 em `0.9U`, a partir de `(índice da virada − 0.25) × U` (virada = 4º momento, ~0.40). As camadas consomem a variável via `calc()`. Nenhum `setState` por frame.                                                                                                                                                |
-| **CTA**                 | **2026-12-15:** "Solicitar um projeto" **saiu da timeline**. É estático e visível desde a primeira tela, sem entrada animada. Motivo: a entrada no carregamento ficava oculta por até ~2s em CPU lenta (`lagSmoothing` durante a hidratação).                                                                                      |
-| **Indicador**           | "Conhecer nossos projetos" (`[data-hero-scrollhint]`, `aria-hidden`, não é link) entra em **0.75** da timeline: `autoAlpha 0 → 1` em `0.3U`. A faixa reserva altura. "Role para continuar" (`[data-hero-cue]`) some em `0.2U` → `0.6U`.                                                                                            |
-| **Replay**              | Reversível — subir restaura o contexto narrativo.                                                                                                                                                                                                                                                                                  |
-| **Mobile**              | `data-scene="cinematic-sticky"`: `position: sticky` no frame (`top: var(--header-h)`, altura `100svh − header`), sem pin; o trigger só calcula o progresso. Os 6 momentos permanecem. Vídeo retrato 720×1280.                                                                                                                      |
-| **Reduced motion**      | **Sem pin, sem sticky, sem scrub, sem vídeo.** `data-scene="flow"`, `--scene-heat: 1`, `data-hero-media="static"` mostra o último quadro como imagem. Os 6 momentos em fluxo vertical, na ordem do DOM. CTA imediato.                                                                                                              |
-| **Saída**               | De **0.93 a 1.00** (7%): o palco sai em `autoAlpha 0 / yPercent -8` (`power2.in`) e o véu `[data-hero-exit]` sobe para a cor de "O que muda", antes de o pin ou o sticky soltar.                                                                                                                                                   |
-| **Cleanup**             | `mm.revert()` + limpeza explícita: `disposeVideo()`, `scrollTrigger.kill()`, `timeline.kill()`, `data-scene="flow"`. `refreshAfterFonts()` cancelado.                                                                                                                                                                              |
+| Campo                   | Valor                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Propósito narrativo** | Conduzir do conflito à entrada da Ramos dentro de uma única cena controlada.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| **Trigger**             | **Um único** `ScrollTrigger`: `trigger: section`, `start: "top top"`, `scrub: 0.3`, `animation: timeline`, `invalidateOnRefresh: true`. Desktop: `pin: frame`, `pinSpacing: true`, `anticipatePin: 1`. Mobile: sem pin.                                                                                                                                                                                                                                                                                                                                                                            |
+| **Distância**           | Desktop: `end: "+=300%"` (constante `DESKTOP_TRAVEL`). Mobile: `end: "bottom bottom"`; a seção mede `100svh + 210svh` (`--hero-travel`), então o percurso é ~210svh.                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| **Técnica**             | **Uma** timeline normalizada de 0 a 1 conduz textos, atmosfera, parallax, vídeo, indicador e saída. **O nó fixado (`[data-hero-frame]`) nunca é animado** — os transforms ocorrem em filhos (`[data-hero-stage]`, linhas, camadas).                                                                                                                                                                                                                                                                                                                                                                |
+| **Entrada / Saída**     | Cada momento (fatia `U = 0.144`): `opacity 0 → 1` em `0.22U` + linhas `yPercent 115 → 0` (desktop) ou `100 → 0` (mobile), `0.38U`, stagger `0.05U`, `power2.out`. Saída em `início + 0.72U`: `opacity → 0` em `0.18U`, linhas `yPercent → -46` em `0.26U`, stagger `0.03U`, `power2.in`. O primeiro momento já começa visível. **Só `opacity`, nunca `visibility`/`autoAlpha`** (correção I-3): o `h1` e os 6 momentos ficam na árvore de acessibilidade desde a carga, na ordem do DOM. `pointer-events` acompanha a opacidade (`set` na timeline): só o momento ativo recebe ponteiro e seleção. |
+| **Fundo**               | **Um** vídeo por dispositivo, percorrido pela mesma timeline — ver §8. A composição CSS (`HeroBackdrop`) fica por baixo como primeira pintura e fallback.                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| **Camadas**             | Parallax ao longo de toda a timeline. Desktop: campo `-6`, malha `-12`, feixe `-20` (`yPercent`). Mobile: campo `-4`, malha `-7`. **Enquanto o vídeo pinta quadros** (`data-hero-frames` na seção), o `HeroBackdrop` fica `display: none`: parallax, calor, desfoque e grão não pintam nem compõem. Sem vídeo, com falha ou antes do primeiro quadro, as camadas seguem vivas.                                                                                                                                                                                                                     |
+| **Atmosfera**           | **Fase 2:** sem variável herdada. Os nós marcados com `data-hero-heat="<opacidade quente>"` (sobreposição quente do campo, malha, feixe, fio dourado) recebem tweens diretas de `opacity` até o valor quente em `0.9U`, a partir de `(índice da virada − 0.25) × U` (virada = 4º momento, ~0.40). Só `opacity`; nenhum `setState` por frame.                                                                                                                                                                                                                                                       |
+| **CTA**                 | **2026-12-15:** "Solicitar um projeto" **saiu da timeline**. É estático e visível desde a primeira tela, sem entrada animada. Motivo: a entrada no carregamento ficava oculta por até ~2s em CPU lenta (`lagSmoothing` durante a hidratação).                                                                                                                                                                                                                                                                                                                                                      |
+| **Indicador**           | "Conhecer nossos projetos" (`[data-hero-scrollhint]`, `aria-hidden`, não é link) entra em **0.75** da timeline: `autoAlpha 0 → 1` em `0.3U`. A faixa reserva altura. "Role para continuar" (`[data-hero-cue]`) some em `0.2U` → `0.6U`.                                                                                                                                                                                                                                                                                                                                                            |
+| **Replay**              | Reversível — subir restaura o contexto narrativo.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| **Mobile**              | `data-scene="cinematic-sticky"`: `position: sticky` no frame (`top: var(--header-h)`, altura `100svh − header`), sem pin; o trigger só calcula o progresso. Os 6 momentos permanecem. Vídeo retrato 720×1280.                                                                                                                                                                                                                                                                                                                                                                                      |
+| **Reduced motion**      | **Sem pin, sem sticky, sem scrub, sem vídeo.** `data-scene="flow"` desde o HTML, camadas quentes na opacidade final (`gsap.set`), `data-hero-media="static"`; o último quadro (`caos-ao-sistema-final.jpg`) é fundo CSS de `.rt-hero-media` só sob `prefers-reduced-motion: reduce`. Ordem do DOM: linha de valor → 1º momento → faixa da CTA → momentos 2 a 6. CTA na primeira tela.                                                                                                                                                                                                              |
+| **Saída**               | De **0.93 a 1.00** (7%): o palco sai em `opacity 0 / yPercent -8` (`power2.in`) e o véu `[data-hero-exit]` sobe para a cor de "O que muda", antes de o pin ou o sticky soltar. Só a faixa da CTA recebe `visibility: hidden` (em `0.93 + 0.07 × 0.97`, com o palco já em ~6% de opacidade; correção RR-1 — em `0.93 + 0.035` ela sumia de uma vez com o palco ainda visível), para o botão invisível sair da ordem de Tab; o `h1` continua na árvore depois que a cena passa.                                                                                                                      |
+| **Cleanup**             | `mm.revert()` + limpeza explícita: `disposeVideo()` (tira `src`, `preload="none"`, `load()`), `scrollTrigger.kill()`, `timeline.kill()`, `data-scene="flow"`, remoção de `data-hero-boot`. `refreshAfterFonts()` cancelado.                                                                                                                                                                                                                                                                                                                                                                        |
 
 **Timeline (progresso de 0 a 1):**
 
@@ -129,7 +128,7 @@ Código: `src/components/sections/hero/hero.tsx` e `hero-video-scene.ts`.
 0.000  problema    momento 1 já visível ──── sai em 0.104
 0.144  custo       entra ──── sai em 0.248
 0.288  sintomas    entra ──── sai em 0.392
-0.396  --scene-heat começa a subir (até ~0.526)
+0.396  camadas quentes (data-hero-heat) sobem de opacidade (até ~0.526)
 0.432  VIRADA      entra ──── sai em 0.536
 0.576  metodo      entra ──── sai em 0.680
 0.720  assinatura  entra (H1) e fica até a saída
@@ -141,10 +140,18 @@ Código: `src/components/sections/hero/hero.tsx` e `hero-video-scene.ts`.
 O CTA "Solicitar um projeto" não tem tween própria: fica visível de 0 até 0.93 e só sai junto
 com o palco, que o contém.
 
-**Pendências conhecidas (diagnóstico §3, Fase 2):** poster do vídeo é o último quadro, então a
-primeira pintura mostra o "sistema organizado"; `preload="auto"` com `load()` imediato;
-parallax, `--scene-heat` e grão continuam rodando sob o vídeo opaco; o Hero sai do servidor em
-`flow` e só vira `cinematic` depois da hidratação.
+**Primeira pintura (Fase 2, 2026-12-15).** Um script inline (`InlineScript`, primeiro filho da
+seção) define `data-scene` com as mesmas media queries do `gsap.matchMedia()` e marca
+`data-hero-boot` antes da primeira pintura. Com JS e sem reduced-motion, o HTML já pinta a cena
+cinematográfica só com o 1º momento (o CSS oculta os demais e o indicador) e o poster do
+**primeiro quadro** da variante certa. Sem JS ou com reduced-motion: `flow`. No desktop,
+`data-hero-boot` também reserva no CSS a altura do percurso fixado
+(`max(100svh, 30rem) + 300svh`, igual a `DESKTOP_TRAVEL`) e só sai no primeiro `onRefresh` do
+trigger, já com o espaçador do pin. Se a hidratação não assumir a cena em 8s após `load`, o
+script volta para `flow` e marca `data-hero-boot-expired`; uma hidratação que chegue depois
+mantém o `flow` nesta visita (sem salto `flow → cinematic` sob quem já está lendo). A
+hidratação marca `data-hero-owned` ao assumir, e o failsafe deixa de agir. Linha de valor, 1º momento e CTA ficam na mesma posição antes e
+depois da hidratação nos 5 tamanhos medidos; CLS 0 com CPU 6x (build e `next dev`).
 
 ---
 
@@ -230,16 +237,22 @@ durante toda a pilha; botões dos cards não revelados recebem foco por Tab; lay
 | **Duração / distância** | Apenas 2 projetos → cena curta e proporcional.                                                                                                                                                                                                                                                                  |
 | **Replay**              | Reversível.                                                                                                                                                                                                                                                                                                     |
 | **Mobile**              | **Sequência vertical**, sem pin e sem rolagem horizontal. Revelação por máscara `inset(0 0 100% 0) → inset(0 0 0% 0)`, `0.8`, `power2.out`, `start: "top 85%"`, `once: true`.                                                                                                                                   |
-| **Reduced motion**      | Sem pin, sem scrub, sem máscara animada. Frames empilhados e visíveis. As capas param no primeiro quadro (pausa forçada mesmo com `autoPlay`).                                                                                                                                                                  |
+| **Reduced motion**      | Sem pin, sem scrub, sem máscara animada. Frames empilhados e visíveis. As capas recebem só o `poster`; o vídeo não é baixado.                                                                                                                                                                                   |
 | **Cleanup**             | `mm.revert()`; o observer e o listener de `visibilitychange` das capas são removidos no unmount.                                                                                                                                                                                                                |
 | **Respiro**             | O Processo, logo em seguida, é deliberadamente sem pin.                                                                                                                                                                                                                                                         |
 
 **Nota:** nenhum conteúdo existe apenas dentro da cena horizontal. Sem JavaScript, os dois
 projetos permanecem no DOM, legíveis e com link funcional.
 
-**Pendências conhecidas (Fase 2):** `autoPlay` anula o `preload="metadata"` e as capas começam a
-baixar antes do vídeo do Hero, mesmo abaixo da dobra. Vídeos em loop sem controle de pausa
-(WCAG 2.2.2).
+**Carga das capas (Fase 2, 2026-12-15):** sem `autoPlay`, `preload="none"`, sem `src` e sem
+`poster` no HTML. Um IntersectionObserver com margem `100% 0px` (uma tela de antecedência)
+observa a zona `[data-cover-zone]` (no desktop a galeria horizontal recorta o segundo card,
+então observar o próprio vídeo atrasaria a carga) e atribui `poster` e `src`. Sob
+reduced-motion, só o `poster`. Nada das capas é baixado na carga da página. A preferência é
+acompanhada em tempo de execução (`change` do `MediaQueryList`): ligada, a capa para e perde a
+`src`; desligada, a capa já próxima da tela recebe a `src` e toca se estiver em quadro.
+
+**Pendência (Fase 5):** vídeos em loop sem controle de pausa (WCAG 2.2.2).
 
 ---
 
@@ -297,21 +310,20 @@ baixar antes do vídeo do Hero, mesmo abaixo da dobra. Vídeos em loop sem contr
 
 ### 3.10 Chamada final
 
-Código: `src/components/sections/final-cta/final-cta.tsx` e `soft-aurora.tsx`.
+Código: `src/components/sections/final-cta/final-cta.tsx`.
 
-| Campo                   | Valor                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Propósito narrativo** | Fechar o arco no mesmo lugar do Hero, agora transformado.                                                                                                                                                                                                                                                                                                                                                                                       |
-| **Trigger**             | Parallax e luz: `trigger: section`, `start: "top bottom"`, `end: "bottom top"`, `scrub: 0.8`. Título: `start: "top 78%"`, `once: true`.                                                                                                                                                                                                                                                                                                         |
-| **Entrada / Saída**     | `--cta-light` sobe de `0.35` para `0.8`. Camadas CSS em parallax: desktop `.rt-final-layer-a` `yPercent -10` e `-b` `-16`. Título revelado por linha: `yPercent 108 → 0`, `0.72s`, stagger `0.07`, `power3.out`.                                                                                                                                                                                                                                |
-| **Duração**             | Travessia da seção.                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| **Replay**              | Parallax reversível; revelação do título uma vez.                                                                                                                                                                                                                                                                                                                                                                                               |
-| **Mobile**              | Parallax só na primeira camada, `yPercent -5`.                                                                                                                                                                                                                                                                                                                                                                                                  |
-| **Reduced motion**      | `--cta-light: 0.8`, sem parallax, título visível. CTA sempre imediato.                                                                                                                                                                                                                                                                                                                                                                          |
-| **Cleanup**             | `mm.revert()`.                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| **Mídia**               | Sem vídeo, por decisão explícita do briefing.                                                                                                                                                                                                                                                                                                                                                                                                   |
-| **Aurora (legado)**     | **Existe hoje e viola o CLAUDE.md §7 e §11.** `SoftAurora` (React Bits) em WebGL via `ogl`, carregada por `next/dynamic` sem SSR, entre as camadas CSS e o véu de contraste. Cores `#2563EB` e `#D6A84B` fixas no componente. Roda em `requestAnimationFrame` infinito ao lado do CTA; pausa fora de quadro (IntersectionObserver) e com a aba oculta; um quadro estático em reduced-motion; se o WebGL falhar, sai de cena e o fundo CSS fica. |
-| **Decisão D3**          | Remover a aurora e o véu `.rt-final-veil`, manter só `.rt-final-layer-a/b` + grão (o fallback que já existe) e tirar `ogl` do `package.json`. **Fase 2.**                                                                                                                                                                                                                                                                                       |
+| Campo                   | Valor                                                                                                                                                                                                                                                                                                                                                                   |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Propósito narrativo** | Fechar o arco no mesmo lugar do Hero, agora transformado.                                                                                                                                                                                                                                                                                                               |
+| **Trigger**             | Parallax e luz: `trigger: section`, `start: "top bottom"`, `end: "bottom top"`, `scrub: 0.8`. Título: `start: "top 78%"`, `once: true`.                                                                                                                                                                                                                                 |
+| **Entrada / Saída**     | `--cta-light` sobe de `0.35` para `0.8`. Camadas CSS em parallax: desktop `.rt-final-layer-a` `yPercent -10` e `-b` `-16`. Título revelado por linha: `yPercent 108 → 0`, `0.72s`, stagger `0.07`, `power3.out`.                                                                                                                                                        |
+| **Duração**             | Travessia da seção.                                                                                                                                                                                                                                                                                                                                                     |
+| **Replay**              | Parallax reversível; revelação do título uma vez.                                                                                                                                                                                                                                                                                                                       |
+| **Mobile**              | Parallax só na primeira camada, `yPercent -5`.                                                                                                                                                                                                                                                                                                                          |
+| **Reduced motion**      | `--cta-light: 0.8`, sem parallax, título visível. CTA sempre imediato.                                                                                                                                                                                                                                                                                                  |
+| **Cleanup**             | `mm.revert()`.                                                                                                                                                                                                                                                                                                                                                          |
+| **Mídia**               | Sem vídeo, por decisão explícita do briefing.                                                                                                                                                                                                                                                                                                                           |
+| **Fundo**               | **Só CSS (D3, Fase 2):** `.rt-final-layer-a/b` + grão. A aurora WebGL (`soft-aurora.tsx`, `ogl`), o `next/dynamic`, o estado de falha, as constantes `AURORA_*` e o véu `.rt-final-veil` foram removidos; `ogl` saiu do `package.json`. Pendência (Fase 5): `--cta-light` é uma variável herdada tweenada na `section` (custo de recálculo de estilo nos descendentes). |
 
 ---
 
@@ -361,10 +373,10 @@ mesmo nó animado pelo GSAP. Hoje tudo aqui é CSS.
 | Seções fixadas (pin)                           | ≤ 3            | Desktop: 3 — Hero, Serviços, Portfólio. Mobile: 0 pins (Hero e Serviços usam sticky). |
 | Pins adjacentes sem respiro                    | 0              | 0 — Serviços libera antes do Portfólio; Processo é respiro longo                      |
 | Atrações focais simultâneas                    | 1              | 1                                                                                     |
-| Elementos com glow simultâneos                 | 1 por viewport | 1 (não reverificado após a aurora)                                                    |
+| Elementos com glow simultâneos                 | 1 por viewport | 1                                                                                     |
 | Bibliotecas de motion                          | 1              | 1 (GSAP). `motion` autorizado (D4), não instalado.                                    |
-| Runtimes de render além do DOM                 | 0              | **1 — aurora WebGL (`ogl`) na chamada final.** Remoção na Fase 2 (D3).                |
-| Movimento infinito perto de leitura/formulário | 0              | **1 — RAF da aurora ao lado do CTA final** (pausa fora de quadro). Some com a D3.     |
+| Runtimes de render além do DOM                 | 0              | 0 — aurora WebGL removida na Fase 2 (D3).                                             |
+| Movimento infinito perto de leitura/formulário | 0              | 0 — o RAF da aurora saiu com a D3.                                                    |
 | `setState` do React por frame de scroll        | 0              | 0 — refs e CSS custom properties                                                      |
 | `markers: true` em produção                    | 0              | 0                                                                                     |
 
@@ -372,17 +384,16 @@ mesmo nó animado pelo GSAP. Hoje tudo aqui é CSS.
 
 ## 5. Fallbacks e degradação
 
-| Falha                             | Comportamento                                                                                                                           |
-| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| JavaScript desabilitado           | Todo o conteúdo permanece no DOM, legível, em fluxo vertical. Links e âncoras funcionam. Nada é oculto por padrão à espera de animação. |
-| GSAP falha ao carregar            | Idem — o estado base é válido; a animação é enhancement sobre ele.                                                                      |
-| `prefers-reduced-motion: reduce`  | Variante projetada, descrita seção a seção acima. O vídeo do Hero não é baixado; as capas param no primeiro quadro.                     |
-| Touch / mobile                    | Pins substituídos por sticky ou fluxo normal; galeria horizontal vira sequência vertical.                                               |
-| Vídeo do Hero falha ou atrasa     | A composição CSS fica por baixo. A tween de vídeo só entra após `loadedmetadata`. Não há handler de `error`/`stalled` (Fase 2).         |
-| Capa de projeto falha             | O `<video>` sai (`onError`) e o fundo do card permanece.                                                                                |
-| WebGL indisponível (aurora)       | A aurora sai de cena e o fundo CSS da chamada final permanece.                                                                          |
-| Mídia real ausente (demais slots) | Fallback abstrato em CSS na proporção final. Sem layout shift na substituição futura.                                                   |
-| Fontes carregando                 | `display: swap` + `ScrollTrigger.refresh()` após `document.fonts.ready`, uma única vez (`refreshAfterFonts`).                           |
+| Falha                             | Comportamento                                                                                                                                                                                                                        |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| JavaScript desabilitado           | Todo o conteúdo permanece no DOM, legível, em fluxo vertical. Links e âncoras funcionam. Nada é oculto por padrão à espera de animação.                                                                                              |
+| GSAP falha ao carregar            | Idem — o estado base é válido; a animação é enhancement sobre ele.                                                                                                                                                                   |
+| `prefers-reduced-motion: reduce`  | Variante projetada, descrita seção a seção acima. O vídeo do Hero não é baixado; as capas carregam só o poster, sem vídeo.                                                                                                           |
+| Touch / mobile                    | Pins substituídos por sticky ou fluxo normal; galeria horizontal vira sequência vertical.                                                                                                                                            |
+| Vídeo do Hero falha ou atrasa     | `error`, `stalled` sem progresso por 6s antes do primeiro quadro, metadados que não chegam em 10s ou primeiro quadro que não chega em 12s: `data-hero-media="failed"`, `src` removida, e a composição CSS volta. Sem nova tentativa. |
+| Capa de projeto falha             | O `<video>` sai (`onError`) e o fundo do card permanece.                                                                                                                                                                             |
+| Mídia real ausente (demais slots) | Fallback abstrato em CSS na proporção final. Sem layout shift na substituição futura.                                                                                                                                                |
+| Fontes carregando                 | `display: swap` + `ScrollTrigger.refresh()` após `document.fonts.ready`, uma única vez (`refreshAfterFonts`).                                                                                                                        |
 
 ---
 
@@ -450,11 +461,13 @@ A lógica vive em `hero-video-scene.ts`, isolada da narrativa textual.
 
 ### Um vídeo por dispositivo
 
-| Variante | Arquivo                                      | Medidas           | Quando        |
-| -------- | -------------------------------------------- | ----------------- | ------------- |
-| Desktop  | `/videos/caos-ao-sistema-scroll-desktop.mp4` | 1280×720          | ≥ 1024px      |
-| Mobile   | `/videos/caos-ao-sistema-scroll-mobile.mp4`  | 720×1280, retrato | < 1024px      |
-| Poster   | `/videos/caos-ao-sistema-final.jpg`          | 1280×720          | Último quadro |
+| Variante | Arquivo                                       | Medidas           | Quando                           |
+| -------- | --------------------------------------------- | ----------------- | -------------------------------- |
+| Desktop  | `/videos/caos-ao-sistema-scroll-desktop.mp4`  | 1280×720          | ≥ 1024px                         |
+| Mobile   | `/videos/caos-ao-sistema-scroll-mobile.mp4`   | 720×1280, retrato | < 1024px                         |
+| Poster   | `/videos/caos-ao-sistema-inicio-desktop.webp` | 1280×720, 51 KB   | Primeiro quadro, ≥ 1024px        |
+| Poster   | `/videos/caos-ao-sistema-inicio-mobile.webp`  | 720×1280, 30 KB   | Primeiro quadro, < 1024px        |
+| Still    | `/videos/caos-ao-sistema-final.jpg`           | 1280×720          | Último quadro, só reduced-motion |
 
 Fragmentação e Sistema Organizado vêm **reunidos no mesmo arquivo**, com a transição já
 incorporada. Não há mais dois vídeos nem dissolução em CSS. Tamanhos e codificação em
@@ -462,6 +475,27 @@ incorporada. Não há mais dois vídeos nem dissolução em CSS. Tamanhos e codi
 
 A `src` é atribuída em tempo de execução e o HTML não declara `<source>`, então só uma variante
 é baixada. `width`/`height` da variante são definidos antes de qualquer byte chegar.
+
+Os posters são fundo CSS de `.rt-hero-media`, por cena (`cinematic` → desktop,
+`cinematic-sticky` → mobile): só o `url()` da cena ativa é baixado, antes da hidratação.
+Também vão para o `<head>` como `<link rel="preload" as="image">` (via `ReactDOM.preload`) com
+`media` igual a `MEDIA.desktop` / `MEDIA.mobile`, inclusive `prefers-reduced-motion:
+no-preference`: o preload scanner os descobre no HTML e só a variante que casa é baixada
+(nenhuma sob reduced-motion). Sem `fetchPriority: "high"`, que faria o React emitir também um
+cabeçalho HTTP `Link`.
+
+O estado "o vídeo já tem quadro" é `data-hero-frames` na `section` (o `<video>` mantém o
+marcador `data-hero-video`).
+
+### Carga (Fase 2)
+
+- Na montagem: `src` com `preload="none"` — **0 bytes** de vídeo.
+- Promoção para `preload="auto"` (+ `load()` só se o motor não começou) na primeira interação
+  (`pointerdown`, `touchstart`, `wheel`, `keydown`, `scroll`) ou em ocioso: `requestIdleCallback`
+  ~2,5s depois de `load` (timeout 3s). Com `saveData`, só na interação.
+- Desvio da decisão "metadata": no Chrome, `preload="metadata"` bufferiza até `canplaythrough`
+  (~956 KiB da variante mobile em Slow 4G antes de qualquer interação). `none` + promoção
+  entrega o mesmo efeito sem esse custo.
 
 ### Uma timeline, um trigger
 
@@ -473,8 +507,10 @@ saltarem. Hoje a cena acrescenta uma tween à timeline do Hero:
 - de 0.93 a 1.00 o vídeo segura o último quadro enquanto o palco sai;
 - tudo sob o `scrub: 0.3` do trigger único (§3.2).
 
-A tween só entra depois de `loadedmetadata` e se a duração for finita. Nesse momento há **uma**
-remedição (`scrollTrigger.refresh()`), nunca durante a rolagem. O vídeo nunca toca sozinho:
+A tween só entra depois de `loadedmetadata` e se a duração for finita. É uma tween de proxy
+(`progress 0 → 1`, `immediateRender: false`) inserida na posição 0; não há `refresh()` (a
+tween não muda medidas). O `onUpdate` pede um tempo; se `video.seeking`, o alvo fica pendente e
+o mais recente é aplicado em `seeked` (no máximo um seek em voo). O vídeo nunca toca sozinho:
 sem `autoplay`, sem `loop`, sem controles, sem áudio, `pause()` explícito.
 
 ### Removido em relação à versão anterior
@@ -487,7 +523,8 @@ sem `autoplay`, sem `loop`, sem controles, sem áudio, `pause()` explícito.
 ### Movimento reduzido
 
 Sem scrub e sem download: a cena de vídeo não é criada e o `<video>` fica sem `src`.
-`data-hero-media="static"` mostra o último quadro como imagem estática (`.rt-hero-still`).
+`data-hero-media="static"` esconde o `<video>`; o último quadro é fundo CSS de `.rt-hero-media`
+só sob `prefers-reduced-motion: reduce` (a `<img>` `.rt-hero-still` saiu).
 O diagnóstico de 2026-12-15 confirmou que nenhum vídeo é baixado sob reduced-motion.
 
 ### Verificação
@@ -499,10 +536,9 @@ O diagnóstico de 2026-12-15 confirmou que nenhum vídeo é baixado sob reduced-
 - Diagnóstico de 2026-12-15: com user agent do Instagram (iOS), o scrub avança em Chrome e
   WebKit no Windows. **Não testado em aparelho real.**
 
-### Limitações e pendências (Fase 2)
+### Limitações e pendências
 
-- `preload="auto"` com `load()` imediato: o vídeo baixa inteiro logo na carga.
-- O poster é o último quadro: a primeira pintura mostra o "sistema organizado" e depois salta
-  para o caos.
-- Um seek de `currentTime` por tick, sem guarda de `video.seeking`.
-- Sem handler de `error`/`stalled`: se os metadados não chegarem, a cena fica no poster.
+Resolvidas na Fase 2 (2026-12-15): carga adiada (`preload="none"` até interação ou ocioso),
+poster do primeiro quadro por variante, guarda de `video.seeking`, fallback em `error`/`stalled`/
+timeout. **Não testado em aparelho real** (iOS, Android, navegador interno do Instagram),
+inclusive a reação do Safari à troca dinâmica de `preload`.

@@ -166,7 +166,10 @@ export function Portfolio() {
           </div>
         </div>
 
-        <div data-project-viewport className="rt-portfolio-viewport">
+        {/* `data-cover-zone`: as capas atribuem poster e fonte quando ESTA
+            area se aproxima da tela — inclusive o card que, no desktop,
+            ainda esta recortado a direita da galeria horizontal. */}
+        <div data-project-viewport data-cover-zone className="rt-portfolio-viewport">
           <ul data-project-track className="rt-portfolio-track">
             {projects.map((project) => (
               <li key={project.id} className="rt-portfolio-item">
