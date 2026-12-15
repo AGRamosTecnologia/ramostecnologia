@@ -4,7 +4,26 @@ Comportamento temporal de cada seção. A direção narrativa está em
 [`V2-STORYBOARD.md`](./V2-STORYBOARD.md); o sistema visual em
 [`../design-system/ramos-tecnologia/MASTER.md`](../design-system/ramos-tecnologia/MASTER.md).
 
-**Motores:** GSAP 3.15 + ScrollTrigger. Nada mais.
+**Atualizado em 2026-12-15** para refletir o código e as decisões do dono (D3, D4).
+Os valores abaixo foram lidos no código. Onde o código não confirma, está escrito "não verificado".
+
+**Motores:**
+
+- **GSAP 3.15 + ScrollTrigger** são os donos de todo motion ligado à rolagem: pin, scrub,
+  parallax, revelações por scroll e timelines de cena.
+- **Pacote `motion` (gratuito) — decisão D4, 2026-12-15.** Autorizado só para interações de
+  componente (hover, press, entrada e saída de modal, layout, gestos). **Ainda não instalado.**
+  Salvaguardas: nunca anima nada ligado à rolagem; nunca anima o mesmo nó que o GSAP; import
+  por componente com `LazyMotion`; estado de reduced-motion projetado também nele.
+- **Plugins do GSAP:** `SplitText` e `Flip` vêm grátis no `gsap` 3.15 instalado e podem ser
+  usados sem nova dependência. Hoje nenhum dos dois é importado. `ScrollSmoother` continua
+  proibido (é smooth-scroll).
+- **Proibidos:** Lenis, `framer-motion`, Motion+ (pago), Anime.js, Three.js, WebGL, qualquer
+  outra biblioteca de animação ou smooth-scroll.
+- **Legado a remover:** a aurora WebGL da chamada final (`soft-aurora.tsx`, dependência `ogl`).
+  Decisão D3: trocar pelo fallback em CSS (`.rt-final-layer-a/b`) e remover `ogl` na Fase 2.
+  Ver §3.10.
+
 **Nível:** Cinematic. **Três efeitos-assinatura**, apoiados por movimento complementar discreto.
 
 ---
@@ -18,18 +37,23 @@ Comportamento temporal de cada seção. A direção narrativa está em
 | `--dur-fast`   | `150ms`                                      | Press, toggle, feedback imediato |
 | `--dur-base`   | `220ms`                                      | Hover, borda, cor                |
 | `--dur-slow`   | `420ms`                                      | Reveal, entrada de modal         |
-| `--dur-scene`  | `800ms`                                      | Mudança de composição de cena    |
+| `--dur-scene`  | `800ms` — **não definido em `globals.css`**  | Mudança de composição de cena    |
 
 **Travel:** desktop `y: 28–40px` · mobile `y: 14–20px`.
 **Stagger:** `0.06–0.08s`, máximo 8 filhos por grupo.
 **Saída ≈ 0.7× da entrada.**
-**Scrub:** `0.6` (padrão) · `0.8` (cenas longas). Nunca `true` — o catch-up suave evita acoplamento duro ao scrollbar.
+**Scrub no código (2026-12-15):** Hero `0.3` · Transformação `0.5` · Serviços `0.7` ·
+Portfólio `0.6` · Processo `0.6` · Chamada final `0.8`. Nunca `true`.
+
+**Easing no código:** as tweens do GSAP usam `power1`, `power2` e `power3`, não a família expo
+do MASTER §6. Pendência da Fase 5.
 
 ---
 
 ## 2. Condições responsivas
 
 Uma única API: **`gsap.matchMedia()`**. `ScrollTrigger.matchMedia()` é depreciado e **proibido**.
+As condições vivem em `src/lib/gsap.ts` (`MEDIA`):
 
 ```ts
 const mm = gsap.matchMedia(root.current);
@@ -53,6 +77,9 @@ return () => mm.revert(); // cleanup completo, sempre
 - Correto sob React Strict Mode: cada efeito monta → limpa → monta sem duplicar timelines.
 - `invalidateOnRefresh: true` em toda geometria baseada em função.
 - `markers` **nunca** em produção — nenhum literal `markers: true` existe no código.
+- `ScrollTrigger.config({ ignoreMobileResize: true })`: o refresh só acontece quando a largura
+  muda, não quando a barra de endereço do celular aparece ou some.
+- **Tablet em retrato (768px) cai no ramo `mobile`**, porque o corte é 1024px.
 
 ---
 
@@ -60,58 +87,64 @@ return () => mm.revert(); // cleanup completo, sempre
 
 ### 3.1 Header
 
-| Campo                   | Valor                                                                                                                                                                |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Propósito narrativo** | Presença discreta que se condensa quando a história começa a andar.                                                                                                  |
-| **Trigger**             | `body`, `start: "top -80"` (toggleClass por estado, sem scrub)                                                                                                       |
-| **Entrada / Saída**     | Transparente e alto → sólido, mais baixo, hairline inferior. Reverte ao subir.                                                                                       |
-| **Técnica**             | `ScrollTrigger` + `data-state` no elemento; CSS faz a transição. Progresso de leitura via CSS custom property `--progress` escrita em `onUpdate` (nunca `setState`). |
-| **Duração / distância** | Transição CSS `220ms`. Progresso acompanha o documento inteiro.                                                                                                      |
-| **Replay**              | Sim, reversível.                                                                                                                                                     |
-| **Mobile**              | Idêntico. Painel de menu usa transição CSS, não GSAP.                                                                                                                |
-| **Reduced motion**      | Estado condensado aplicado sem transição. Barra de progresso mantida (é informação, não decoração).                                                                  |
-| **Cleanup**             | `mm.revert()`.                                                                                                                                                       |
+| Campo                   | Valor                                                                                                                                                                                                                                                                                    |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Propósito narrativo** | Presença discreta que se condensa quando a história começa a andar.                                                                                                                                                                                                                      |
+| **Trigger**             | `start: "top -80"`, `onToggle` troca `data-state` (`top` ↔ `condensed`), sem scrub. Segundo trigger `start: 0` → `end: "max"` escreve `--progress`.                                                                                                                                      |
+| **Entrada / Saída**     | Transparente e alto (72px) → sólido, mais baixo (62px), hairline inferior. Reverte ao subir.                                                                                                                                                                                             |
+| **Técnica**             | `ScrollTrigger` dentro de `gsap.context()` (não usa `matchMedia`). CSS faz a transição. `--progress` escrito em `onUpdate` (nunca `setState`).                                                                                                                                           |
+| **Duração / distância** | Transição CSS `220ms` em fundo, borda, `backdrop-filter` e altura. Progresso acompanha o documento inteiro.                                                                                                                                                                              |
+| **Replay**              | Sim, reversível.                                                                                                                                                                                                                                                                         |
+| **Mobile**              | **2026-12-15:** CTA compacto visível em todos os tamanhos (`.rt-header-cta`, alvo de 44px). Rótulo "Solicitar projeto" abaixo de 768px e "Solicitar um projeto" a partir de 768px. Botão de menu abaixo de 1024px. Menu: Esc ouvido no `document` e trava de scroll contada (ver §3.11). |
+| **Reduced motion**      | O estado condensado continua. A transição de 220ms do header **não** é desligada; só a barra de progresso perde a transição. Barra mantida (é informação).                                                                                                                               |
+| **Cleanup**             | `context.revert()`.                                                                                                                                                                                                                                                                      |
 
 ---
 
 ### 3.2 Hero — **efeito-assinatura 1**
 
-| Campo                   | Valor                                                                                                                                                                                                           |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Propósito narrativo** | Conduzir do conflito à entrada da Ramos dentro de uma única cena controlada.                                                                                                                                    |
-| **Trigger**             | `trigger: section`, `start: "top top"`, `pin: frame`, `scrub: 0.5`, `anticipatePin: 1`                                                                                                                          |
-| **Distância**           | Calculada a partir das unidades da timeline: `totalUnits * 48%` no desktop (~331%) e `* 34%` no mobile (~235%). Assim cada momento recebe sempre a mesma fatia de scroll.                                       |
-| **Técnica**             | Uma timeline com labels. **O nó fixado (`frame`) nunca é animado** — todo transform ocorre em filhos internos (`layer`, `copy`).                                                                                |
-| **Entrada / Saída**     | Cada momento: `autoAlpha 0 → 1` + revelação por linha com máscara (`yPercent 115 → 0` no desktop, `100 → 0` no mobile, stagger `0.05`). Saída: `autoAlpha → 0`, `yPercent → -46`, ≈0.7× da entrada.             |
-| **Fundo**               | Dois vídeos percorridos pela rolagem — ver §8. A composição CSS permanece por baixo como primeira pintura e fallback.                                                                                           |
-| **Camadas**             | 4 camadas de parallax: campo (`yPercent -6`), malha (`-12`), feixe (`-20`), grão (estático). Deslocamento pequeno para não dessincronizar.                                                                      |
-| **Atmosfera**           | `--scene-heat` (0 → 1) é interpolada pela própria timeline na seção; as camadas do backdrop a consomem via `calc()`. Nenhum `setState` por frame. A virada (momento 4) acende o azul elétrico.                  |
-| **Replay**              | Reversível — subir restaura o contexto narrativo.                                                                                                                                                               |
-| **Mobile**              | Os 6 momentos permanecem; a timeline é simplificada por janelas mais curtas, não por remoção. Pin curto (~`+=235%`), parallax reduzido a 2 camadas, travel 100, uma única região segura de texto.               |
-| **Reduced motion**      | **Sem pin, sem scrub.** Os 6 momentos aparecem em fluxo vertical normal, todos legíveis, na ordem do DOM. Composição abstrata estática. CTAs imediatamente disponíveis.                                         |
-| **Saída**               | Nos últimos `0.6` da timeline o **palco** (`[data-hero-stage]`, filho interno) sai em `autoAlpha 0 / yPercent -8`, **antes** de o pin ser liberado. Verificado: opacidade `0.00` no fim do pin nas 7 viewports. |
-| **Cleanup**             | `mm.revert()` reverte pin, spacer e timeline.                                                                                                                                                                   |
+Código: `src/components/sections/hero/hero.tsx` e `hero-video-scene.ts`.
 
-**Timeline (labels e proporções):**
+| Campo                   | Valor                                                                                                                                                                                                                                                                                                                              |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Propósito narrativo** | Conduzir do conflito à entrada da Ramos dentro de uma única cena controlada.                                                                                                                                                                                                                                                       |
+| **Trigger**             | **Um único** `ScrollTrigger`: `trigger: section`, `start: "top top"`, `scrub: 0.3`, `animation: timeline`, `invalidateOnRefresh: true`. Desktop: `pin: frame`, `pinSpacing: true`, `anticipatePin: 1`. Mobile: sem pin.                                                                                                            |
+| **Distância**           | Desktop: `end: "+=300%"` (constante `DESKTOP_TRAVEL`). Mobile: `end: "bottom bottom"`; a seção mede `100svh + 210svh` (`--hero-travel`), então o percurso é ~210svh.                                                                                                                                                               |
+| **Técnica**             | **Uma** timeline normalizada de 0 a 1 conduz textos, atmosfera, parallax, vídeo, indicador e saída. **O nó fixado (`[data-hero-frame]`) nunca é animado** — os transforms ocorrem em filhos (`[data-hero-stage]`, linhas, camadas).                                                                                                |
+| **Entrada / Saída**     | Cada momento (fatia `U = 0.144`): `autoAlpha 0 → 1` em `0.22U` + linhas `yPercent 115 → 0` (desktop) ou `100 → 0` (mobile), `0.38U`, stagger `0.05U`, `power2.out`. Saída em `início + 0.72U`: `autoAlpha → 0` em `0.18U`, linhas `yPercent → -46` em `0.26U`, stagger `0.03U`, `power2.in`. O primeiro momento já começa visível. |
+| **Fundo**               | **Um** vídeo por dispositivo, percorrido pela mesma timeline — ver §8. A composição CSS (`HeroBackdrop`) fica por baixo como primeira pintura e fallback.                                                                                                                                                                          |
+| **Camadas**             | Parallax ao longo de toda a timeline. Desktop: campo `-6`, malha `-12`, feixe `-20` (`yPercent`). Mobile: campo `-4`, malha `-7`.                                                                                                                                                                                                  |
+| **Atmosfera**           | `--scene-heat` 0 → 1 em `0.9U`, a partir de `(índice da virada − 0.25) × U` (virada = 4º momento, ~0.40). As camadas consomem a variável via `calc()`. Nenhum `setState` por frame.                                                                                                                                                |
+| **CTA**                 | **2026-12-15:** "Solicitar um projeto" **saiu da timeline**. É estático e visível desde a primeira tela, sem entrada animada. Motivo: a entrada no carregamento ficava oculta por até ~2s em CPU lenta (`lagSmoothing` durante a hidratação).                                                                                      |
+| **Indicador**           | "Conhecer nossos projetos" (`[data-hero-scrollhint]`, `aria-hidden`, não é link) entra em **0.75** da timeline: `autoAlpha 0 → 1` em `0.3U`. A faixa reserva altura. "Role para continuar" (`[data-hero-cue]`) some em `0.2U` → `0.6U`.                                                                                            |
+| **Replay**              | Reversível — subir restaura o contexto narrativo.                                                                                                                                                                                                                                                                                  |
+| **Mobile**              | `data-scene="cinematic-sticky"`: `position: sticky` no frame (`top: var(--header-h)`, altura `100svh − header`), sem pin; o trigger só calcula o progresso. Os 6 momentos permanecem. Vídeo retrato 720×1280.                                                                                                                      |
+| **Reduced motion**      | **Sem pin, sem sticky, sem scrub, sem vídeo.** `data-scene="flow"`, `--scene-heat: 1`, `data-hero-media="static"` mostra o último quadro como imagem. Os 6 momentos em fluxo vertical, na ordem do DOM. CTA imediato.                                                                                                              |
+| **Saída**               | De **0.93 a 1.00** (7%): o palco sai em `autoAlpha 0 / yPercent -8` (`power2.in`) e o véu `[data-hero-exit]` sobe para a cor de "O que muda", antes de o pin ou o sticky soltar.                                                                                                                                                   |
+| **Cleanup**             | `mm.revert()` + limpeza explícita: `disposeVideo()`, `scrollTrigger.kill()`, `timeline.kill()`, `data-scene="flow"`. `refreshAfterFonts()` cancelado.                                                                                                                                                                              |
+
+**Timeline (progresso de 0 a 1):**
 
 ```
-0.00  conflito   copy1 in ──────── copy1 out
-0.16  custo      copy2 in ──────── copy2 out
-0.32  sintomas   copy3 in ──────── copy3 out
-0.50  VIRADA     copy4 in   ← azul elétrico invade, luz sobe
-0.66  metodo     copy5 in ──────── copy5 out
-0.82  assinatura copy6 + CTAs in   ← permanecem estáveis até o fim
-1.00  saída suave para a seção seguinte
+0.000  problema    momento 1 já visível ──── sai em 0.104
+0.144  custo       entra ──── sai em 0.248
+0.288  sintomas    entra ──── sai em 0.392
+0.396  --scene-heat começa a subir (até ~0.526)
+0.432  VIRADA      entra ──── sai em 0.536
+0.576  metodo      entra ──── sai em 0.680
+0.720  assinatura  entra (H1) e fica até a saída
+0.750  indicador "Conhecer nossos projetos" entra
+0.000 → 0.930  vídeo do primeiro ao último quadro
+0.930 → 1.000  saída do palco + véu de saída
 ```
 
-**Comportamento atual sem vídeo:** a composição abstrata em CSS **é** a cena. A timeline dos textos
-e da atmosfera é integral e independente de mídia. Nenhum vídeo é carregado, nenhum seeking é
-executado, nenhum scrub de vídeo foi validado — e nada disso é afirmado.
+O CTA "Solicitar um projeto" não tem tween própria: fica visível de 0 até 0.93 e só sai junto
+com o palco, que o contém.
 
-**Ponto futuro de integração de mídia:** um único componente (`hero-backdrop`) troca a camada de
-fundo por `<video>` com poster + MP4 + WebM. A timeline permanece inalterada; se o vídeo passar a
-ser scrubado, isso será um trabalho separado, com preparação de mídia adequada (GOP curto ou
-sequência de frames), nunca assumindo que seeking será suave.
+**Pendências conhecidas (diagnóstico §3, Fase 2):** poster do vídeo é o último quadro, então a
+primeira pintura mostra o "sistema organizado"; `preload="auto"` com `load()` imediato;
+parallax, `--scene-heat` e grão continuam rodando sob o vídeo opaco; o Hero sai do servidor em
+`flow` e só vira `cinematic` depois da hidratação.
 
 ---
 
@@ -141,6 +174,9 @@ sequência de frames), nunca assumindo que seeking será suave.
 
 ### 3.4 Faixa de posicionamento — _respiro_
 
+> **Estado em 2026-12-15: a seção não existe no código.** `src/app/page.tsx` não a renderiza.
+> O contrato abaixo vale para quando ela for criada (Fase 4).
+
 | Campo                   | Valor                                                                                                              |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | **Propósito narrativo** | Pausa entre cenas intensas, sem perder o ritmo.                                                                    |
@@ -157,73 +193,90 @@ sequência de frames), nunca assumindo que seeking será suave.
 
 ### 3.5 Serviços — **efeito-assinatura 2**
 
-| Campo                   | Valor                                                                                                                                                                                                                                                                                      |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Propósito narrativo** | Alcance como progressão, não como catálogo plano. Um serviço por vez.                                                                                                                                                                                                                      |
-| **Trigger**             | `trigger: section`, `start: "top top"`, `pin: frame`, `scrub: 0.7`                                                                                                                                                                                                                         |
-| **Distância**           | Desktop `end: "+=" + (cards * 85) + "%"` → 6 × 85% = 510%, suficiente para leitura por card.                                                                                                                                                                                               |
-| **Técnica**             | Cada card em `position: absolute` dentro do frame fixado. **O frame fixado não é animado**; a timeline atua nos cards. Card entrante: `yPercent 100 → 0`. Card anterior: `scale 1 → 0.94`, `--card-light 1 → 0.45`, `y → -18`. `z-index` determinístico por índice — sem cálculo dinâmico. |
-| **Iluminação**          | `--card-light` (CSS custom property) controla opacidade da borda e do brilho interno. Cor não é o único diferenciador: o índice numérico e o conteúdo também mudam.                                                                                                                        |
-| **Duração / distância** | ~85% de viewport por card.                                                                                                                                                                                                                                                                 |
-| **Replay**              | Reversível.                                                                                                                                                                                                                                                                                |
-| **Mobile**              | **Sem pin longo.** `position: sticky` simplificado, sobreposição menor (`top` escalonado), sequência vertical progressiva. Sem hover. Sem overflow. Cada card permanece integralmente legível e clicável.                                                                                  |
-| **Reduced motion**      | Sem pin, sem scrub. Os seis cards em coluna vertical normal, todos visíveis, na ordem do DOM. Estados de hover viram estados de foco.                                                                                                                                                      |
-| **Cleanup**             | `mm.revert()` — pin, spacer e timeline.                                                                                                                                                                                                                                                    |
+Código: `src/components/sections/services/services.tsx`. Hoje são **6 cards**. O 7º (redes
+sociais, decisão D1) entra na Fase 4; a distância se recalcula sozinha pelo número de cards.
+
+| Campo                   | Valor                                                                                                                                                                                                                                                                                                                   |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Propósito narrativo** | Alcance como progressão, não como catálogo plano. Um serviço por vez.                                                                                                                                                                                                                                                   |
+| **Trigger**             | `trigger: section`, `start: "top top"`, `pin: frame`, `scrub: 0.7`, `anticipatePin: 1`, `invalidateOnRefresh: true`                                                                                                                                                                                                     |
+| **Distância**           | `totalUnits = cards − 1 + 0.6` (permanência final). `end: "+=" + round(totalUnits × 88) + "%"`. Com 6 cards: 5.6 × 88 = **493%**. Com 7: 6.6 × 88 = 581%.                                                                                                                                                               |
+| **Técnica**             | Cards em `position: absolute` dentro do frame fixado. **O frame não é animado.** Estado inicial: card 0 em `yPercent 0`, os demais em `yPercent 108`. Card entrante: `yPercent 108 → 0`, `duration 1`, `power2.out`. Card anterior: `scale 1 → 0.94`, `yPercent → -3`, `--card-light 1 → 0.45`. `z-index` = índice + 1. |
+| **Iluminação**          | `--card-light` (CSS custom property) controla opacidade da borda e do brilho interno. Cor não é o único diferenciador: o índice numérico e o conteúdo também mudam.                                                                                                                                                     |
+| **Duração / distância** | ~88% de viewport por card, mais 0.6 unidade de permanência do último card.                                                                                                                                                                                                                                              |
+| **Replay**              | Reversível.                                                                                                                                                                                                                                                                                                             |
+| **Mobile**              | **Sem GSAP.** `data-scene="sticky"`: cada card em `position: sticky`, `top: calc(var(--header-h) + 1rem)`, em grid vertical. Sem hover. Sem overflow. Cada card legível e clicável.                                                                                                                                     |
+| **Reduced motion**      | `data-scene="flow"`. Sem pin, sem scrub. Cards em coluna vertical normal, na ordem do DOM.                                                                                                                                                                                                                              |
+| **Cleanup**             | `mm.revert()` — pin, spacer e timeline — e `data-scene="flow"`.                                                                                                                                                                                                                                                         |
 
 **Regra crítica aplicada:** o elemento que o ScrollTrigger mede (`pin`) é um wrapper estável;
-os transforms vivem em `.stack-card`, filhos internos.
+os transforms vivem nos cards (`[data-stack-card]`), filhos internos.
+
+**Pendências conhecidas (diagnóstico §3, Fase 5):** o card "06 / 6" aparece sob o card ativo
+durante toda a pilha; botões dos cards não revelados recebem foco por Tab; layout shift em
+`rt-stack-frame` ao fixar.
 
 ---
 
 ### 3.6 Portfólio — **efeito-assinatura 3**
 
-| Campo                   | Valor                                                                                                                                                                                                                                                                                |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Propósito narrativo** | Prova visual. Os projetos ocupam a tela como cinema, não como thumbnails.                                                                                                                                                                                                            |
-| **Trigger**             | `trigger: section`, `start: "top top"`, `pin: true`, `scrub: 0.6`                                                                                                                                                                                                                    |
-| **Distância**           | `distance()` = `offsetLeft` do último painel − do primeiro (medida de layout, imune ao `transform` já aplicado). `end: distance() * 2` — metade para permanências, metade para o deslocamento.                                                                                       |
-| **Técnica**             | Painel em **duas áreas** (mídia + nome/categoria/descrição/ações), sempre visíveis juntas. Track horizontal `x: () => -distance()`, `ease: "none"`, com permanência antes e depois. Máscara `clip-path` **apenas na mídia** — texto e botões nunca dependem do scroll para aparecer. |
-| **Duração / distância** | Distância medida a partir de `track.scrollWidth - innerWidth`. Apenas 2 projetos → cena curta e proporcional.                                                                                                                                                                        |
-| **Replay**              | Reversível.                                                                                                                                                                                                                                                                          |
-| **Mobile**              | **Sequência vertical.** Sem rolagem horizontal obrigatória, sem pin. Frames grandes na proporção final, revelação por máscara ao entrar na viewport (`once: true`). Gestos verticais nativos preservados.                                                                            |
-| **Reduced motion**      | Sem pin, sem scrub, sem máscara animada. Frames empilhados verticalmente, visíveis, com nome, categoria e link acessíveis.                                                                                                                                                           |
-| **Cleanup**             | `mm.revert()`.                                                                                                                                                                                                                                                                       |
-| **Respiro**             | O Processo, logo em seguida, é deliberadamente sem pin.                                                                                                                                                                                                                              |
+| Campo                   | Valor                                                                                                                                                                                                                                                                                                           |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Propósito narrativo** | Prova visual. Os projetos ocupam a tela como cinema, não como thumbnails.                                                                                                                                                                                                                                       |
+| **Trigger**             | `trigger: section`, `start: "top top"`, `pin: true`, `scrub: 0.6`                                                                                                                                                                                                                                               |
+| **Distância**           | `distance()` = `offsetLeft` do último painel − do primeiro (medida de layout, imune ao `transform` já aplicado). `end: max(distance() * 2, altura do viewport da trilha)` — metade para permanências, metade para o deslocamento.                                                                               |
+| **Técnica**             | Timeline de 2 unidades: permanência → trilha `x: () => -distance()` (`ease: "none"`, de 0.5 a 1.5) → permanência. Máscara `clip-path: inset(0 100% 0 0) → inset(0 0% 0 0)` **apenas na mídia**, `0.3`, `power2.out`. Parallax interno `xPercent 4 → -4`. Texto e botões nunca dependem do scroll para aparecer. |
+| **Mídia**               | Capas em vídeo (`project-cover.tsx`): `muted`, `loop`, `autoPlay`, `preload="metadata"`. Tocam só com o card em quadro (IntersectionObserver, `rootMargin: "120px 0px"`, `threshold: 0.15`) e com a aba visível. Ver `V2-ASSETS-PENDING.md` §2.5–2.6.                                                           |
+| **Duração / distância** | Apenas 2 projetos → cena curta e proporcional.                                                                                                                                                                                                                                                                  |
+| **Replay**              | Reversível.                                                                                                                                                                                                                                                                                                     |
+| **Mobile**              | **Sequência vertical**, sem pin e sem rolagem horizontal. Revelação por máscara `inset(0 0 100% 0) → inset(0 0 0% 0)`, `0.8`, `power2.out`, `start: "top 85%"`, `once: true`.                                                                                                                                   |
+| **Reduced motion**      | Sem pin, sem scrub, sem máscara animada. Frames empilhados e visíveis. As capas param no primeiro quadro (pausa forçada mesmo com `autoPlay`).                                                                                                                                                                  |
+| **Cleanup**             | `mm.revert()`; o observer e o listener de `visibilitychange` das capas são removidos no unmount.                                                                                                                                                                                                                |
+| **Respiro**             | O Processo, logo em seguida, é deliberadamente sem pin.                                                                                                                                                                                                                                                         |
 
 **Nota:** nenhum conteúdo existe apenas dentro da cena horizontal. Sem JavaScript, os dois
 projetos permanecem no DOM, legíveis e com link funcional.
+
+**Pendências conhecidas (Fase 2):** `autoPlay` anula o `preload="metadata"` e as capas começam a
+baixar antes do vídeo do Hero, mesmo abaixo da dobra. Vídeos em loop sem controle de pausa
+(WCAG 2.2.2).
 
 ---
 
 ### 3.7 Processo — _respiro_
 
-| Campo                   | Valor                                                                                                                                                                           |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Propósito narrativo** | Reduzir insegurança tornando o método visível e ordenado.                                                                                                                       |
-| **Trigger**             | `trigger: list`, `start: "top 70%"`, `end: "bottom 60%"`, `scrub: 0.6`                                                                                                          |
-| **Entrada / Saída**     | Linha vertical preenchida por `scaleY: 0 → 1` (`transform-origin: top`). Cada etapa ativa: `--step-active 0 → 1` (opacidade e cor da borda). Etapas inativas recuam, sem sumir. |
-| **Técnica**             | Um scrub sobre a lista inteira. Sem pin.                                                                                                                                        |
-| **Duração**             | Altura natural da lista.                                                                                                                                                        |
-| **Replay**              | Reversível.                                                                                                                                                                     |
-| **Mobile**              | Idêntico — a linha vertical funciona naturalmente em coluna estreita.                                                                                                           |
-| **Reduced motion**      | Linha totalmente preenchida, todas as etapas ativas e legíveis, sem scrub.                                                                                                      |
-| **Cleanup**             | `mm.revert()`.                                                                                                                                                                  |
+| Campo                   | Valor                                                                                                                                                                                                                |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Propósito narrativo** | Reduzir insegurança tornando o método visível e ordenado.                                                                                                                                                            |
+| **Trigger**             | `trigger: list`, `start: "top 62%"`, `end: "bottom 65%"`, `scrub: 0.6`, `invalidateOnRefresh: true`                                                                                                                  |
+| **Entrada / Saída**     | Linha vertical `scaleY: 0 → 1` (`transform-origin: top center`, `ease: "none"`, duração = nº de etapas). Cada etapa: `--step-active 0 → 1` em `0.5`, a partir de `índice × 0.92`. Etapas inativas recuam, sem sumir. |
+| **Técnica**             | Um scrub sobre a lista inteira. Sem pin.                                                                                                                                                                             |
+| **Duração**             | Altura natural da lista.                                                                                                                                                                                             |
+| **Replay**              | Reversível.                                                                                                                                                                                                          |
+| **Mobile**              | Idêntico ao desktop: o código não separa os dois ramos.                                                                                                                                                              |
+| **Reduced motion**      | `scaleY: 1`, todas as etapas com `--step-active: 1`, sem scrub.                                                                                                                                                      |
+| **Cleanup**             | `mm.revert()`.                                                                                                                                                                                                       |
 
 ---
 
 ### 3.8 Ramos Tecnologia · Fundadores · Suporte
 
-| Campo                   | Valor                                                                                                                                                                                                              |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Propósito narrativo** | Consolidar, humanizar e demonstrar continuidade — em tom baixo.                                                                                                                                                    |
-| **Trigger**             | `start: "top 82%"`, `once: true`, por grupo coerente                                                                                                                                                               |
-| **Entrada**             | `autoAlpha 0 → 1`, `y: 32 → 0`, stagger `0.07`.                                                                                                                                                                    |
-| **Fundadores**          | **Uma** combinação coerente: máscara de revelação do frame + entrada coordenada dos nomes. Nada além disso. Ana Luz e Paulo Luz recebem tween **idêntico**, sem stagger entre eles — a paridade é também temporal. |
-| **Duração**             | `620ms`.                                                                                                                                                                                                           |
-| **Replay**              | Não (`once: true`).                                                                                                                                                                                                |
-| **Mobile**              | `y: 16`, stagger `0.05`.                                                                                                                                                                                           |
-| **Reduced motion**      | Tudo visível imediatamente, sem tween.                                                                                                                                                                             |
-| **Cleanup**             | `mm.revert()`.                                                                                                                                                                                                     |
+> **2026-12-15:** estas seções **não usam GSAP**. Usam o componente `Reveal`
+> (`src/components/ui/reveal.tsx`): IntersectionObserver + transição CSS. A seção
+> "Manutenção/Hospedagem/Domínio/Suporte" **não existe no código** (Fase 4).
+
+| Campo                   | Valor                                                                                                                                                                                                     |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Propósito narrativo** | Consolidar, humanizar e demonstrar continuidade — em tom baixo.                                                                                                                                           |
+| **Trigger**             | IntersectionObserver por bloco, `threshold: 0.18`, `rootMargin: "0px 0px -12% 0px"`. Dispara uma vez (`unobserve`).                                                                                       |
+| **Entrada**             | `opacity 0 → 1`, `translateY(1.75rem) → 0` (28px), transição CSS `600ms var(--ease)`. Escalonamento por `--reveal-delay`: `índice × 60ms` nos itens de Ramos Tecnologia.                                  |
+| **Fundadores**          | Um único `Reveal` sobre o bloco inteiro (frame e nomes juntos). Ana Luz e Paulo Luz entram no mesmo instante, com a mesma transição — a paridade é também temporal. Não há máscara de revelação do frame. |
+| **Duração**             | `600ms`.                                                                                                                                                                                                  |
+| **Replay**              | Não.                                                                                                                                                                                                      |
+| **Mobile**              | Idêntico ao desktop (mesmo deslocamento de 1.75rem).                                                                                                                                                      |
+| **Reduced motion**      | O observer não é criado. CSS força `opacity: 1`, `transform: none`, sem transição.                                                                                                                        |
+| **Cleanup**             | `observer.disconnect()` no unmount.                                                                                                                                                                       |
+| **Sem JS**              | Conteúdo visível: só fica oculto depois que `data-motion-ready` é aplicado na raiz.                                                                                                                       |
 
 ---
 
@@ -234,7 +287,7 @@ projetos permanecem no DOM, legíveis e com link funcional.
 | **Propósito narrativo** | Remover fricção. A resposta precisa chegar rápido.                                                                    |
 | **Trigger**             | Interação (clique/teclado). Sem ScrollTrigger.                                                                        |
 | **Técnica**             | **CSS puro** — transição de `grid-template-rows: 0fr → 1fr`. GSAP não participa: é mais leve e não atrasa a abertura. |
-| **Duração**             | `260ms` (teto). Rotação do chevron `220ms`.                                                                           |
+| **Duração**             | `260ms`. Rotação do chevron: não verificado.                                                                          |
 | **Replay**              | Sim, a cada interação.                                                                                                |
 | **Mobile**              | Idêntico.                                                                                                             |
 | **Reduced motion**      | Abertura instantânea, sem transição. Conteúdo e semântica preservados.                                                |
@@ -244,63 +297,76 @@ projetos permanecem no DOM, legíveis e com link funcional.
 
 ### 3.10 Chamada final
 
-| Campo                   | Valor                                                                                                                                           |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Propósito narrativo** | Fechar o arco no mesmo lugar do Hero, agora transformado.                                                                                       |
-| **Trigger**             | `trigger: section`, `start: "top bottom"`, `end: "bottom top"`, `scrub: 0.8`                                                                    |
-| **Entrada / Saída**     | Camadas do fallback abstrato em parallax leve (`yPercent -10`), luz subindo de `0.35` para `0.8`. Título revelado por linha ao entrar (`once`). |
-| **Duração**             | Travessia da seção.                                                                                                                             |
-| **Replay**              | Parallax reversível; revelação do título uma vez.                                                                                               |
-| **Mobile**              | Parallax reduzido a uma camada.                                                                                                                 |
-| **Reduced motion**      | Composição estática, luz no valor final, título visível. CTA sempre imediato.                                                                   |
-| **Cleanup**             | `mm.revert()`.                                                                                                                                  |
-| **Mídia**               | **Sem vídeo nesta etapa**, por decisão explícita do briefing.                                                                                   |
+Código: `src/components/sections/final-cta/final-cta.tsx` e `soft-aurora.tsx`.
+
+| Campo                   | Valor                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Propósito narrativo** | Fechar o arco no mesmo lugar do Hero, agora transformado.                                                                                                                                                                                                                                                                                                                                                                                       |
+| **Trigger**             | Parallax e luz: `trigger: section`, `start: "top bottom"`, `end: "bottom top"`, `scrub: 0.8`. Título: `start: "top 78%"`, `once: true`.                                                                                                                                                                                                                                                                                                         |
+| **Entrada / Saída**     | `--cta-light` sobe de `0.35` para `0.8`. Camadas CSS em parallax: desktop `.rt-final-layer-a` `yPercent -10` e `-b` `-16`. Título revelado por linha: `yPercent 108 → 0`, `0.72s`, stagger `0.07`, `power3.out`.                                                                                                                                                                                                                                |
+| **Duração**             | Travessia da seção.                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| **Replay**              | Parallax reversível; revelação do título uma vez.                                                                                                                                                                                                                                                                                                                                                                                               |
+| **Mobile**              | Parallax só na primeira camada, `yPercent -5`.                                                                                                                                                                                                                                                                                                                                                                                                  |
+| **Reduced motion**      | `--cta-light: 0.8`, sem parallax, título visível. CTA sempre imediato.                                                                                                                                                                                                                                                                                                                                                                          |
+| **Cleanup**             | `mm.revert()`.                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| **Mídia**               | Sem vídeo, por decisão explícita do briefing.                                                                                                                                                                                                                                                                                                                                                                                                   |
+| **Aurora (legado)**     | **Existe hoje e viola o CLAUDE.md §7 e §11.** `SoftAurora` (React Bits) em WebGL via `ogl`, carregada por `next/dynamic` sem SSR, entre as camadas CSS e o véu de contraste. Cores `#2563EB` e `#D6A84B` fixas no componente. Roda em `requestAnimationFrame` infinito ao lado do CTA; pausa fora de quadro (IntersectionObserver) e com a aba oculta; um quadro estático em reduced-motion; se o WebGL falhar, sai de cena e o fundo CSS fica. |
+| **Decisão D3**          | Remover a aurora e o véu `.rt-final-veil`, manter só `.rt-final-layer-a/b` + grão (o fallback que já existe) e tirar `ogl` do `package.json`. **Fase 2.**                                                                                                                                                                                                                                                                                       |
 
 ---
 
 ### 3.11 Formulário e modais
 
-| Campo                   | Valor                                                                                                                     |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| **Propósito narrativo** | Converter. O movimento não pode atrapalhar.                                                                               |
-| **Trigger**             | Abertura/fechamento (estado React).                                                                                       |
-| **Técnica**             | **CSS puro.** Overlay `opacity 0 → 1`; painel `opacity` + `translateY(12px) → 0` + `scale(0.98) → 1`. GSAP não participa. |
-| **Duração**             | Entrada `280ms` · saída `180ms` (0.64×).                                                                                  |
-| **Replay**              | A cada abertura.                                                                                                          |
-| **Mobile**              | Painel ancorado embaixo, altura máxima `88vh`, rolagem interna, `scale` removido.                                         |
-| **Reduced motion**      | Aparece e desaparece sem transform; apenas troca de opacidade em `120ms`.                                                 |
-| **Cleanup**             | Listener de Esc, focus trap e bloqueio de scroll do body removidos no unmount.                                            |
-| **Regra**               | **Nenhum movimento infinito, parallax ou pulso perto do formulário.**                                                     |
+Código: `src/components/ui/modal.tsx`, `src/lib/scroll-lock.ts`.
+
+| Campo                   | Valor                                                                                                                                                                                                                                                            |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Propósito narrativo** | Converter. O movimento não pode atrapalhar.                                                                                                                                                                                                                      |
+| **Trigger**             | Abertura/fechamento (estado React).                                                                                                                                                                                                                              |
+| **Técnica**             | **CSS puro.** Overlay `opacity 0 → 1` em `200ms`. Painel `opacity` + `translateY(12px) → 0`; `scale(0.98) → 1` só a partir de 640px. GSAP não participa.                                                                                                         |
+| **Duração**             | Entrada `280ms` · saída `180ms` (0.64×).                                                                                                                                                                                                                         |
+| **Replay**              | A cada abertura.                                                                                                                                                                                                                                                 |
+| **Mobile**              | Abaixo de 640px: painel ancorado embaixo, `max-height: 92dvh` (fallback `92vh`), rolagem interna, sem `scale`. A partir de 640px: centralizado, `88dvh`. Rodapé com `env(safe-area-inset-bottom)`.                                                               |
+| **Reduced motion**      | Sem transform; só troca de opacidade em `120ms`. Overlay sem transição.                                                                                                                                                                                          |
+| **Trava de scroll**     | **2026-12-15:** trava **contada** (`lockScroll()` em `src/lib/scroll-lock.ts`). Cada modal e o menu mobile recebem a própria liberação; `data-scroll-locked` só sai do `<body>` quando a última trava é liberada. Liberação idempotente (segura em Strict Mode). |
+| **Teclado**             | **2026-12-15:** Esc e Tab ouvidos no `document` enquanto o modal está aberto (`open`); um modal em saída já removeu o listener. Se o foco estiver fora do painel, Tab o devolve para dentro. Ao fechar, o foco volta ao gatilho ou ao `returnFocus` informado.   |
+| **Cleanup**             | Listener de teclado, focus trap e trava de scroll removidos no unmount.                                                                                                                                                                                          |
+| **Regra**               | **Nenhum movimento infinito, parallax ou pulso perto do formulário.**                                                                                                                                                                                            |
 
 ---
 
 ### 3.12 Microinterações e ambiente
 
-| Elemento                 | Motion                                                              | Reduced motion          |
-| ------------------------ | ------------------------------------------------------------------- | ----------------------- |
-| Botões                   | `translateY(-1px)` + troca de cor, `220ms`                          | Só cor                  |
-| Cards                    | Borda + `translateY(-2px)`, `220ms`                                 | Só borda                |
-| Links                    | Underline com `background-size`, `220ms`                            | Underline estático      |
-| Foco                     | `outline` 2px `--rt-blue-soft`, offset 3px, **sem transição**       | Idêntico                |
-| Botão WhatsApp flutuante | Pulso discreto de anel, `2.4s`, `ease-out`, **pausa no hover/foco** | **Estático**, sem pulso |
-| Indicadores de seção     | Só se ajudarem a navegação; troca de estado em `220ms`              | Estado sem transição    |
+| Elemento                  | Motion                                                                                                       | Reduced motion                       |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------ |
+| Botões                    | `translateY(-1px)` + troca de cor, `220ms`                                                                   | Só cor (transição de 1ms)            |
+| Cards                     | Borda + `translateY(-2px)`, `220ms`                                                                          | Só borda                             |
+| Links                     | Underline com `background-size`, `220ms`                                                                     | Underline estático                   |
+| Foco                      | `outline` 2px `--rt-blue-soft`, offset 3px, **sem transição**                                                | Idêntico                             |
+| Botão WhatsApp flutuante  | Pulso de anel, `2.4s`, `var(--ease)`, infinito, **pausa no hover/foco**. Só existe com o número configurado. | **Estático**, anel em opacidade 0.35 |
+| Seta do indicador do Hero | Movimento ambiente (`data-ambient-motion`)                                                                   | Parada                               |
+| Indicadores de seção      | Só se ajudarem a navegação; troca de estado em `220ms`                                                       | Estado sem transição                 |
 
 Nenhuma microinteração depende de cursor. Em `pointer: coarse`, hover vira `:active` + `:focus-visible`.
+
+Quando o pacote `motion` entrar (D4), ele assume interações desta tabela e dos modais, nunca o
+mesmo nó animado pelo GSAP. Hoje tudo aqui é CSS.
 
 ---
 
 ## 4. Orçamento de cena
 
-| Recurso                                        | Limite         | Real                                                             |
-| ---------------------------------------------- | -------------- | ---------------------------------------------------------------- |
-| Seções fixadas (pin)                           | ≤ 3            | 3 — Hero, Serviços, Portfólio                                    |
-| Pins adjacentes sem respiro                    | 0              | 0 — Serviços libera antes do Portfólio; Processo é respiro longo |
-| Atrações focais simultâneas                    | 1              | 1                                                                |
-| Elementos com glow simultâneos                 | 1 por viewport | 1                                                                |
-| Bibliotecas de motion                          | 1              | 1 (GSAP)                                                         |
-| Movimento infinito perto de leitura/formulário | 0              | 0                                                                |
-| `setState` do React por frame de scroll        | 0              | 0 — refs e CSS custom properties                                 |
-| `markers: true` em produção                    | 0              | 0                                                                |
+| Recurso                                        | Limite         | Real (2026-12-15)                                                                     |
+| ---------------------------------------------- | -------------- | ------------------------------------------------------------------------------------- |
+| Seções fixadas (pin)                           | ≤ 3            | Desktop: 3 — Hero, Serviços, Portfólio. Mobile: 0 pins (Hero e Serviços usam sticky). |
+| Pins adjacentes sem respiro                    | 0              | 0 — Serviços libera antes do Portfólio; Processo é respiro longo                      |
+| Atrações focais simultâneas                    | 1              | 1                                                                                     |
+| Elementos com glow simultâneos                 | 1 por viewport | 1 (não reverificado após a aurora)                                                    |
+| Bibliotecas de motion                          | 1              | 1 (GSAP). `motion` autorizado (D4), não instalado.                                    |
+| Runtimes de render além do DOM                 | 0              | **1 — aurora WebGL (`ogl`) na chamada final.** Remoção na Fase 2 (D3).                |
+| Movimento infinito perto de leitura/formulário | 0              | **1 — RAF da aurora ao lado do CTA final** (pausa fora de quadro). Some com a D3.     |
+| `setState` do React por frame de scroll        | 0              | 0 — refs e CSS custom properties                                                      |
+| `markers: true` em produção                    | 0              | 0                                                                                     |
 
 ---
 
@@ -310,10 +376,13 @@ Nenhuma microinteração depende de cursor. Em `pointer: coarse`, hover vira `:a
 | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | JavaScript desabilitado           | Todo o conteúdo permanece no DOM, legível, em fluxo vertical. Links e âncoras funcionam. Nada é oculto por padrão à espera de animação. |
 | GSAP falha ao carregar            | Idem — o estado base é válido; a animação é enhancement sobre ele.                                                                      |
-| `prefers-reduced-motion: reduce`  | Variante projetada, descrita seção a seção acima.                                                                                       |
+| `prefers-reduced-motion: reduce`  | Variante projetada, descrita seção a seção acima. O vídeo do Hero não é baixado; as capas param no primeiro quadro.                     |
 | Touch / mobile                    | Pins substituídos por sticky ou fluxo normal; galeria horizontal vira sequência vertical.                                               |
-| Mídia real ausente (estado atual) | Fallback abstrato em CSS na proporção final. Sem layout shift na substituição futura.                                                   |
-| Fontes carregando                 | `display: swap` + `ScrollTrigger.refresh()` após `document.fonts.ready`, uma única vez.                                                 |
+| Vídeo do Hero falha ou atrasa     | A composição CSS fica por baixo. A tween de vídeo só entra após `loadedmetadata`. Não há handler de `error`/`stalled` (Fase 2).         |
+| Capa de projeto falha             | O `<video>` sai (`onError`) e o fundo do card permanece.                                                                                |
+| WebGL indisponível (aurora)       | A aurora sai de cena e o fundo CSS da chamada final permanece.                                                                          |
+| Mídia real ausente (demais slots) | Fallback abstrato em CSS na proporção final. Sem layout shift na substituição futura.                                                   |
+| Fontes carregando                 | `display: swap` + `ScrollTrigger.refresh()` após `document.fonts.ready`, uma única vez (`refreshAfterFonts`).                           |
 
 ---
 
@@ -328,28 +397,34 @@ Nenhuma microinteração depende de cursor. Em `pointer: coarse`, hover vira `:a
 - [ ] Sem overflow horizontal em qualquer breakpoint.
 - [ ] Reduced motion verificado no navegador, não apenas escrito.
 - [ ] `npm run audit:motion` executado e cada apontamento analisado.
+- [ ] Scrub do vídeo do Hero testado em aparelho real (iOS e Android, no navegador do Instagram).
+- [ ] Se `motion` entrar: nenhum nó animado por `motion` e GSAP ao mesmo tempo.
 
 ---
 
 ## 7. Correções de responsividade e sincronização (rodada de ajustes)
 
-Registro do que foi corrigido, a causa encontrada no código e como foi verificado.
+Registro histórico do que foi corrigido, a causa encontrada no código e como foi verificado.
+Os valores atuais estão nas seções 3 e 8; parte desta tabela descreve versões anteriores.
 
 | #   | Problema relatado                                    | Causa confirmada no código                                                                                                                      | Correção                                                                                                                                             |
 | --- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1   | Frases longas do Hero estouravam a viewport          | `.rt-hero-copy` usava **um único** `--fs-display` (`clamp(2.75rem, 7vw, 6rem)`) com `max-width: 16ch` para todas as frases, sem termo de altura | Três níveis (`short`/`medium`/`long`) derivados da contagem de caracteres, com `min(vw, vh)` dentro do `clamp` e medida em `ch` por nível            |
 | 2   | Botões do Hero cruzavam o título                     | `.rt-hero-cta` era `position: absolute` dentro do mesmo espaço absoluto dos momentos                                                            | O palco virou **grid de duas faixas** (copy `1fr` / CTA `auto`). Os botões saíram do contêiner animado e ganharam faixa própria com altura reservada |
-| 3   | Hero ainda visível ao entrar em "O que muda"         | A timeline terminava com o último momento e os CTAs em opacidade total; o pin soltava nesse instante                                            | Saída explícita do palco (filho interno) nos últimos `0.6` da timeline, antes da liberação do pin                                                    |
+| 3   | Hero ainda visível ao entrar em "O que muda"         | A timeline terminava com o último momento e os CTAs em opacidade total; o pin soltava nesse instante                                            | Saída explícita do palco (filho interno) antes da liberação do pin. Hoje: últimos 7% (0.93 → 1), com véu de saída                                    |
 | 4   | Itens de "O que muda" já transformados na chegada    | Uma timeline única em `start: "top 62%"` sobre uma seção alta — o progresso corria com só o cabeçalho visível                                   | Um gatilho **por linha**, com estados iniciais explícitos via `gsap.set()`                                                                           |
 | 5   | Painéis de projeto grandes demais; botões invisíveis | Mídia `16:10` sem teto de altura, com o texto **abaixo** dela, e `overflow: hidden` no ancestral que continha as ações                          | Painel em duas áreas lado a lado, `max-height` na mídia, recorte movido só para a trilha                                                             |
 | 6   | — (encontrado na verificação)                        | Último card de Serviços chegava exatamente ao liberar o pin                                                                                     | Permanência de `0.6` unidade antes do fim                                                                                                            |
-| 7   | — (encontrado na verificação)                        | CSS do projeto estava **fora de camada**, derrotando utilitários do Tailwind (`hidden`, `text-[…]`) — o CTA do header aparecia no celular       | Todo o CSS próprio movido para `@layer base` / `@layer components`                                                                                   |
+| 7   | — (encontrado na verificação)                        | CSS do projeto estava **fora de camada**, derrotando utilitários do Tailwind (`hidden`, `text-[…]`) — o CTA do header aparecia no celular       | Todo o CSS próprio movido para `@layer base` / `@layer components`. Em 2026-12-15 o CTA do header passou a aparecer no celular de propósito (§3.1)   |
+| 8   | CTA do Hero invisível por segundos no carregamento   | Entrada do CTA via tween no carregamento, esticada pelo `lagSmoothing` durante a hidratação                                                     | **2026-12-15:** CTA estático, fora da timeline, visível desde a primeira tela                                                                        |
+| 9   | Fechar um modal destravava o scroll de outro aberto  | Atributo `data-scroll-locked` liga/desliga compartilhado entre modais e menu                                                                    | **2026-12-15:** trava contada em `src/lib/scroll-lock.ts`                                                                                            |
 
 ### Verificação executada
 
 Navegador real (Chrome via Playwright, instalado **fora** do projeto — nenhuma dependência
 adicionada ao `package.json`), nas 7 viewports exigidas: `360×800`, `390×844`, `768×1024`,
-`1024×768`, `1366×768`, `1440×900`, `1920×1080`.
+`1024×768`, `1366×768`, `1440×900`, `1920×1080`. Esta rodada é anterior às mudanças de
+2026-12-15 (CTA estático, trava contada); não foi repetida para elas neste documento.
 
 Assertivas automatizadas, todas aprovadas:
 
@@ -370,81 +445,64 @@ Assertivas automatizadas, todas aprovadas:
 
 ## 8. Narrativa em vídeo do Hero (percorrida pela rolagem)
 
-Dois vídeos empilhados atrás dos textos. Toda a lógica vive em
-`hero-video-scene.ts`, isolada da narrativa textual.
+**Atualizado em 2026-12-15.** Um único `<video>` atrás dos textos (`hero-video-backdrop.tsx`).
+A lógica vive em `hero-video-scene.ts`, isolada da narrativa textual.
 
-### Causa do scrub travado (corrigida)
+### Um vídeo por dispositivo
 
-Os arquivos publicados tinham **um único keyframe, em t=0** — 192 quadros, B-frames,
-nenhum ponto de entrada intermediário. Cada `currentTime` obrigava o decodificador a
-percorrer o clipe inteiro, então o vídeo só parecia mudar nas fronteiras dos textos.
+| Variante | Arquivo                                      | Medidas           | Quando        |
+| -------- | -------------------------------------------- | ----------------- | ------------- |
+| Desktop  | `/videos/caos-ao-sistema-scroll-desktop.mp4` | 1280×720          | ≥ 1024px      |
+| Mobile   | `/videos/caos-ao-sistema-scroll-mobile.mp4`  | 720×1280, retrato | < 1024px      |
+| Poster   | `/videos/caos-ao-sistema-final.jpg`          | 1280×720          | Último quadro |
 
-Reencodados com `-g 6 -keyint_min 6 -sc_threshold 0 -bf 0`: **32 keyframes por clipe,
-um a cada 0,250s**. Verificado com `ffprobe`.
+Fragmentação e Sistema Organizado vêm **reunidos no mesmo arquivo**, com a transição já
+incorporada. Não há mais dois vídeos nem dissolução em CSS. Tamanhos e codificação em
+`docs/V2-ASSETS-PENDING.md` §2.11.
 
-### Dois triggers, um pin
+A `src` é atribuída em tempo de execução e o HTML não declara `<source>`, então só uma variante
+é baixada. `width`/`height` da variante são definidos antes de qualquer byte chegar.
 
-O vídeo **não** compartilha o scrub dos textos. Ele tem ScrollTrigger próprio, ancorado
-nas mesmas coordenadas do trigger existente (`start: () => textTrigger.start`,
-`end: () => textTrigger.end`, já resolvidas em pixels), **sem pin** e com
-`refreshPriority: -1` para atualizar depois dele.
+### Uma timeline, um trigger
 
-Assim o vídeo usa `scrub: 0.22` — cola na barra de rolagem — enquanto os textos mantêm
-o amortecimento aprovado, intocado. Nenhuma tween textual foi alterada.
+O vídeo **não tem ScrollTrigger próprio**. A versão anterior tinha dois triggers sobre o mesmo
+intervalo (textos com `scrub: 0.5`, vídeo com `scrub: 0.22`); a diferença fazia os quadros
+saltarem. Hoje a cena acrescenta uma tween à timeline do Hero:
 
-### Mapeamento verificado
+- `currentTime: 0 → duração − 0.05s`, `ease: "none"`, de **0 a 0.93** do progresso;
+- de 0.93 a 1.00 o vídeo segura o último quadro enquanto o palco sai;
+- tudo sob o `scrub: 0.3` do trigger único (§3.2).
 
-| Progresso | Fragmentação       | Sistema Organizado | Camadas                                  |
-| --------- | ------------------ | ------------------ | ---------------------------------------- |
-| 0%        | `t=0` (+ ambiente) | `t=0`              | A=1 B=0                                  |
-| 10%       | `t=1.767`          | `t=0`              | A=1 B=0                                  |
-| 20%       | `t=3.535`          | `t=0`              | A=1 B=0                                  |
-| 30%       | `t=5.302`          | `t=0`              | A=1 B=0                                  |
-| 40%       | `t=7.069`          | `t=0`              | A=1 B=0                                  |
-| 45%       | `t=7.95` (último)  | `t=0`              | A=1 B=0                                  |
-| 50%       | congelado          | `t=0`              | **A=0.50 B=0.50**, escurecimento no pico |
-| 55%       | `t=7.95`           | `t=0`              | A=0 B=1                                  |
-| 70%       | `t=7.95`           | `t=2.648`          | A=0 B=1                                  |
-| 85%       | `t=7.95`           | `t=5.299`          | A=0 B=1                                  |
-| 100%      | `t=7.95`           | `t=7.95` (último)  | A=0 B=1                                  |
+A tween só entra depois de `loadedmetadata` e se a duração for finita. Nesse momento há **uma**
+remedição (`scrollTrigger.refresh()`), nunca durante a rolagem. O vídeo nunca toca sozinho:
+sem `autoplay`, sem `loop`, sem controles, sem áudio, `pause()` explícito.
 
-**Continuidade:** amostragem a cada 2,5% produziu **19 tempos distintos em 19 amostras**
-em cada ato — o vídeo avança em todos os valores intermediários, não em degraus.
+### Removido em relação à versão anterior
 
-**Reversibilidade:** desvio máximo de 0,228s entre descer e subir, coerente com o
-`scrub: 0.22`.
-
-### Dissolução
-
-Apenas opacidade cruzada entre 45% e 55%, mais um escurecimento azul-marinho de no
-máximo 28% que sobe e volta no meio da troca. **Sem círculo, sem anel, sem pulso, sem
-brilho dourado, sem expansão, sem escala, sem blur, sem flash** — o pulso radial anterior
-foi removido do DOM, do CSS e da timeline.
-
-### Movimento ambiente no topo
-
-Enquanto o progresso está em ~0 e a rolagem está parada, `Fragmentação` oscila o
-`currentTime` entre 0 e 0,4s (3,5s, `yoyo`, `sine.inOut`) — a cena respira sem avançar
-a narrativa. Medido: amplitude de 0,386s. Qualquer movimento de rolagem mata a oscilação
-e devolve o controle ao progresso; ela só volta após ~420ms de rolagem parada no topo.
-Pausa com a aba oculta. Desativada por completo em `prefers-reduced-motion`.
-
-### Fontes responsivas
-
-`src` é atribuída em tempo de execução (1080 no desktop, 720 no toque) e o HTML não
-declara `<source>`. Verificado: o mobile requisita **apenas** os arquivos 720.
+- segundo vídeo e dissolução por opacidade entre 45% e 55%;
+- trigger próprio do vídeo (`scrub: 0.22`, `refreshPriority: -1`);
+- movimento ambiente no topo (oscilação de `currentTime` entre 0 e 0,4s);
+- variantes 1080/720 (`fragmentacao-*`, `sistema-organizado-*`), hoje órfãs em `public/videos/`.
 
 ### Movimento reduzido
 
-Sem scrub, sem ambiente, sem download — **0 requisições `.mp4`**. O último quadro entra
-como imagem estática. Textos, momentos e CTAs seguem exatamente o comportamento aprovado.
+Sem scrub e sem download: a cena de vídeo não é criada e o `<video>` fica sem `src`.
+`data-hero-media="static"` mostra o último quadro como imagem estática (`.rt-hero-still`).
+O diagnóstico de 2026-12-15 confirmou que nenhum vídeo é baixado sob reduced-motion.
 
-### Navegadores
+### Verificação
 
-Chromium/Chrome, Firefox e WebKit, todos em cold load: mesmo mapeamento, mesma
-dissolução, 0 erros.
+- Codificação confirmada com `ffprobe` em 2026-12-15 (ver ASSETS §2.11).
+- Continuidade, reversibilidade e navegadores: as medições anteriores (19 tempos distintos em
+  19 amostras; desvio de 0,228s) eram da versão com dois vídeos. **Não verificado** na versão
+  atual.
+- Diagnóstico de 2026-12-15: com user agent do Instagram (iOS), o scrub avança em Chrome e
+  WebKit no Windows. **Não testado em aparelho real.**
 
-### Limitação
+### Limitações e pendências (Fase 2)
 
-Desktop soma 25,7 MB e mobile 13,5 MB. Ver `docs/V2-ASSETS-PENDING.md` §2.11 para as
-opções de redução.
+- `preload="auto"` com `load()` imediato: o vídeo baixa inteiro logo na carga.
+- O poster é o último quadro: a primeira pintura mostra o "sistema organizado" e depois salta
+  para o caos.
+- Um seek de `currentTime` por tick, sem guarda de `video.seeking`.
+- Sem handler de `error`/`stalled`: se os metadados não chegarem, a cena fica no poster.

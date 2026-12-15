@@ -18,9 +18,11 @@ import { projects } from "@/content/projects";
 type ProjectModalProps = {
   projectId: ProjectAssetKey | null;
   onClose: () => void;
+  /** Alvo de foco ao fechar quando o gatilho nao recebeu foco (Safari/iOS). */
+  returnFocus?: () => HTMLElement | null | undefined;
 };
 
-export function ProjectModal({ projectId, onClose }: ProjectModalProps) {
+export function ProjectModal({ projectId, onClose, returnFocus }: ProjectModalProps) {
   const { openForm } = useContact();
   const project = projects.find((item) => item.id === projectId);
 
@@ -28,6 +30,7 @@ export function ProjectModal({ projectId, onClose }: ProjectModalProps) {
     <Modal
       open={Boolean(project)}
       onClose={onClose}
+      returnFocus={returnFocus}
       eyebrow={project ? `${project.kind} · ${project.category}` : undefined}
       title={project?.name ?? ""}
       footer={
@@ -46,7 +49,7 @@ export function ProjectModal({ projectId, onClose }: ProjectModalProps) {
 
           <button
             type="button"
-            onClick={() => openForm("landing-pages")}
+            onClick={(event) => openForm("landing-pages", { returnFocus: event.currentTarget })}
             className="rt-btn rt-btn-primary flex-1"
           >
             Quero um projeto semelhante
@@ -67,7 +70,7 @@ export function ProjectModal({ projectId, onClose }: ProjectModalProps) {
 
           <p className="rt-prose">{project.description}</p>
 
-          <p className="text-[0.875rem] text-[var(--color-ink-dim)]">
+          <p className="text-[0.875rem] text-[var(--color-ink-subtle)]">
             O site está publicado e pode ser acessado diretamente pelo botão abaixo.
           </p>
         </div>

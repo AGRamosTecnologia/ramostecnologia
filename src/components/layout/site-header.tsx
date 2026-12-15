@@ -17,9 +17,11 @@ import { useContact } from "@/components/providers/contact-provider";
 import { Close, Menu } from "@/components/ui/icons";
 import { company, navLinks } from "@/content/site";
 import { gsap, ScrollTrigger } from "@/lib/gsap";
+import { lockScroll } from "@/lib/scroll-lock";
 
 export function SiteHeader() {
   const headerRef = useRef<HTMLElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const { openForm } = useContact();
 
@@ -59,11 +61,11 @@ export function SiteHeader() {
     }
 
     document.addEventListener("keydown", onKeyDown);
-    document.body.setAttribute("data-scroll-locked", "true");
+    const releaseScroll = lockScroll();
 
     return () => {
       document.removeEventListener("keydown", onKeyDown);
-      document.body.removeAttribute("data-scroll-locked");
+      releaseScroll();
     };
   }, [menuOpen]);
 
@@ -82,7 +84,9 @@ export function SiteHeader() {
             className="rt-wordmark-mark"
             priority
           />
-          {company.name}
+          {/* Em telas estreitas o nome fica so para leitores de tela: o
+              simbolo identifica a marca e cede espaco ao CTA do header. */}
+          <span className="rt-wordmark-name">{company.name}</span>
         </a>
 
         <nav aria-label="Navegação principal" className="rt-nav">
@@ -93,16 +97,20 @@ export function SiteHeader() {
           ))}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
+          {/* Visivel em todos os tamanhos: no celular e o unico CTA da
+              primeira dobra fora do Hero. Rotulo curto abaixo de `md`. */}
           <button
             type="button"
-            onClick={() => openForm()}
-            className="rt-btn rt-btn-primary hidden !min-h-[42px] !px-4 text-[0.875rem] md:inline-flex"
+            onClick={(event) => openForm(undefined, { returnFocus: event.currentTarget })}
+            className="rt-btn rt-btn-primary rt-header-cta"
           >
-            Solicitar um projeto
+            <span className="md:hidden">Solicitar projeto</span>
+            <span className="hidden md:inline">Solicitar um projeto</span>
           </button>
 
           <button
+            ref={menuButtonRef}
             type="button"
             onClick={() => setMenuOpen((open) => !open)}
             aria-expanded={menuOpen}
@@ -141,7 +149,9 @@ export function SiteHeader() {
           type="button"
           onClick={() => {
             setMenuOpen(false);
-            openForm();
+            // O botao do menu fica oculto ao fechar: o foco volta ao botao
+            // que abre o menu quando o formulario for fechado.
+            openForm(undefined, { returnFocus: menuButtonRef.current });
           }}
           className="rt-btn rt-btn-primary mt-8 w-full"
         >

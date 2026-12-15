@@ -30,8 +30,9 @@ requires a specific brand direction, and two of the generated defaults conflicte
 | **Typography**         | Inter for everything                            | **Rejected as-is, restructured** | Single-family Inter reads as an unstyled default. Replaced with the tri-stack pattern the skill itself returned under `SaaS Mobile Boutique` (display + body + mono labels), with a technical geometric display instead of a warm serif. |
 | Modal spec             | White surface, 500px                            | **Rejected**                     | White modal on a dark cinematic site breaks the atmosphere and flashes the user. Replaced with an elevated navy surface.                                                                                                                 |
 | Input spec             | `#E2E8F0` light border                          | **Rejected**                     | Light-mode assumption. Replaced with dark-surface field tokens.                                                                                                                                                                          |
-| Page transition (Flip) | GSAP Flip route transition                      | **Rejected**                     | The site is one-page. There is no route change, and Flip is a Club plugin.                                                                                                                                                               |
+| Page transition (Flip) | GSAP Flip route transition                      | **Rejected**                     | The site is one-page. There is no route change. (Flip itself ships free in `gsap` 3.15; the rejection is about route transitions.)                                                                                                       |
 | Glassmorphism keyword  | present in style keywords                       | **Constrained**                  | Allowed only on the header and modal overlay. Indiscriminate glass is banned by the brief.                                                                                                                                               |
+| Primary CTA text       | `--rt-void` text on `--rt-blue` (this file, v1) | **Changed by owner (D5)**        | 2026-12-15: white label kept for brand reasons; the fill moved to a dedicated darker CTA blue (`--color-cta` `#2563EB`) so white passes AA. `--rt-blue` is unchanged for progress, focus and states. See §1.5.                           |
 
 ---
 
@@ -55,13 +56,13 @@ Never `#000000` (OLED smear — skill note, kept).
 
 ### 1.2 Signature and accents
 
-| Token            | Hex                     | Contrast on `--rt-navy-900` | Usage                                                                |
-| ---------------- | ----------------------- | --------------------------- | -------------------------------------------------------------------- |
-| `--rt-blue`      | `#2E7BFF`               | **5.05:1**                  | Electric blue. Primary CTA fill, active state, progress, focus ring. |
-| `--rt-blue-soft` | `#5B9BFF`               | 7.2:1                       | Hover, secondary emphasis.                                           |
-| `--rt-blue-dim`  | `rgba(46,123,255,0.14)` | —                           | Ambient glow, tinted fills. Never a full-bleed purple/blue gradient. |
-| `--rt-gold`      | `#D4AF37`               | **9.35:1**                  | **Rare and pointed.** See budget below.                              |
-| `--rt-champagne` | `#E8D9B5`               | **14.07:1**                 | Warm support text, founder scene, quiet emphasis.                    |
+| Token            | Hex                     | Contrast on `--rt-navy-900` | Usage                                                                                                   |
+| ---------------- | ----------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `--rt-blue`      | `#2E7BFF`               | **5.05:1**                  | Electric blue. Active state, progress, focus. Not a fill for white text (CTA uses `--color-cta`, §1.5). |
+| `--rt-blue-soft` | `#5B9BFF`               | 7.2:1                       | Hover, secondary emphasis.                                                                              |
+| `--rt-blue-dim`  | `rgba(46,123,255,0.14)` | —                           | Ambient glow, tinted fills. Never a full-bleed purple/blue gradient.                                    |
+| `--rt-gold`      | `#D4AF37`               | **9.35:1**                  | **Rare and pointed.** See budget below.                                                                 |
+| `--rt-champagne` | `#E8D9B5`               | **14.07:1**                 | Warm support text, founder scene, quiet emphasis.                                                       |
 
 **Gold budget — hard limit.** Gold appears at most **once per section**, and only as: a hairline
 rule, a small index numeral, a single active indicator, or one short eyebrow word. Gold is never a
@@ -69,13 +70,15 @@ fill for a large area, never a button background, never a gradient, and never us
 
 ### 1.3 Text
 
-| Token             | Hex       | Contrast on `--rt-navy-900` | Usage                                          |
-| ----------------- | --------- | --------------------------- | ---------------------------------------------- |
-| `--rt-text`       | `#F4F7FF` | 17.9:1                      | Headings, primary copy.                        |
-| `--rt-text-muted` | `#A9B6D4` | **9.67:1**                  | Body copy, descriptions.                       |
-| `--rt-text-dim`   | `#6F7FA6` | **4.93:1**                  | Labels, metadata, captions. Minimum permitted. |
+| Token                | Hex       | Contrast on `--rt-navy-900` | Usage                                                                                               |
+| -------------------- | --------- | --------------------------- | --------------------------------------------------------------------------------------------------- |
+| `--rt-text`          | `#F4F7FF` | 17.9:1                      | Headings, primary copy.                                                                             |
+| `--rt-text-muted`    | `#A9B6D4` | **9.67:1**                  | Body copy, descriptions.                                                                            |
+| `--rt-text-dim`      | `#6F7FA6` | **4.93:1**                  | Labels, metadata, captions. Minimum permitted.                                                      |
+| `--color-ink-subtle` | `#8391B5` | 5.49:1 on `--rt-navy-700`   | Hints and secondary text on raised surfaces (modals, cards), where `--rt-text-dim` drops to 4.32:1. |
 
-Anything dimmer than `--rt-text-dim` fails AA and is forbidden for text.
+Anything dimmer than `--rt-text-dim` fails AA and is forbidden for text. On `--rt-navy-700`
+surfaces, `--rt-text-dim` itself fails (4.32:1): use `--color-ink-subtle` or brighter there.
 
 ### 1.4 Semantic
 
@@ -87,7 +90,12 @@ Anything dimmer than `--rt-text-dim` fails AA and is forbidden for text.
 
 ### 1.5 CTA contract
 
-- **Primary CTA:** `--rt-blue` fill + `--rt-void` text → **5.17:1**. (White on `--rt-blue` is 3.89:1 and fails; do not use it.)
+- **Primary CTA (owner decision D5, 2026-12-15):** `--color-cta` `#2563EB` fill + white text
+  → **5.17:1**. Hover `--color-cta-hover` `#1D4ED8` → 6.70:1. Active `--color-cta-active`
+  `#1E40AF` → 8.72:1. Disabled: solid `--rt-navy-600` fill + `--rt-text-muted` label (7.45:1),
+  never opacity. The fill reads 3.80:1 against `--rt-navy-900` (≥ 3:1 graphic).
+  White on `--rt-blue` (3.89:1) and on `--rt-blue-soft` (2.77:1) fails — never use `--rt-blue`
+  as a button fill with white text.
 - **Secondary CTA:** transparent fill, `--rt-line-strong` border, `--rt-text` label.
 - **Tertiary / inline:** `--rt-blue-soft` text with a `1px` underline offset.
 
@@ -201,12 +209,15 @@ Max **one** glowing element per viewport.
 }
 
 .btn-primary {
-  background: var(--rt-blue);
-  color: var(--rt-void);
+  background: var(--color-cta); /* #2563EB — D5 */
+  color: #ffffff;
 }
 .btn-primary:hover {
-  background: var(--rt-blue-soft);
+  background: var(--color-cta-hover); /* #1D4ED8 */
   transform: translateY(-1px);
+}
+.btn-primary:active {
+  background: var(--color-cta-active); /* #1E40AF */
 }
 
 .btn-secondary {
@@ -226,6 +237,8 @@ Max **one** glowing element per viewport.
 ```
 
 Minimum target 48×48px (exceeds the 44px floor). `transform` only — never animate width/height.
+Single exception: the compact header CTA (`.rt-header-cta`) is 44px tall so the symbol, the CTA
+and the menu button fit a 360px phone; 44px is still the accessibility floor.
 
 ### Cards
 
@@ -289,13 +302,20 @@ Labels are always visible above the field. Placeholder is never the label.
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-raised);
   width: min(100% - 2rem, 46rem);
-  max-height: min(88vh, 52rem);
+  max-height: 88vh; /* fallback */
+  max-height: 88dvh; /* follows the in-app browser toolbar; 92dvh on phones */
   overflow-y: auto;
 }
 ```
 
-`role="dialog"` · `aria-modal="true"` · labelled by its own title · focus trap · Esc and overlay
-close · focus restored to the trigger · body scroll locked while open.
+`role="dialog"` · `aria-modal="true"` · labelled by its own title · focus trap · Esc (listened
+on `document` while open) and overlay close · body scroll locked while open, through a shared
+lock counter so stacked or overlapping modals never unlock each other.
+
+**Focus return:** capture the trigger explicitly (`event.currentTarget` from whoever opens the
+modal), not only `document.activeElement` — Safari/iOS does not focus a button on click. On close,
+if the trigger is gone, hidden or inert, return focus to a coherent fallback (the originating card,
+the menu button).
 
 ### Accordion (FAQ)
 
@@ -371,8 +391,9 @@ anything recognisable as an unadapted 21st template.
 ## 9. Product states to cover
 
 Loading · skeleton · empty · error · success · partial result · offline · destructive confirmation ·
-long content · filtered-to-zero · **service unavailable** (WhatsApp number not configured — the state
-this build actually ships) · desktop / tablet / mobile.
+long content · filtered-to-zero · **service unavailable** (WhatsApp number not configured: the form
+still builds the message and offers "copy" and the Instagram Direct; must keep working when the
+env var is empty) · desktop / tablet / mobile.
 
 ---
 

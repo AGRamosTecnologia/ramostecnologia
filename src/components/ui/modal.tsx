@@ -5,14 +5,16 @@
  *
  * `role="dialog"` + `aria-modal`, rotulado pelo proprio titulo, focus trap,
  * fechamento por Esc e por overlay, restauracao de foco no gatilho e trava de
- * scroll do body.
+ * scroll do body (contada, ver `src/lib/scroll-lock.ts`).
  *
  * Movimento por CSS puro, nao por GSAP: entrada 280ms, saida 180ms (~0.64x).
  * Sob `prefers-reduced-motion`, so ha troca de opacidade em 120ms, sem transform.
  */
 
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+
+import { lockScroll } from "@/lib/scroll-lock";
 
 import { Close } from "./icons";
 
@@ -27,6 +29,27 @@ const FOCUSABLE = [
 
 const EXIT_MS = 180;
 
+/**
+ * O gatilho so recebe o foco de volta se ainda estiver na pagina, visivel e
+ * interativo. Um botao dentro do menu mobile que fechou (`hidden`) ou dentro
+ * de outro modal que ja desmontou nao serve: o foco cairia no `<body>`.
+ */
+function canReceiveFocus(element: HTMLElement | null | undefined): element is HTMLElement {
+  if (!element || !element.isConnected || element === document.body) return false;
+  if (element.closest("[hidden], [inert], [aria-hidden='true']")) return false;
+  if (element.getClientRects().length === 0) return false;
+  return getComputedStyle(element).visibility !== "hidden";
+}
+
+/** Tenta o gatilho original e, se ele sumiu, o alvo de retorno da cadeia. */
+function restoreFocus(candidates: (HTMLElement | null | undefined)[]) {
+  for (const candidate of candidates) {
+    if (!canReceiveFocus(candidate)) continue;
+    candidate.focus();
+    if (document.activeElement === candidate) return;
+  }
+}
+
 type ModalProps = {
   open: boolean;
   onClose: () => void;
@@ -36,14 +59,34 @@ type ModalProps = {
   children: ReactNode;
   /** Acoes fixadas no rodape do painel. */
   footer?: ReactNode;
+  /**
+   * Alvo de retorno do foco quando o gatilho que abriu o modal ja nao existe
+   * ou esta oculto (ex.: formulario aberto a partir do menu mobile ou do
+   * detalhe de um serviço). Lido apenas no fechamento.
+   */
+  returnFocus?: () => HTMLElement | null | undefined;
 };
 
-export function Modal({ open, onClose, title, eyebrow, children, footer }: ModalProps) {
+export function Modal({
+  open,
+  onClose,
+  title,
+  eyebrow,
+  children,
+  footer,
+  returnFocus,
+}: ModalProps) {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   /** Elemento que abriu o modal — o foco volta para ele ao fechar. */
   const triggerRef = useRef<HTMLElement | null>(null);
+  /** Versao mais recente de `returnFocus`, lida so no fechamento. */
+  const returnFocusRef = useRef(returnFocus);
+
+  useEffect(() => {
+    returnFocusRef.current = returnFocus;
+  }, [returnFocus]);
 
   /** Continua renderizado durante a saida, para a transicao acontecer. */
   const [present, setPresent] = useState(open);
@@ -74,7 +117,8 @@ export function Modal({ open, onClose, title, eyebrow, children, footer }: Modal
     return () => cancelAnimationFrame(frame);
   }, [open, present]);
 
-  // Guarda o gatilho e devolve o foco a ele no fechamento.
+  // Guarda o gatilho e devolve o foco a ele no fechamento. Se o gatilho
+  // sumiu, usa o alvo de retorno informado por quem abriu o modal.
   useEffect(() => {
     if (!open) return;
 
@@ -83,24 +127,36 @@ export function Modal({ open, onClose, title, eyebrow, children, footer }: Modal
 
     return () => {
       window.clearTimeout(focusTimer);
-      triggerRef.current?.focus?.();
+      restoreFocus([triggerRef.current, returnFocusRef.current?.()]);
     };
   }, [open]);
 
-  // Trava o scroll do body enquanto qualquer modal estiver aberto.
+  // Trava o scroll do body enquanto o modal estiver presente. A trava e
+  // contada: a saida de um modal nao destrava o scroll de outro ainda aberto.
   useEffect(() => {
     if (!present) return;
-
-    document.body.setAttribute("data-scroll-locked", "true");
-    return () => document.body.removeAttribute("data-scroll-locked");
+    return lockScroll();
   }, [present]);
 
-  // Esc fecha; Tab circula dentro do painel.
-  const onKeyDown = useCallback(
-    (event: React.KeyboardEvent) => {
+  /** Versao mais recente de `onClose`, para o listener do documento. */
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  // Esc fecha; Tab circula dentro do painel. O listener vive no `document`
+  // enquanto o modal esta aberto: um clique em texto nao focavel do painel
+  // leva o foco ao `<body>`, e um listener no proprio painel deixaria de
+  // ouvir o Esc. So o modal aberto (`open`) responde — um modal em saida
+  // ja removeu o seu listener.
+  useEffect(() => {
+    if (!open) return;
+
+    function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
-        event.stopPropagation();
-        onClose();
+        event.preventDefault();
+        onCloseRef.current();
         return;
       }
 
@@ -118,6 +174,14 @@ export function Modal({ open, onClose, title, eyebrow, children, footer }: Modal
       const last = items[items.length - 1];
       const active = document.activeElement;
 
+      // Foco fora do painel (ex.: no `<body>` apos clicar em texto): volta
+      // para dentro, na ponta coerente com a direcao do Tab.
+      if (!(active instanceof Node) || !panel.contains(active)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+        return;
+      }
+
       if (event.shiftKey && active === first) {
         event.preventDefault();
         last.focus();
@@ -125,9 +189,11 @@ export function Modal({ open, onClose, title, eyebrow, children, footer }: Modal
         event.preventDefault();
         first.focus();
       }
-    },
-    [onClose],
-  );
+    }
+
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open]);
 
   // Durante o SSR nao ha `document` — e `open` e sempre false no primeiro
   // render, entao nada e perdido na hidratacao.
@@ -137,7 +203,6 @@ export function Modal({ open, onClose, title, eyebrow, children, footer }: Modal
     <div
       className="fixed inset-0 z-[120] flex items-end justify-center p-0 sm:items-center sm:p-6"
       data-state={entered ? "open" : "closed"}
-      onKeyDown={onKeyDown}
     >
       {/* Overlay: clique fecha. Nao recebe foco — o botao de fechar cobre isso. */}
       <div
@@ -154,7 +219,7 @@ export function Modal({ open, onClose, title, eyebrow, children, footer }: Modal
         aria-labelledby={titleId}
         data-state={entered ? "open" : "closed"}
         className={[
-          "relative flex max-h-[88vh] w-full flex-col overflow-hidden",
+          "rt-modal-panel relative flex w-full flex-col overflow-hidden",
           "rounded-t-[24px] sm:w-[min(100%,46rem)] sm:rounded-[24px]",
           "border border-[var(--rt-line-strong)] bg-[var(--color-navy-700)]",
           "shadow-[var(--shadow-raised)]",
@@ -190,7 +255,7 @@ export function Modal({ open, onClose, title, eyebrow, children, footer }: Modal
         <div className="min-h-0 flex-1 overflow-y-auto px-6 py-6 sm:px-8">{children}</div>
 
         {footer ? (
-          <footer className="flex flex-col gap-3 border-t border-[var(--rt-line)] px-6 py-5 sm:flex-row sm:px-8">
+          <footer className="rt-modal-footer flex shrink-0 flex-col gap-3 border-t border-[var(--rt-line)] px-6 pt-5 sm:flex-row sm:px-8">
             {footer}
           </footer>
         ) : null}

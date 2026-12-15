@@ -164,7 +164,7 @@ export function FinalCta() {
 
         <button
           type="button"
-          onClick={() => openForm()}
+          onClick={(event) => openForm(undefined, { returnFocus: event.currentTarget })}
           className="rt-btn rt-btn-primary mt-10"
         >
           {finalCta.action}

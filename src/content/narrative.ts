@@ -24,6 +24,15 @@ export type HeroBeat = {
   readonly mobile: boolean;
 };
 
+/**
+ * Linha de proposta de valor do Hero (decisao D6). Fica fixa no topo do palco
+ * desde a primeira tela, fora do scrub: diz o que a Ramos faz e para quem
+ * antes da narrativa. Fatos verificados — servicos principais e atendimento
+ * em todo o Brasil.
+ */
+export const heroValueLine =
+  "Sites, sistemas, aplicativos e automações sob medida para negócios de todo o Brasil.";
+
 export const heroBeats: readonly HeroBeat[] = [
   {
     id: "problema",

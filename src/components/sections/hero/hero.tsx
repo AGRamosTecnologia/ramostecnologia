@@ -4,8 +4,14 @@
  * EFEITO-ASSINATURA 1 — Hero cinematografico.
  *
  * UMA unica fonte de progresso, normalizada de 0 a 1, conduz TODA a narrativa:
- * o `currentTime` do video, a troca dos momentos textuais, a entrada da CTA,
- * a saida da cena e a entrega para a secao seguinte.
+ * o `currentTime` do video, a troca dos momentos textuais, a entrada do
+ * indicador de projetos, a saida da cena e a entrega para a secao seguinte.
+ *
+ * A CTA "Solicitar um projeto" NAO depende da rolagem: fica visivel e
+ * clicavel desde a primeira tela da cena (conversao no celular, trafego do
+ * link da bio). E estatica: sem entrada animada (CLAUDE.md §7, "CTAs
+ * estaveis") — uma entrada no carregamento a deixava oculta por ate ~2 s em
+ * CPU lenta, porque o `lagSmoothing` esticava a tween durante a hidratacao.
  *
  * Antes existiam DOIS ScrollTrigger sobre o mesmo intervalo — o dos textos com
  * `scrub: 0.5` e o do video com `scrub: 0.22`. A diferenca entre eles era o
@@ -28,7 +34,7 @@ import { useLayoutEffect, useRef } from "react";
 import { useContact } from "@/components/providers/contact-provider";
 import { ArrowDown, ArrowRight } from "@/components/ui/icons";
 import { company } from "@/content/site";
-import { heroBeats } from "@/content/narrative";
+import { heroBeats, heroValueLine } from "@/content/narrative";
 import {
   gsap,
   MEDIA,
@@ -57,8 +63,9 @@ function beatLength(lines: readonly string[]): "short" | "medium" | "long" {
    DISTRIBUICAO DO PROGRESSO (0 a 1)
 
    0.000 .. 0.720   seis momentos textuais, um a cada 0.144
-   0.720 .. 0.930   momento de assinatura + CTA, composicao estavel
-   0.750            CTA entra
+   0.720 .. 0.930   momento de assinatura, composicao estavel
+   0.750            indicador "Conhecer nossos projetos" entra
+                    (a CTA e estatica e ja esta visivel)
    0.000 .. 0.930   video percorre do primeiro ao ultimo quadro
    0.930 .. 1.000   saida curta (7%): o conteudo sai e o fundo converge para a
                     cor da secao seguinte
@@ -70,8 +77,8 @@ function beatLength(lines: readonly string[]): "short" | "medium" | "long" {
 
 /** Fatia de progresso de cada momento textual. */
 const BEAT_STEP = 0.144;
-/** Progresso em que a CTA entra. */
-const CTA_AT = 0.75;
+/** Progresso em que o indicador de projetos entra. */
+const HINT_AT = 0.75;
 /** Fracao em que o video alcanca o ultimo quadro e passa a segurar. */
 const VIDEO_SPAN = 0.93;
 /** Inicio da saida da cena. */
@@ -115,7 +122,7 @@ export function Hero() {
       const frame = section.querySelector<HTMLElement>("[data-hero-frame]");
       const stage = section.querySelector<HTMLElement>("[data-hero-stage]");
       const beats = gsap.utils.toArray<HTMLElement>("[data-hero-beat]", section);
-      const cta = section.querySelector<HTMLElement>("[data-hero-cta]");
+      const scrollHint = section.querySelector<HTMLElement>("[data-hero-scrollhint]");
       const cue = section.querySelector<HTMLElement>("[data-hero-cue]");
       const exitVeil = section.querySelector<HTMLElement>("[data-hero-exit]");
       if (!frame || !stage || beats.length === 0) return;
@@ -212,11 +219,16 @@ export function Hero() {
         timeline.to(cue, { autoAlpha: 0, duration: 0.4 * U, ease: "none" }, 0.2 * U);
       }
 
-      if (cta) {
-        // A faixa dos CTAs ja ocupa altura reservada no grid, entao a entrada
-        // nao desloca nada.
-        gsap.set(cta, { autoAlpha: 0 });
-        timeline.to(cta, { autoAlpha: 1, duration: 0.3 * U, ease: "power2.out" }, CTA_AT);
+      // O indicador "Conhecer nossos projetos" mantem a entrada no fim da
+      // narrativa: no inicio, o "Role para continuar" ja cumpre esse papel.
+      // A faixa reserva altura (visibility), entao nada desloca.
+      if (scrollHint) {
+        gsap.set(scrollHint, { autoAlpha: 0 });
+        timeline.to(
+          scrollHint,
+          { autoAlpha: 1, duration: 0.3 * U, ease: "power2.out" },
+          HINT_AT,
+        );
       }
 
       // ---------------------------------------------------------------
@@ -302,7 +314,12 @@ export function Hero() {
         <HeroVideoBackdrop />
 
         <div data-hero-stage className="rt-hero-stage">
-          {/* Faixa 1 do grid: apenas os momentos textuais. Os botoes NAO
+          {/* Proposta de valor (D6): primeira no DOM e no visual, nos dois
+              modos. Fora da timeline — so sai junto com o palco, na saida
+              da cena. Paragrafo, nao heading: o H1 e o momento de assinatura. */}
+          <p className="rt-hero-value">{heroValueLine}</p>
+
+          {/* Faixa 2 do grid: apenas os momentos textuais. Os botoes NAO
               vivem aqui, entao nao ha como uma frase alta cruzar com eles. */}
           <div className="rt-hero-copy-area">
             {heroBeats.map((beat, index) => {
@@ -365,10 +382,15 @@ export function Hero() {
             })}
           </div>
 
-          {/* Faixa 2 do grid: regiao propria e estavel dos CTAs. Reserva
-              altura mesmo invisivel, entao nada salta quando eles entram. */}
+          {/* Faixa 3 do grid: regiao propria e estavel dos CTAs. A CTA fica
+              visivel desde a primeira tela; o indicador reserva altura mesmo
+              invisivel, entao nada salta quando ele entra. */}
           <div data-hero-cta className="rt-hero-cta">
-            <button type="button" onClick={() => openForm()} className="rt-btn rt-btn-primary">
+            <button
+              type="button"
+              onClick={(event) => openForm(undefined, { returnFocus: event.currentTarget })}
+              className="rt-btn rt-btn-primary"
+            >
               Solicitar um projeto
               <ArrowRight size={18} />
             </button>

@@ -43,7 +43,7 @@ export function Field({ id, label, optional, hint, error, children }: FieldShell
       <label htmlFor={id} className="text-[0.9375rem] font-medium text-[var(--color-ink)]">
         {label}
         {optional ? (
-          <span className="ml-2 font-normal text-[var(--color-ink-dim)]">(opcional)</span>
+          <span className="ml-2 font-normal text-[var(--color-ink-subtle)]">(opcional)</span>
         ) : null}
       </label>
 
@@ -66,7 +66,7 @@ export function Field({ id, label, optional, hint, error, children }: FieldShell
       ) : null}
 
       {hint ? (
-        <p id={hintId} className="text-[0.875rem] leading-snug text-[var(--color-ink-dim)]">
+        <p id={hintId} className="text-[0.875rem] leading-snug text-[var(--color-ink-subtle)]">
           {hint}
         </p>
       ) : null}

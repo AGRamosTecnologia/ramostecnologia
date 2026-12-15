@@ -165,7 +165,7 @@ export function Services() {
 
                   <button
                     type="button"
-                    onClick={() => openService(service.id)}
+                    onClick={(event) => openService(service.id, event.currentTarget)}
                     className="rt-btn rt-btn-secondary mt-8 self-start"
                   >
                     Ver detalhes de {service.name}

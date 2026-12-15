@@ -17,6 +17,11 @@
   /* --- Assinatura e acentos --------------------------------------------- */
   --color-blue: #2e7bff; /* 5.05:1 sobre navy-900 */
   --color-blue-soft: #5b9bff;
+  /* CTA primario (decisao D5): tokens proprios para que o texto branco passe
+     AA sem escurecer o azul de progresso, foco e estados. */
+  --color-cta: #2563eb; /* branco 5.17:1 */
+  --color-cta-hover: #1d4ed8; /* branco 6.70:1 */
+  --color-cta-active: #1e40af; /* branco 8.72:1 */
   --color-gold: #d4af37; /* 9.35:1 — raro e pontual */
   --color-champagne: #e8d9b5; /* 14.07:1 */
 
@@ -24,6 +29,9 @@
   --color-ink: #f4f7ff; /* 17.9:1 */
   --color-ink-muted: #a9b6d4; /* 9.67:1 */
   --color-ink-dim: #6f7fa6; /* 4.93:1 — piso permitido */
+  /* Texto de apoio sobre superficies elevadas (navy-700: modais e cards),
+     onde `ink-dim` cai para 4.32:1. 5.49:1 sobre navy-700. */
+  --color-ink-subtle: #8391b5;
 
   /* --- Semantica --------------------------------------------------------- */
   --color-danger: #ff6b6b;
@@ -342,16 +350,19 @@
       transform var(--dur-base) var(--ease);
   }
 
-  /* Texto, setas e icones em branco puro, por decisao de marca.
-     Os icones usam `currentColor`, entao herdam daqui sem regra propria.
+  /* Texto, setas e icones em branco puro (decisao D5). Os icones usam
+     `currentColor`, entao herdam daqui sem regra propria.
 
-     Custo medido e aceito: branco sobre `--color-blue` da 3.89:1, abaixo do
-     piso AA de 4.5:1 para os 15px/600 do botao (o texto quase preto anterior
-     dava 5.17:1). No hover, sobre `--color-blue-soft`, cai para 2.77:1.
-     Para recuperar AA sem perder o branco, o fundo precisaria escurecer para
-     ~#2563EB (5.17:1) — mudanca de fundo nao autorizada nesta etapa. */
+     Contraste do texto branco (WCAG 2.x), todos acima do piso AA de 4.5:1:
+       repouso  #2563EB  5.17:1
+       hover    #1D4ED8  6.70:1
+       active   #1E40AF  8.72:1
+       disabled navy-600 + ink-muted  7.45:1 (legivel, sem opacidade)
+     Preenchimento contra o fundo: 3.80:1 sobre navy-900 (>= 3:1 grafico).
+     Anel de foco (`--color-blue-soft`, global): 7.08:1 sobre navy-900,
+     6.22:1 sobre navy-700 e 7.26:1 sobre void. */
   .rt-btn-primary {
-    background: var(--color-blue);
+    background: var(--color-cta);
     color: #ffffff;
   }
 
@@ -370,7 +381,7 @@
 
   @media (hover: hover) and (pointer: fine) {
     .rt-btn-primary:hover {
-      background: var(--color-blue-soft);
+      background: var(--color-cta-hover);
       transform: translateY(-1px);
     }
 
@@ -388,11 +399,24 @@
     transform: translateY(0) scale(0.985);
   }
 
+  .rt-btn-primary:active {
+    background: var(--color-cta-active);
+  }
+
   .rt-btn:disabled,
   .rt-btn[aria-disabled="true"] {
     opacity: 0.55;
     cursor: not-allowed;
     transform: none;
+  }
+
+  /* Primario desabilitado: superficie neutra solida em vez de opacidade,
+     para o rotulo continuar legivel (7.45:1). */
+  .rt-btn-primary:disabled,
+  .rt-btn-primary[aria-disabled="true"] {
+    opacity: 1;
+    background: var(--color-navy-600);
+    color: var(--color-ink-muted);
   }
 
   /* Link com underline animado por background-size (nao afeta layout). */
@@ -409,6 +433,34 @@
     .rt-link:hover {
       background-size: 0% 1px;
       background-position: 100% 100%;
+    }
+  }
+
+  /* ==========================================================================
+     Modal
+     `dvh` acompanha a barra do navegador interno (webview) e mantem o rodape
+     com os botoes dentro da tela; `vh` fica como fallback.
+     `env(safe-area-inset-bottom)` so tem valor com `viewport-fit=cover`, que
+     o layout NAO define hoje: ate la resolve 0 e vale o piso de 1.25rem.
+     ========================================================================== */
+
+  .rt-modal-panel {
+    max-height: 92vh;
+    max-height: 92dvh;
+  }
+
+  .rt-modal-footer {
+    padding-bottom: max(1.25rem, calc(0.75rem + env(safe-area-inset-bottom)));
+  }
+
+  @media (min-width: 640px) {
+    .rt-modal-panel {
+      max-height: 88vh;
+      max-height: 88dvh;
+    }
+
+    .rt-modal-footer {
+      padding-bottom: 1.25rem;
     }
   }
 
@@ -545,6 +597,23 @@
   .rt-hero-stage {
     position: relative;
     z-index: 1;
+  }
+
+  /* Proposta de valor (D6). Discreta: corpo pequeno em champanhe, sem
+     dourado, sem pill. Champanhe e nao `ink-muted`: medido quadro a quadro
+     no video (25 quadros por viewport, 360-1440px), o percentil 95 de
+     luminancia atras da linha da 4.37:1 com `ink-muted` em 360x640 e
+     6.36:1 com champanhe; a media do pior quadro fica >= 8:1 nos dois.
+     A sombra escura so cobre particulas isoladas mais claras; nao e glow. */
+  .rt-hero-value {
+    max-width: 36ch;
+    font-family: var(--font-body);
+    font-size: clamp(0.875rem, 0.82rem + 0.25vw, 1rem);
+    line-height: 1.45;
+    color: var(--color-champagne);
+    text-shadow:
+      0 1px 2px rgba(5, 7, 15, 0.9),
+      0 0 18px rgba(5, 7, 15, 0.85);
   }
 
   /* ------------------------------------------------------------------
@@ -746,12 +815,13 @@
 
   /* --- Modo cinematic (elevado por GSAP) ----------------------------------
 
-     O palco e um GRID DE DUAS FAIXAS:
+     O palco e um GRID DE TRES FAIXAS:
 
-       linha 1  area de copy  (1fr — absorve toda a folga)
-       linha 2  faixa de CTA  (auto — altura propria, sempre reservada)
+       linha 1  proposta de valor (auto — fixa, fora do scrub)
+       linha 2  area de copy      (1fr — absorve toda a folga)
+       linha 3  faixa de CTA      (auto — altura propria, sempre reservada)
 
-     Os momentos vivem apenas na linha 1 e sao posicionados por
+     Os momentos vivem apenas na linha 2 e sao posicionados por
      `align-self`/`justify-self`, nunca por coordenadas absolutas. Com isso
      um momento nao tem como crescer para dentro da faixa dos botoes: o grid
      nao permite. A faixa de CTA reserva altura mesmo enquanto invisivel,
@@ -801,7 +871,7 @@
     width: min(100% - 2 * var(--gutter), var(--container));
     margin-inline: auto;
     display: grid;
-    grid-template-rows: 1fr auto;
+    grid-template-rows: auto 1fr auto;
     row-gap: clamp(1rem, 3vh, 2rem);
     /* Margens de seguranca: header em cima, indicador de scroll embaixo. */
     padding-block: calc(var(--header-h) + clamp(0.5rem, 3vh, 2rem)) clamp(3.25rem, 8vh, 5rem);
@@ -973,6 +1043,44 @@
     height: 28px;
     flex: 0 0 auto;
     object-fit: contain;
+  }
+
+  /* CTA compacto do header. Alvo de 44px em todos os tamanhos. */
+  .rt-header-cta {
+    min-height: 44px;
+    padding-inline: 0.875rem;
+    font-size: 0.875rem;
+    white-space: nowrap;
+  }
+
+  /* Celular estreito (360-479px): simbolo + CTA + menu cabem em 320px uteis.
+     O nome da marca continua no DOM para leitores de tela. */
+  @media (max-width: 479px) {
+    .rt-header-inner {
+      gap: 0.75rem;
+    }
+
+    .rt-wordmark {
+      min-width: 44px;
+      min-height: 44px;
+    }
+
+    .rt-wordmark-mark {
+      width: 32px;
+      height: 32px;
+    }
+
+    .rt-wordmark-name {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+      border: 0;
+    }
   }
 
   .rt-nav {

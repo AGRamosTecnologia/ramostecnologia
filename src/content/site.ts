@@ -55,12 +55,20 @@ export type Founder = (typeof founders)[number];
  * WhatsApp, e-mail e dominio NAO estao aqui: dependem de configuracao por
  * variavel de ambiente. Ver `src/config/env.ts`.
  */
+export const instagram = {
+  handle: "@ramostecnologia.ofc",
+  /** Perfil publico. */
+  profileUrl: "https://www.instagram.com/ramostecnologia.ofc/",
+  /** Abre a conversa no Direct (DM) com o perfil, no app ou no navegador. */
+  directUrl: "https://ig.me/m/ramostecnologia.ofc",
+} as const;
+
 export const socialLinks = [
   {
     id: "instagram",
     label: "Instagram",
-    handle: "@ramostecnologia.ofc",
-    href: "https://www.instagram.com/ramostecnologia.ofc/",
+    handle: instagram.handle,
+    href: instagram.profileUrl,
   },
 ] as const;
 

@@ -8,3 +8,7 @@ install-build-cinematic-motion-antigravity.mjs
 # Configuracao de skills e MCP: preservada byte a byte, nunca reformatada.
 .claude/
 .mcp.json
+
+# Saidas geradas por ferramentas locais (fora do git), nunca formatadas.
+graphify-out/
+.impeccable/

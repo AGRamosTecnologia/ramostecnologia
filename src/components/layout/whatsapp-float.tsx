@@ -8,10 +8,15 @@
  *
  * O pulso e discreto, pausa no hover e no foco, e para completamente sob
  * `prefers-reduced-motion`.
+ *
+ * Continua sendo um `<a href>` real (funciona sem JS). No celular — inclusive
+ * no navegador interno do Instagram, que costuma descartar novas abas — o
+ * clique vira navegacao de topo; no desktop segue a nova aba do proprio link.
  */
 
 import { WhatsApp } from "@/components/ui/icons";
 import { isWhatsappConfigured, whatsappNumber } from "@/config/env";
+import { openExternal, prefersSameTab } from "@/lib/open-external";
 
 export function WhatsappFloat() {
   if (!isWhatsappConfigured || !whatsappNumber) return null;
@@ -20,11 +25,18 @@ export function WhatsappFloat() {
     "Olá! Vim pelo site da Ramos Tecnologia e gostaria de conversar sobre um projeto.",
   );
 
+  const href = `https://wa.me/${whatsappNumber}?text=${message}`;
+
   return (
     <a
-      href={`https://wa.me/${whatsappNumber}?text=${message}`}
+      href={href}
       target="_blank"
       rel="noopener noreferrer"
+      onClick={(event) => {
+        if (!prefersSameTab()) return;
+        event.preventDefault();
+        openExternal(href);
+      }}
       className="rt-wa-float"
       aria-label="Conversar pelo WhatsApp"
     >

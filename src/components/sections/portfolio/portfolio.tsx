@@ -205,7 +205,7 @@ export function Portfolio() {
                   <div className="rt-portfolio-actions">
                     <button
                       type="button"
-                      onClick={() => openProject(project.id)}
+                      onClick={(event) => openProject(project.id, event.currentTarget)}
                       className="rt-btn rt-btn-secondary"
                     >
                       Ver detalhes

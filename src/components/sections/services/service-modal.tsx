@@ -15,9 +15,11 @@ import { findService, type ServiceId } from "@/content/services";
 type ServiceModalProps = {
   serviceId: ServiceId | null;
   onClose: () => void;
+  /** Alvo de foco ao fechar quando o gatilho nao recebeu foco (Safari/iOS). */
+  returnFocus?: () => HTMLElement | null | undefined;
 };
 
-export function ServiceModal({ serviceId, onClose }: ServiceModalProps) {
+export function ServiceModal({ serviceId, onClose, returnFocus }: ServiceModalProps) {
   const { openForm } = useContact();
   const service = serviceId ? findService(serviceId) : undefined;
 
@@ -25,13 +27,16 @@ export function ServiceModal({ serviceId, onClose }: ServiceModalProps) {
     <Modal
       open={Boolean(service)}
       onClose={onClose}
+      returnFocus={returnFocus}
       eyebrow="Serviço"
       title={service?.name ?? ""}
       footer={
         <>
           <button
             type="button"
-            onClick={() => service && openForm(service.id)}
+            onClick={(event) =>
+              service && openForm(service.id, { returnFocus: event.currentTarget })
+            }
             className="rt-btn rt-btn-primary flex-1"
           >
             Quero este serviço
