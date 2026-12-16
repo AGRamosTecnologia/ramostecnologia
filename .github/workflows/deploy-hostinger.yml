@@ -93,22 +93,56 @@ jobs:
           # Fixar a impressao digital quebraria o deploy a cada renovacao (~60
           # dias). Alternativa mais forte: SFTP com chave de host fixada, que
           # exige ligar o SSH no plano. Ver docs/V2-DIAGNOSTICO-FINAL.md §10.
-          LFTP_SETTINGS="set ftp:ssl-force true; set ftp:ssl-protect-data true; set ssl:verify-certificate yes; set ssl:check-hostname no; set net:max-retries 2; set net:timeout 30"
+          # Cada comando do lftp desiste em cerca de 1 min se o servidor nao responder.
+          LFTP_SETTINGS="set ftp:ssl-force true; set ftp:ssl-protect-data true; set ssl:verify-certificate yes; set ssl:check-hostname no; set net:max-retries 2; set net:timeout 30; set net:reconnect-interval-base 5; set net:reconnect-interval-max 15"
           OPEN="open -u \"$FTP_USERNAME\" --env-password \"$FTP_SERVER\""
+
+          # Os erros do lftp ficam no log: a senha vai por --env-password e o
+          # GitHub mascara os secrets. Uma falha de rede passageira entre o
+          # GitHub e a Hostinger ja derrubou um deploy (2026-12-16), por isso a
+          # conexao tem ate 3 tentativas.
+          CONNECTED=false
+          ROOT_LIST=""
+          for attempt in 1 2 3; do
+            if ROOT_LIST=$(lftp -c "$LFTP_SETTINGS; $OPEN; cls -a -1 ./"); then
+              CONNECTED=true
+              break
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "::warning::Tentativa $attempt de conectar ao FTP falhou. Nova tentativa em 20 s."
+              sleep 20
+            fi
+          done
+          if [ "$CONNECTED" != true ]; then
+            echo "::error::Nao foi possivel conectar ao FTP em 3 tentativas (erro do lftp acima). Confira FTP_SERVER, FTP_USERNAME, FTP_PASSWORD e se o FTP da Hostinger esta no ar. Nada foi enviado."
+            exit 1
+          fi
 
           # A conta FTP do site pode abrir na raiz do dominio ou ja em public_html.
           # Envia so para a pasta que tiver o marcador .ramos-site.
+          has_marker() { sed 's#.*/##' | grep -qx '\.ramos-site'; }
           REMOTE_DIR=""
-          for dir in ./ public_html/; do
-            if lftp -c "$LFTP_SETTINGS; $OPEN; cls -a -1 $dir" 2>/dev/null | sed 's#.*/##' | grep -qx '\.ramos-site'; then
-              REMOTE_DIR="$dir"
-              break
-            fi
-          done
+          if printf '%s\n' "$ROOT_LIST" | has_marker; then
+            REMOTE_DIR="./"
+          elif SUB_LIST=$(lftp -c "$LFTP_SETTINGS; $OPEN; cls -a -1 public_html/") && printf '%s\n' "$SUB_LIST" | has_marker; then
+            REMOTE_DIR="public_html/"
+          fi
           if [ -z "$REMOTE_DIR" ]; then
-            echo "::error::Nenhuma pasta remota tem o marcador .ramos-site. Confira se a conta FTP e a de ramostecnologia.net. Nada foi enviado."
+            echo "::error::Conectou ao FTP, mas nem a pasta da conta nem public_html/ tem o marcador .ramos-site. Confira se a conta FTP e a de ramostecnologia.net. Nada foi enviado."
             exit 1
           fi
           echo "Enviando para $REMOTE_DIR"
 
-          lftp -c "$LFTP_SETTINGS; $OPEN; mirror --reverse --delete --verbose --parallel=4 --exclude-glob .well-known/ out/ $REMOTE_DIR"
+          # O mirror compara os arquivos de novo a cada execucao, entao a segunda
+          # tentativa completa o que a primeira deixou pela metade.
+          for attempt in 1 2; do
+            if lftp -c "$LFTP_SETTINGS; $OPEN; mirror --reverse --delete --verbose --parallel=4 --exclude-glob .well-known/ out/ $REMOTE_DIR"; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 2 ]; then
+              echo "::warning::O envio falhou na tentativa $attempt. Nova tentativa em 20 s."
+              sleep 20
+            fi
+          done
+          echo "::error::O envio por FTP falhou duas vezes (erro do lftp acima). O site pode ter ficado com parte dos arquivos novos: rode o workflow de novo em Actions."
+          exit 1
