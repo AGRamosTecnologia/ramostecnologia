@@ -168,13 +168,13 @@ para Paulo Luz.
 
 ### 2.10 Favicon e ícones do site
 
-|                         |                                                                                                                                                                             |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Estado (2026-12-15)** | **Existem.** Detectados pelo App Router por convenção.                                                                                                                      |
-| **Arquivos**            | `src/app/icon.png` — 256 × 256, 75,1 KB · `src/app/apple-icon.png` — 180 × 180, 40,1 KB · `src/app/favicon.ico` — 7,4 KB                                                    |
-| **Origem**              | `icon.png` e `apple-icon.png` entraram no commit `576fbbd`, que também substituiu o `favicon.ico` do scaffold. Conteúdo visual do `.ico` não verificado.                    |
-| **Símbolo da marca**    | `public/brand/ramos-simbolo-256.png` (256 × 256, 75,1 KB), usado no header e no rodapé. `public/brand/ramos-simbolo-128.png` (128 × 128, 22,0 KB) sem referência no código. |
-| **Pendente**            | `manifest` não existe (Fase 3). `icon.svg` não existe; não é obrigatório.                                                                                                   |
+|                         |                                                                                                                                                                                                             |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Estado (2026-12-15)** | **Existem.** Detectados pelo App Router por convenção.                                                                                                                                                      |
+| **Arquivos**            | `src/app/icon.png` — 256 × 256, 75,1 KB · `src/app/apple-icon.png` — 180 × 180, 40,1 KB · `src/app/favicon.ico` — 7,4 KB                                                                                    |
+| **Origem**              | `icon.png` e `apple-icon.png` entraram no commit `576fbbd`, que também substituiu o `favicon.ico` do scaffold. Conteúdo visual do `.ico` não verificado.                                                    |
+| **Símbolo da marca**    | `public/brand/ramos-simbolo-256.png` (256 × 256, 75,1 KB), usado no header e no rodapé. `public/brand/ramos-simbolo-128.png` (sem referência no código) foi removido com autorização do dono em 2026-12-15. |
+| **Pendente**            | `manifest` não existe (Fase 3). `icon.svg` não existe; não é obrigatório.                                                                                                                                   |
 
 ---
 
