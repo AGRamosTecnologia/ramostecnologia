@@ -1,0 +1,3 @@
+ramostecnologia.net
+Marcador de deploy: o workflow .github/workflows/deploy-hostinger.yml so envia
+arquivos para uma pasta remota que ja tenha este arquivo.

@@ -1,0 +1,8 @@
+# Cache de midia publica (/brand/*): 30 dias.
+#
+# Estes arquivos nao tem hash no nome, entao o deploy nao invalida o cache do
+# navegador. REGRA: trocar o conteudo de uma midia = publicar com NOME NOVO
+# (ex.: `-v2`) e atualizar `src/config/assets.ts`. Ver docs/V2-ASSETS-PENDING.md.
+<IfModule mod_headers.c>
+  Header set Cache-Control "public, max-age=2592000, stale-while-revalidate=86400"
+</IfModule>

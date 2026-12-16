@@ -1,0 +1,50 @@
+# =============================================================================
+# Ramos Tecnologia V2 — regras do servidor (Hostinger, LiteSpeed/Apache)
+#
+# O `next build` com `output: "export"` copia este arquivo para `out/`, e o
+# deploy envia `out/` para `public_html`. Ver next.config.ts e
+# docs/V2-DIAGNOSTICO-FINAL.md §10.
+#
+# Cache de `/videos/*` e `/brand/*`: arquivos `.htaccess` proprios dentro de
+# `public/videos/` e `public/brand/` (30 dias, como era no netlify.toml).
+# =============================================================================
+
+DirectoryIndex index.html
+Options -Indexes
+ErrorDocument 404 /404.html
+
+# -----------------------------------------------------------------------------
+# Dominio canonico: https://ramostecnologia.net
+# - `www` redireciona para o dominio raiz.
+# - HTTP redireciona para HTTPS. A segunda condicao evita laco quando um proxy
+#   ou CDN fala HTTP com a origem e avisa o HTTPS por `X-Forwarded-Proto`.
+# - `/.well-known/` fica fora dos redirecionamentos para a emissao do SSL.
+# -----------------------------------------------------------------------------
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  RewriteCond %{REQUEST_URI} !^/\.well-known/
+  RewriteCond %{HTTP_HOST} ^www\.ramostecnologia\.net$ [NC]
+  RewriteRule ^ https://ramostecnologia.net%{REQUEST_URI} [R=301,L]
+
+  RewriteCond %{REQUEST_URI} !^/\.well-known/
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+</IfModule>
+
+# -----------------------------------------------------------------------------
+# Cache
+# - HTML: sempre revalida, para um deploy novo aparecer na hora.
+# - JS, CSS e fontes so existem em `/_next/static/`, com hash ou build id no
+#   caminho: um ano, `immutable`.
+# -----------------------------------------------------------------------------
+<IfModule mod_headers.c>
+  <FilesMatch "\.html$">
+    Header set Cache-Control "public, max-age=0, must-revalidate"
+  </FilesMatch>
+
+  <FilesMatch "\.(js|css|woff2)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+</IfModule>

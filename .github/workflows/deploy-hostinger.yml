@@ -1,0 +1,114 @@
+# =============================================================================
+# Deploy na Hostinger (site estatico em public_html)
+#
+# A cada push no `main`, gera o export estatico (`out/`) e envia por FTP para a
+# pasta `public_html` de ramostecnologia.net. Tambem pode ser disparado a mao
+# em Actions > "Deploy na Hostinger" > Run workflow.
+#
+# Secrets do repositorio (Settings > Secrets and variables > Actions), digitados
+# pelo dono:
+#   FTP_SERVER                   IP do FTP mostrado no hPanel (Arquivos > Contas FTP), sem "ftp://"
+#   FTP_USERNAME                 usuario FTP do site ramostecnologia.net
+#   FTP_PASSWORD                 senha dessa conta (hPanel > Alterar senha FTP)
+#   NEXT_PUBLIC_WHATSAPP_NUMBER  numero comercial (embutido no build)
+#
+# Guarda contra apagar a pasta errada: o envio usa `mirror --delete` e so roda
+# numa pasta remota que ja tenha o marcador `.ramos-site` (vem de `public/`).
+# =============================================================================
+name: Deploy na Hostinger
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-hostinger
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Exigir o numero do WhatsApp
+        env:
+          NEXT_PUBLIC_WHATSAPP_NUMBER: ${{ secrets.NEXT_PUBLIC_WHATSAPP_NUMBER }}
+        run: |
+          # O site no ar ja tem o numero. Publicar sem ele trocaria o envio pelo
+          # WhatsApp pelo modo de indisponibilidade, entao o deploy para aqui.
+          if [ -z "$NEXT_PUBLIC_WHATSAPP_NUMBER" ]; then
+            echo "::error::Secret NEXT_PUBLIC_WHATSAPP_NUMBER vazio. Cadastre-o em Settings > Secrets and variables > Actions e rode o workflow de novo. Nada foi publicado."
+            exit 1
+          fi
+
+      - name: Build (export estatico)
+        env:
+          NEXT_PUBLIC_WHATSAPP_NUMBER: ${{ secrets.NEXT_PUBLIC_WHATSAPP_NUMBER }}
+          NEXT_PUBLIC_SITE_URL: https://ramostecnologia.net
+          NEXT_PUBLIC_CONTACT_EMAIL: ""
+        run: npm run build
+
+      - name: Conferir a saida
+        run: |
+          test -f out/index.html
+          test -f out/404.html
+          test -f out/.htaccess
+          test -f out/.ramos-site
+
+      - name: Instalar lftp
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+
+      - name: Enviar out/ por FTP
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$FTP_SERVER" ] || [ -z "$FTP_USERNAME" ] || [ -z "$LFTP_PASSWORD" ]; then
+            echo "::error::Secrets FTP_SERVER, FTP_USERNAME e FTP_PASSWORD sao obrigatorios."
+            exit 1
+          fi
+
+          # FTP com TLS obrigatorio e cadeia do certificado verificada. O servidor
+          # compartilhado apresenta um certificado `*.hstgr.io` (Let's Encrypt) e e
+          # acessado pelo IP do hPanel (sem nome DNS que bata com o certificado),
+          # entao a checagem de nome fica desligada.
+          # Risco residual: isso barra certificado autoassinado, mas nao quem
+          # esteja no caminho de rede com um certificado valido de outro nome.
+          # Fixar a impressao digital quebraria o deploy a cada renovacao (~60
+          # dias). Alternativa mais forte: SFTP com chave de host fixada, que
+          # exige ligar o SSH no plano. Ver docs/V2-DIAGNOSTICO-FINAL.md §10.
+          LFTP_SETTINGS="set ftp:ssl-force true; set ftp:ssl-protect-data true; set ssl:verify-certificate yes; set ssl:check-hostname no; set net:max-retries 2; set net:timeout 30"
+          OPEN="open -u \"$FTP_USERNAME\" --env-password \"$FTP_SERVER\""
+
+          # A conta FTP do site pode abrir na raiz do dominio ou ja em public_html.
+          # Envia so para a pasta que tiver o marcador .ramos-site.
+          REMOTE_DIR=""
+          for dir in ./ public_html/; do
+            if lftp -c "$LFTP_SETTINGS; $OPEN; cls -a -1 $dir" 2>/dev/null | sed 's#.*/##' | grep -qx '\.ramos-site'; then
+              REMOTE_DIR="$dir"
+              break
+            fi
+          done
+          if [ -z "$REMOTE_DIR" ]; then
+            echo "::error::Nenhuma pasta remota tem o marcador .ramos-site. Confira se a conta FTP e a de ramostecnologia.net. Nada foi enviado."
+            exit 1
+          fi
+          echo "Enviando para $REMOTE_DIR"
+
+          lftp -c "$LFTP_SETTINGS; $OPEN; mirror --reverse --delete --verbose --parallel=4 --exclude-glob .well-known/ out/ $REMOTE_DIR"

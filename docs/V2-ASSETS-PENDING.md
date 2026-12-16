@@ -43,10 +43,10 @@ clientes, com uso autorizado por eles (decisão D7).
    remova o anterior na mesma entrega.
 9. Gravar ou capturar o site de um cliente só com autorização dele.
 10. **Trocar o conteúdo de uma mídia = publicar com nome novo** (ex.: `-v2`) e atualizar
-    `src/config/assets.ts`. Os arquivos de `public/` não têm hash no nome, e o `netlify.toml`
-    manda o navegador guardar `/videos/*` e `/brand/*` por 30 dias
-    (`public, max-age=2592000, stale-while-revalidate=86400`). O deploy invalida o CDN do
-    Netlify, mas não o cache do navegador de quem já visitou.
+    `src/config/assets.ts`. Os arquivos de `public/` não têm hash no nome, e os
+    `.htaccess` de `public/videos/` e `public/brand/` mandam o navegador guardar esses
+    arquivos por 30 dias (`public, max-age=2592000, stale-while-revalidate=86400`). O deploy
+    substitui os arquivos na Hostinger, mas não limpa o cache do navegador de quem já visitou.
 
 ---
 
@@ -229,15 +229,14 @@ acima saíram de `public/videos/`.
 Registradas aqui por bloquearem funcionalidade real. Documentadas em
 [`.env.example`](../.env.example).
 
-| Pendência               | Variável                      | Estado (2026-12-15)        | Comportamento                                                                                                                                                                                                                                                                                                                                                     |
-| ----------------------- | ----------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Número de WhatsApp**  | `NEXT_PUBLIC_WHATSAPP_NUMBER` | **Fornecido**              | O número vive só em `.env.local` (não versionado). **Falta configurá-lo nas variáveis de ambiente do Netlify** antes do deploy. Nunca copie o número para código, docs ou commits. Sem a variável, o formulário valida, monta a mensagem e oferece copiá-la ou abrir o Direct do Instagram; o botão flutuante não aparece; nenhuma URL `wa.me` inválida é gerada. |
-| **Domínio / canonical** | `NEXT_PUBLIC_SITE_URL`        | **Pendente**               | Sem `metadataBase` absoluto e sem canonical. Bloqueia a imagem OG (§2.8). Nenhum domínio inventado.                                                                                                                                                                                                                                                               |
-| **E-mail profissional** | `NEXT_PUBLIC_CONTACT_EMAIL`   | **Pendente** (será criado) | O rodapé **não exibe** canal de e-mail. Nenhum endereço fictício.                                                                                                                                                                                                                                                                                                 |
-| **Depoimentos reais**   | —                             | Sem conteúdo               | Nenhuma seção de depoimento é renderizada (`testimonialsEnabled = false`). Só será construída com textos reais e aprovados.                                                                                                                                                                                                                                       |
+| Pendência               | Variável                      | Estado (2026-12-15)        | Comportamento                                                                                                                                                                                                                                                                                                                                                                               |
+| ----------------------- | ----------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Número de WhatsApp**  | `NEXT_PUBLIC_WHATSAPP_NUMBER` | **Fornecido**              | O número vive só em `.env.local` (não versionado) e no secret `NEXT_PUBLIC_WHATSAPP_NUMBER` do GitHub Actions; sem o secret, o deploy para e não publica. Nunca copie o número para código, docs ou commits. Sem a variável, o formulário valida, monta a mensagem e oferece copiá-la ou abrir o Direct do Instagram; o botão flutuante não aparece; nenhuma URL `wa.me` inválida é gerada. |
+| **Domínio / canonical** | `NEXT_PUBLIC_SITE_URL`        | **Fornecido**              | `https://ramostecnologia.net`, definido no workflow de deploy. `metadataBase` e canonical absolutos. A imagem OG (§2.8) deixou de depender do domínio, mas ainda não foi feita (Fase 3).                                                                                                                                                                                                    |
+| **E-mail profissional** | `NEXT_PUBLIC_CONTACT_EMAIL`   | **Pendente** (será criado) | O rodapé **não exibe** canal de e-mail. Nenhum endereço fictício.                                                                                                                                                                                                                                                                                                                           |
+| **Depoimentos reais**   | —                             | Sem conteúdo               | Nenhuma seção de depoimento é renderizada (`testimonialsEnabled = false`). Só será construída com textos reais e aprovados.                                                                                                                                                                                                                                                                 |
 
-O `.env.example` ainda descreve o número de WhatsApp como "não fornecido". Isso é só o
-comentário do exemplo; o arquivo não deve receber o valor real.
+O `.env.example` só documenta as variáveis; ele nunca recebe valores reais.
 
 ---
 

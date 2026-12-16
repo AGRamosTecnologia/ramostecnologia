@@ -17,10 +17,17 @@
 - **Lint:** `npm run lint`
 - **Typecheck:** `npm run typecheck`
 - **Formatter:** `npm run format` / `npm run format:check`
-- **Build:** `npm run build`
+- **Build:** `npm run build` (export estático em `out/`, por `output: "export"`)
 - **Auditoria de motion:** `npm run audit:motion`
 - **Testes:** não há suíte automatizada nesta fase. Não invente um comando de teste;
   se criar testes, registre o script real aqui.
+- **Hospedagem (desde 2026-12-15):** Hostinger, como site estático em `public_html` de
+  `ramostecnologia.net`. Redirecionamentos e cache vivem em `public/.htaccess`,
+  `public/videos/.htaccess` e `public/brand/.htaccess` (`headers()` do Next não vale no
+  export estático). DNS na Cloudflare, em "Somente DNS". Registro completo em
+  `docs/V2-DIAGNOSTICO-FINAL.md` §10, "Hospedagem".
+- **Deploy:** automático a cada push no `main`, por `.github/workflows/deploy-hostinger.yml`
+  (build no GitHub Actions + FTP com TLS). **Push no `main` publica o site.**
 
 Detecte e respeite a stack, a arquitetura e os componentes realmente existentes.
 Não substitua tecnologias nem altere APIs públicas sem necessidade e autorização.
@@ -77,15 +84,16 @@ Estes dados são verificados. Não altere, não expanda, não "melhore" com info
 
 ### Dados de contato e pendências (não invente substitutos)
 
-| Dado                | Estado                                     | Onde vive                     |
-| ------------------- | ------------------------------------------ | ----------------------------- |
-| Número de WhatsApp  | **fornecido** (2026-12-15)                 | `NEXT_PUBLIC_WHATSAPP_NUMBER` |
-| Domínio / canonical | **não fornecido**                          | `NEXT_PUBLIC_SITE_URL`        |
-| E-mail profissional | **ainda será criado**                      | `NEXT_PUBLIC_CONTACT_EMAIL`   |
-| Direct do Instagram | alternativa de contato quando não há envio | `src/content/site.ts`         |
+| Dado                | Estado                                            | Onde vive                     |
+| ------------------- | ------------------------------------------------- | ----------------------------- |
+| Número de WhatsApp  | **fornecido** (2026-12-15)                        | `NEXT_PUBLIC_WHATSAPP_NUMBER` |
+| Domínio / canonical | **fornecido** (2026-12-15): `ramostecnologia.net` | `NEXT_PUBLIC_SITE_URL`        |
+| E-mail profissional | **ainda será criado**                             | `NEXT_PUBLIC_CONTACT_EMAIL`   |
+| Direct do Instagram | alternativa de contato quando não há envio        | `src/content/site.ts`         |
 
-O número real vive só em `.env.local` (não versionado) e precisa ser configurado também nas
-variáveis de ambiente do deploy (Netlify). Não o copie para código, docs ou commits.
+O número real vive só em `.env.local` (não versionado) e no secret `NEXT_PUBLIC_WHATSAPP_NUMBER`
+do GitHub Actions, que o deploy usa no build. Não o copie para código, docs ou commits.
+O domínio entra no build pelo workflow de deploy e, localmente, pelo `.env.local`.
 
 Quando uma variável está vazia, o site degrada com segurança: o formulário permanece
 funcional e validável e, em vez de enviar, monta a mensagem e oferece copiá-la ou abrir o
@@ -304,6 +312,7 @@ componentes isolados.
 - Não altere `.mcp.json`, credenciais, skills instaladas ou configurações globais da máquina.
 - Não instale dependência de produção sem justificar a necessidade.
 - Não publique o repositório, não faça push e não faça deploy sem autorização expressa.
+  Lembre que push no `main` dispara o deploy na Hostinger.
 - Não execute comandos destrutivos.
 
 ## 13. Qualidade antes da entrega
