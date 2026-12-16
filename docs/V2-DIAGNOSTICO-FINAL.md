@@ -428,6 +428,8 @@ A zona não tinha MX nem TXT, então nenhum registro de e-mail ou verificação 
 
 **Validado no domínio:** HTTPS na raiz e no `www`, com certificado válido para os dois; `http://` e `www` terminam em `https://ramostecnologia.net/` por 301; canonical e `og:url` com o domínio; vídeos com 30 dias de cache, `video/mp4` e requisição parcial (206); `/brand/` com 30 dias; JS com um ano, `immutable`; HTML revalida; caminho inexistente → `404.html` com status 404; Hero com vídeo e scrub, capa do portfólio, formulário em modo WhatsApp com `wa.me` válido; console limpo (Chrome desktop).
 
-**Não validado:** o primeiro deploy pelo GitHub Actions (depende dos secrets e roda no push desta migração); o `lftp` em si, que não existe nesta máquina; aparelhos reais e o navegador interno do Instagram.
+**Deploy automático validado (2026-12-16):** com os 4 secrets cadastrados, o run do commit `5b2bad9` passou em todos os passos. A conta FTP abre direto em `public_html` (o log mostra "Enviando para ./"); foram enviados 62 arquivos e removidos só os JS e CSS do build anterior. O site no ar passou a ser o build do GitHub Actions, com HTTPS, redirecionamento do `www`, canonical, `wa.me` válido, vídeo do Hero e capa do portfólio, e console limpo.
+
+**Não validado:** aparelhos reais e o navegador interno do Instagram.
 
 **Risco aceito no deploy:** o FTP da Hostinger mostra um certificado `*.hstgr.io` e é acessado pelo IP, sem nome DNS que bata com o certificado. O workflow verifica a cadeia, mas não o nome. Isso barra certificado autoassinado, mas não quem esteja no caminho de rede com um certificado válido de outro nome. A alternativa mais forte é SFTP com chave de host fixada, que exige ligar o SSH no plano inteiro (decisão do dono, ainda não tomada).
