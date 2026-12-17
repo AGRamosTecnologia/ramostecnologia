@@ -20,6 +20,7 @@ import { useLayoutEffect, useRef } from "react";
 import { useContact } from "@/components/providers/contact-provider";
 import { ArrowRight } from "@/components/ui/icons";
 import { services } from "@/content/services";
+import { ui } from "@/content/ui";
 import { gsap, MEDIA, type MediaConditions } from "@/lib/gsap";
 
 export function Services() {
@@ -126,9 +127,9 @@ export function Services() {
       <div data-stack-frame className="rt-stack-frame">
         <div className="rt-container rt-stack-inner">
           <header className="rt-stack-header">
-            <p className="rt-eyebrow">Serviços</p>
+            <p className="rt-eyebrow">{ui.services.eyebrow}</p>
             <h2 id="services-title" className="rt-section-title mt-4">
-              O que a Ramos Tecnologia desenvolve
+              {ui.services.title}
             </h2>
           </header>
 
@@ -147,7 +148,7 @@ export function Services() {
                       {String(index + 1).padStart(2, "0")}
                     </span>
                     <span className="rt-eyebrow shrink-0">
-                      {index + 1} / {services.length}
+                      {ui.services.counter(index + 1, services.length)}
                     </span>
                   </div>
 
@@ -168,7 +169,8 @@ export function Services() {
                     onClick={(event) => openService(service.id, event.currentTarget)}
                     className="rt-btn rt-btn-secondary mt-8 self-start"
                   >
-                    Ver detalhes de {service.name}
+                    {ui.services.details}
+                    <span className="sr-only"> {ui.services.detailsTarget(service.name)}</span>
                     <ArrowRight size={18} />
                   </button>
                 </div>

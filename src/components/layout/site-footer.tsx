@@ -15,6 +15,7 @@ import { brandSymbol } from "@/config/brand";
 import { contactEmail } from "@/config/env";
 import { services, supportServices } from "@/content/services";
 import { commercialTerms, company, navLinks, socialLinks } from "@/content/site";
+import { ui } from "@/content/ui";
 
 export function SiteFooter() {
   const year = new Date().getFullYear();
@@ -41,7 +42,7 @@ export function SiteFooter() {
           </div>
 
           <div className="lg:col-span-3">
-            <h2 className="rt-eyebrow mb-4">Serviços</h2>
+            <h2 className="rt-eyebrow mb-4">{ui.footer.servicesTitle}</h2>
             <ul className="flex flex-col gap-2 text-[0.9375rem] text-[var(--color-ink-muted)]">
               {services.map((service) => (
                 <li key={service.id}>{service.name}</li>
@@ -53,7 +54,7 @@ export function SiteFooter() {
           </div>
 
           <div className="lg:col-span-2">
-            <h2 className="rt-eyebrow mb-4">Navegar</h2>
+            <h2 className="rt-eyebrow mb-4">{ui.footer.navTitle}</h2>
             <ul className="flex flex-col gap-2 text-[0.9375rem]">
               {navLinks.map((link) => (
                 <li key={link.id}>
@@ -66,7 +67,7 @@ export function SiteFooter() {
           </div>
 
           <div className="lg:col-span-3">
-            <h2 className="rt-eyebrow mb-4">Contato</h2>
+            <h2 className="rt-eyebrow mb-4">{ui.footer.contactTitle}</h2>
 
             <ul className="flex flex-col gap-3 text-[0.9375rem]">
               {socialLinks.map((link) => (
@@ -93,7 +94,7 @@ export function SiteFooter() {
               ) : null}
             </ul>
 
-            <h2 className="rt-eyebrow mt-8 mb-4">Condições</h2>
+            <h2 className="rt-eyebrow mt-8 mb-4">{ui.footer.termsTitle}</h2>
             <ul className="flex flex-col gap-2 text-[0.875rem] text-[var(--color-ink-dim)]">
               {commercialTerms.map((term) => (
                 <li key={term.id}>{term.label}</li>
@@ -103,10 +104,8 @@ export function SiteFooter() {
         </div>
 
         <div className="mt-14 flex flex-col gap-2 border-t border-[var(--rt-line)] pt-6 text-[0.8125rem] text-[var(--color-ink-dim)] sm:flex-row sm:items-center sm:justify-between">
-          <p>
-            © {year} {company.name}
-          </p>
-          <p>Desenvolvido por Ana Luz e Paulo Luz</p>
+          <p>{ui.footer.copyright(year)}</p>
+          <p>{ui.footer.credit}</p>
         </div>
       </div>
     </footer>

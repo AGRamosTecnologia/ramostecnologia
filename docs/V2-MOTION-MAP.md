@@ -181,27 +181,34 @@ depois da hidratação nos 5 tamanhos medidos; CLS 0 com CPU 6x (build e `next d
 
 ### 3.4 Faixa de posicionamento — _respiro_
 
-> **Estado em 2026-12-15: a seção não existe no código.** `src/app/page.tsx` não a renderiza.
-> O contrato abaixo vale para quando ela for criada (Fase 4).
+> **Fase 4 (2026-12-17): criada.** Código: `src/components/sections/positioning/positioning.tsx`
+> (Server Component) e `positioning-list.tsx` (client, só a revelação). Um único `gsap.fromTo`
+> sobre os 5 itens, dentro de `gsap.matchMedia()` escopado à lista, com `mm.revert()` no
+> unmount. Sem JS, ou antes da hidratação, os itens já estão visíveis: o estado oculto só é
+> aplicado pelo GSAP. Sem pin; a faixa não é coberta pela entrada do pin dos Serviços.
+> Pendente para a Fase 5: easing `power2.out` → família expo do MASTER §6.
 
-| Campo                   | Valor                                                                                                              |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| **Propósito narrativo** | Pausa entre cenas intensas, sem perder o ritmo.                                                                    |
-| **Trigger**             | `start: "top 85%"`, `once: true`                                                                                   |
-| **Entrada**             | Revelação progressiva, `x: 24 → 0`, `autoAlpha 0 → 1`, stagger `0.08`.                                             |
-| **Técnica**             | Tween único sobre o grupo. **Sem marquee infinito** — a faixa é adjacente a conteúdo relevante e precisa ser lida. |
-| **Duração**             | `600ms`.                                                                                                           |
-| **Replay**              | Não (`once: true`).                                                                                                |
-| **Mobile**              | `x: 12`, stagger `0.05`.                                                                                           |
-| **Reduced motion**      | Conteúdo visível imediatamente, sem tween.                                                                         |
-| **Cleanup**             | `mm.revert()`.                                                                                                     |
+| Campo                   | Valor                                                                                                                              |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| **Propósito narrativo** | Pausa entre cenas intensas, sem perder o ritmo.                                                                                    |
+| **Trigger**             | `start: "top 85%"`, `once: true`                                                                                                   |
+| **Entrada**             | Revelação progressiva, `x: 24 → 0`, `opacity 0 → 1` (não `autoAlpha`: os itens ficam na árvore de acessibilidade), stagger `0.08`. |
+| **Técnica**             | Tween único sobre o grupo. **Sem marquee infinito** — a faixa é adjacente a conteúdo relevante e precisa ser lida.                 |
+| **Duração**             | `600ms`.                                                                                                                           |
+| **Replay**              | Não (`once: true`).                                                                                                                |
+| **Mobile**              | `x: 12`, stagger `0.05`.                                                                                                           |
+| **Reduced motion**      | Conteúdo visível imediatamente, sem tween.                                                                                         |
+| **Cleanup**             | `mm.revert()`.                                                                                                                     |
 
 ---
 
 ### 3.5 Serviços — **efeito-assinatura 2**
 
-Código: `src/components/sections/services/services.tsx`. Hoje são **6 cards**. O 7º (redes
-sociais, decisão D1) entra na Fase 4; a distância se recalcula sozinha pelo número de cards.
+Código: `src/components/sections/services/services.tsx`. **7 cards desde a Fase 4** (o 7º é
+"Gerenciamento de redes sociais", decisão D1); a distância se recalcula sozinha pelo número de
+cards (581%), e o "N / 7" vem de `services.length`. O botão "Ver detalhes de …" do 7º card
+quebra em 3 linhas a 360px; o `line-height` e o `padding-block` do botão foram ajustados para
+ele não encostar na borda (em uma linha continua com 48px).
 
 | Campo                   | Valor                                                                                                                                                                                                                                                                                                                   |
 | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -275,8 +282,11 @@ acompanhada em tempo de execução (`change` do `MediaQueryList`): ligada, a cap
 ### 3.8 Ramos Tecnologia · Fundadores · Suporte
 
 > **2026-12-15:** estas seções **não usam GSAP**. Usam o componente `Reveal`
-> (`src/components/ui/reveal.tsx`): IntersectionObserver + transição CSS. A seção
-> "Manutenção/Hospedagem/Domínio/Suporte" **não existe no código** (Fase 4).
+> (`src/components/ui/reveal.tsx`): IntersectionObserver + transição CSS.
+> **Fase 4 (2026-12-17):** a seção "Manutenção, hospedagem, domínio e suporte"
+> (`src/components/sections/support/`, entre Fundadores e FAQ) foi criada com o mesmo `Reveal`.
+> O CTA de cada item (`support-cta.tsx`, o único trecho client) abre o formulário com o serviço
+> já selecionado e devolve o foco ao botão.
 
 | Campo                   | Valor                                                                                                                                                                                                     |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

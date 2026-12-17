@@ -50,6 +50,7 @@ import { ArrowDown, ArrowRight } from "@/components/ui/icons";
 import { InlineScript } from "@/components/ui/inline-script";
 import { company } from "@/content/site";
 import { heroBeats, heroValueLine, type HeroBeat } from "@/content/narrative";
+import { ui } from "@/content/ui";
 import {
   gsap,
   MEDIA,
@@ -134,7 +135,8 @@ function HeroBeatBlock({ beat, index }: { beat: HeroBeat; index: number }) {
         {beat.lines.map((line) => (
           <span key={line} className="block overflow-hidden">
             <span data-hero-line className="block">
-              {line}
+              {/* Espaco final: sem ele o textContent cola as linhas. */}
+              {line}{" "}
             </span>
           </span>
         ))}
@@ -475,7 +477,7 @@ export function Hero() {
       data-hero=""
       data-scene="flow"
       className="rt-hero"
-      aria-label="Apresentação da Ramos Tecnologia"
+      aria-label={ui.hero.regionLabel}
       // O script de boot troca `data-scene` antes da hidratacao; o DOM vence.
       suppressHydrationWarning
     >
@@ -513,14 +515,14 @@ export function Hero() {
               onClick={(event) => openForm(undefined, { returnFocus: event.currentTarget })}
               className="rt-btn rt-btn-primary"
             >
-              Solicitar um projeto
+              {ui.hero.cta}
               <ArrowRight size={18} />
             </button>
 
             {/* Indicador de rolagem — NAO e botao, NAO e link, sem href e sem
                 cursor de ponteiro. So convida a continuar rolando. */}
             <p data-hero-scrollhint className="rt-hero-scrollhint" aria-hidden>
-              <span>Conhecer nossos projetos</span>
+              <span>{ui.hero.scrollHint}</span>
               <ArrowDown size={16} data-ambient-motion className="rt-hero-scrollhint-arrow" />
             </p>
           </div>
@@ -538,7 +540,7 @@ export function Hero() {
 
         <p data-hero-cue className="rt-hero-cue" aria-hidden>
           <ArrowDown size={18} />
-          <span>Role para continuar</span>
+          <span>{ui.hero.scrollCue}</span>
         </p>
       </div>
     </section>

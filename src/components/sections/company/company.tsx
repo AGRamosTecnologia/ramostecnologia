@@ -10,6 +10,7 @@
 
 import { Reveal, RevealRoot } from "@/components/ui/reveal";
 import { company, companyPillars } from "@/content/site";
+import { ui } from "@/content/ui";
 
 export function Company() {
   return (
@@ -17,15 +18,12 @@ export function Company() {
       <RevealRoot className="rt-container">
         <div className="grid gap-12 lg:grid-cols-12 lg:gap-16">
           <Reveal className="lg:col-span-5">
-            <p className="rt-eyebrow">A empresa</p>
+            <p className="rt-eyebrow">{ui.company.eyebrow}</p>
             <div className="rt-rule-gold mt-4 mb-6" />
             <h2 id="company-title" className="rt-section-title">
               {company.name}
             </h2>
-            <p className="rt-lead mt-5">
-              {company.shortDescription} {company.coverage}, com contato direto entre você e
-              quem desenvolve.
-            </p>
+            <p className="rt-lead mt-5">{ui.company.lead}</p>
           </Reveal>
 
           <div className="lg:col-span-7">

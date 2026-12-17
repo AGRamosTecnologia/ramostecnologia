@@ -16,10 +16,14 @@ export const locale = "pt-BR" as const;
 
 export const company = {
   name: "Ramos Tecnologia",
-  /** Descricao curta e verdadeira. Usada em metadata e no rodape. */
+  /** Assinatura da marca. Rodape, momento final do Hero e `slogan` do JSON-LD. */
   tagline: "Transformamos desafios em experiências digitais.",
+  /**
+   * Descricao curta e verdadeira: meta description (com `coverage`), rodape e
+   * secao "A empresa". Somada a `coverage`, fica em ate ~155 caracteres.
+   */
   shortDescription:
-    "Estúdio digital que desenvolve landing pages, sites institucionais, sistemas web, aplicativos, bots e automações sob medida.",
+    "Estúdio digital que desenvolve sites, landing pages, sistemas, aplicativos, bots e automações, e gerencia redes sociais.",
   /** Atendimento atual, sem exagero de alcance. */
   coverage: "Atendimento em todo o Brasil",
 } as const;
@@ -50,6 +54,9 @@ export const founders = [
 
 export type Founder = (typeof founders)[number];
 
+/** "Ana Luz e Paulo Luz", na ordem de `founders`. Use em vez de repetir os nomes. */
+export const founderNames = founders.map((founder) => founder.name).join(" e ");
+
 /**
  * Canais externos reais e verificados.
  * WhatsApp, e-mail e dominio NAO estao aqui: dependem de configuracao por
@@ -77,6 +84,7 @@ export const commercialTerms = [
   { id: "pix", label: "Pagamento por Pix" },
   { id: "card", label: "Pagamento por cartão" },
   { id: "deadline", label: "Prazo variável conforme o projeto" },
+  { id: "hosting", label: "Hospedagem gratuita por 12 meses" },
   { id: "support", label: "Suporte continuado mediante assinatura mensal" },
 ] as const;
 
@@ -104,14 +112,25 @@ export const companyPillars = [
     id: "deliver",
     title: "Entrega coerente com o negócio",
     description:
-      "A solução publicada corresponde ao que a sua empresa faz e ao valor que ela entrega.",
+      "O projeto é construído conforme o que você informa na reunião e testado antes de ir ao ar.",
   },
   {
     id: "contact",
     title: "Contato direto com o cliente",
-    description:
-      "Você fala com quem desenvolve. Não há camada intermediária entre a sua necessidade e o código.",
+    description: `${founderNames} cuidam do projeto do primeiro contato à publicação.`,
   },
+] as const;
+
+/**
+ * Faixa de posicionamento (respiro entre "Dores e Transformação" e
+ * "Serviços"). Somente estes cinco pontos, definidos no Storyboard (cena 04).
+ */
+export const positioningPoints = [
+  { id: "brasil", label: "Atendimento remoto em todo o Brasil" },
+  { id: "sob-medida", label: "Desenvolvimento sob medida" },
+  { id: "contato", label: "Contato direto com quem desenvolve" },
+  { id: "telas", label: "Projetos para celular, tablet e computador" },
+  { id: "evolucao", label: "Soluções preparadas para evoluir" },
 ] as const;
 
 /** Ancoras da navegacao. `id` corresponde ao `id` da seção no DOM. */

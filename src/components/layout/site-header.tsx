@@ -17,6 +17,7 @@ import { useContact } from "@/components/providers/contact-provider";
 import { Close, Menu } from "@/components/ui/icons";
 import { brandSymbol } from "@/config/brand";
 import { company, navLinks } from "@/content/site";
+import { ui } from "@/content/ui";
 import { gsap, ScrollTrigger } from "@/lib/gsap";
 import { lockScroll } from "@/lib/scroll-lock";
 
@@ -90,7 +91,7 @@ export function SiteHeader() {
           <span className="rt-wordmark-name">{company.name}</span>
         </a>
 
-        <nav aria-label="Navegação principal" className="rt-nav">
+        <nav aria-label={ui.header.navLabel} className="rt-nav">
           {navLinks.map((link) => (
             <a key={link.id} href={`#${link.id}`} className="rt-nav-link">
               {link.label}
@@ -106,8 +107,8 @@ export function SiteHeader() {
             onClick={(event) => openForm(undefined, { returnFocus: event.currentTarget })}
             className="rt-btn rt-btn-primary rt-header-cta"
           >
-            <span className="md:hidden">Solicitar projeto</span>
-            <span className="hidden md:inline">Solicitar um projeto</span>
+            <span className="md:hidden">{ui.header.ctaShort}</span>
+            <span className="hidden md:inline">{ui.header.cta}</span>
           </button>
 
           <button
@@ -116,7 +117,7 @@ export function SiteHeader() {
             onClick={() => setMenuOpen((open) => !open)}
             aria-expanded={menuOpen}
             aria-controls="rt-mobile-menu"
-            aria-label={menuOpen ? "Fechar menu" : "Abrir menu"}
+            aria-label={menuOpen ? ui.header.closeMenu : ui.header.openMenu}
             className="grid h-11 w-11 cursor-pointer place-items-center rounded-[10px] border border-[var(--rt-line)] text-[var(--color-ink)] lg:hidden"
           >
             {menuOpen ? <Close /> : <Menu />}
@@ -133,7 +134,7 @@ export function SiteHeader() {
         className="rt-mobile-menu"
         hidden={!menuOpen}
       >
-        <nav aria-label="Navegação principal (celular)" className="flex flex-col">
+        <nav aria-label={ui.header.mobileNavLabel} className="flex flex-col">
           {navLinks.map((link) => (
             <a
               key={link.id}
@@ -156,7 +157,7 @@ export function SiteHeader() {
           }}
           className="rt-btn rt-btn-primary mt-8 w-full"
         >
-          Solicitar um projeto
+          {ui.header.cta}
         </button>
       </div>
     </header>

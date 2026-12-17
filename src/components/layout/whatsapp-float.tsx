@@ -16,14 +16,13 @@
 
 import { WhatsApp } from "@/components/ui/icons";
 import { isWhatsappConfigured, whatsappNumber } from "@/config/env";
+import { ui } from "@/content/ui";
 import { openExternal, prefersSameTab } from "@/lib/open-external";
 
 export function WhatsappFloat() {
   if (!isWhatsappConfigured || !whatsappNumber) return null;
 
-  const message = encodeURIComponent(
-    "Olá! Vim pelo site da Ramos Tecnologia e gostaria de conversar sobre um projeto.",
-  );
+  const message = encodeURIComponent(ui.whatsappFloat.message);
 
   const href = `https://wa.me/${whatsappNumber}?text=${message}`;
 
@@ -38,7 +37,7 @@ export function WhatsappFloat() {
         openExternal(href);
       }}
       className="rt-wa-float"
-      aria-label="Conversar pelo WhatsApp"
+      aria-label={ui.whatsappFloat.label}
     >
       <span className="rt-wa-pulse" data-ambient-motion="" aria-hidden />
       <WhatsApp />

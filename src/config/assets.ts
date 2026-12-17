@@ -10,7 +10,12 @@
  * `status` para `"ready"` e confirme o `alt`. Nenhum componente precisa mudar.
  *
  * Inventario completo e instrucoes: `docs/V2-ASSETS-PENDING.md`.
+ *
+ * Todo `alt` aqui chega a interface (leitor de tela): portugues acentuado, e
+ * nomes de pessoas e da empresa derivados de `src/content/site.ts`.
  */
+
+import { company, founderNames } from "@/content/site";
 
 /** Tratamento visual do fallback abstrato. Nao ha um estilo "generico". */
 export type FallbackKind =
@@ -48,7 +53,7 @@ export const assets = {
       ratioLabel: "16:9",
       status: "pending",
       fallback: "deep-field",
-      alt: "Composicao atmosferica da Ramos Tecnologia",
+      alt: `Composição atmosférica da ${company.name}`,
     }),
     /**
      * Slot generico de video do Hero.
@@ -63,7 +68,7 @@ export const assets = {
       ratioLabel: "16:9",
       status: "pending",
       fallback: "deep-field",
-      alt: "Video atmosferico da Ramos Tecnologia",
+      alt: `Vídeo atmosférico da ${company.name}`,
     }),
   },
   founders: {
@@ -87,7 +92,7 @@ export const assets = {
       ratioLabel: "16:10",
       status: "pending",
       fallback: "portrait-frame",
-      alt: "Ana Luz e Paulo Luz, fundadores e desenvolvedores da Ramos Tecnologia",
+      alt: `${founderNames}, fundadores e desenvolvedores da ${company.name}`,
     }),
   },
   projects: {
@@ -97,7 +102,7 @@ export const assets = {
       ratioLabel: "16:10",
       status: "pending",
       fallback: "project-frame",
-      alt: "Landing page de Elisangela Neri — Fisioterapia & Pilates",
+      alt: "Landing page de Elisângela Neri — Fisioterapia & Pilates",
     }),
     "douglas-brito": slot({
       path: "/media/projects/douglas-brito",
@@ -115,7 +120,7 @@ export const assets = {
       ratioLabel: "21:9",
       status: "pending",
       fallback: "deep-field",
-      alt: "Atmosfera de fechamento da Ramos Tecnologia",
+      alt: `Atmosfera de fechamento da ${company.name}`,
     }),
   },
   /* Open Graph: nao e mais slot de midia. A imagem e gerada no build por

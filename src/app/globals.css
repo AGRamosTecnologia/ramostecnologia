@@ -491,6 +491,15 @@
     transform: none;
   }
 
+  /* Foco sempre visivel (CLAUDE.md §10): se o Tab chega a um controle dentro
+     de um bloco ainda nao revelado, o bloco aparece na hora, sem esperar a
+     transicao nem o IntersectionObserver. */
+  [data-reveal-root][data-motion-ready="true"] [data-reveal]:focus-within {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
   /* ==========================================================================
      Placeholders abstratos de marca
      Composicoes CSS. Nao ha imagem, nao ha IA, nao ha banco de imagens.
@@ -1354,6 +1363,109 @@
   }
 
   /* ==========================================================================
+     Faixa de posicionamento — RESPIRO entre "O que muda" e Servicos
+     Faixa baixa em banda propria (navy-800 entre duas cenas navy-900), com o
+     rotulo de um lado e os cinco pontos do outro. Celular: lista vertical,
+     sem rolagem horizontal. Itens diferenciados por indice e conteudo, sem
+     pills, sem cards e sem borda azul. Motion: MOTION-MAP §3.4.
+     ========================================================================== */
+
+  .rt-positioning {
+    position: relative;
+    padding-block: var(--section-rhythm-tight);
+    background: var(--color-navy-800);
+    border-block: 1px solid var(--rt-line);
+  }
+
+  .rt-positioning-inner {
+    display: grid;
+    gap: var(--space-lg);
+  }
+
+  /* O h2 usa o corpo de rotulo, um tom acima do eyebrow comum: e o nome da
+     secao, nao um titulo de cena. */
+  .rt-positioning-head h2 {
+    color: var(--color-ink-muted);
+  }
+
+  .rt-positioning-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+  }
+
+  .rt-positioning-item {
+    display: flex;
+    align-items: baseline;
+    gap: 0.875rem;
+    padding-block: 0.875rem;
+    border-top: 1px solid var(--rt-line);
+    min-width: 0;
+  }
+
+  .rt-positioning-index {
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: var(--fs-label);
+    letter-spacing: 0.12em;
+    color: var(--color-ink-dim);
+  }
+
+  .rt-positioning-label {
+    min-width: 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.0625rem, 1.35vw, 1.1875rem);
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--color-ink);
+    text-wrap: pretty;
+  }
+
+  /* Tablet: tres colunas (3 + 2), indice acima do texto. */
+  @media (min-width: 48rem) {
+    .rt-positioning-list {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      column-gap: var(--space-xl);
+    }
+
+    .rt-positioning-item {
+      flex-direction: column;
+      gap: 0.5rem;
+      padding-block: 1rem 1.25rem;
+    }
+  }
+
+  /* Notebook e desktop: os cinco pontos em uma unica linha, separados por
+     hairline vertical — a faixa horizontal baixa do Storyboard. */
+  @media (min-width: 64rem) {
+    .rt-positioning-list {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      column-gap: 0;
+    }
+
+    .rt-positioning-item {
+      padding: 0.25rem clamp(1rem, 1.6vw, 1.75rem);
+      border-top: 0;
+      border-left: 1px solid var(--rt-line);
+    }
+
+    .rt-positioning-item:first-child {
+      padding-left: 0;
+      border-left: 0;
+    }
+  }
+
+  /* Desktop largo: rotulo a esquerda, pontos a direita — assimetrico. */
+  @media (min-width: 80rem) {
+    .rt-positioning-inner {
+      grid-template-columns: 12rem minmax(0, 1fr);
+      gap: var(--space-3xl);
+      align-items: start;
+    }
+  }
+
+  /* ==========================================================================
      Serviços empilhados
      ========================================================================== */
 
@@ -1428,6 +1540,14 @@
     letter-spacing: -0.02em;
     margin-top: 1.5rem;
     text-wrap: balance;
+  }
+
+  /* "Ver detalhes de Gerenciamento de redes sociais" quebra em tres linhas a
+     360px: com o `line-height: 1` do `.rt-btn` as linhas encostavam na borda.
+     Em uma linha o alvo continua com os 48px do `.rt-btn`. */
+  .rt-stack-card-inner .rt-btn {
+    line-height: 1.25;
+    padding-block: 0.625rem;
   }
 
   .rt-stack-includes {
@@ -1793,6 +1913,96 @@
     .rt-founders {
       grid-template-columns: minmax(0, 57fr) minmax(17rem, 43fr);
       gap: var(--space-4xl);
+    }
+  }
+
+  /* ==========================================================================
+     Manutencao, hospedagem, dominio e suporte
+     Editorial e assimetrica, no tom de "A empresa": servicos em linhas com
+     hairline (nunca quatro cards identicos), CTA terciario por item.
+     ========================================================================== */
+
+  .rt-support {
+    background: var(--color-navy-800);
+  }
+
+  .rt-support-terms {
+    margin-top: var(--space-2xl);
+  }
+
+  .rt-support-terms ul {
+    list-style: none;
+    padding: 0;
+  }
+
+  .rt-support-terms li {
+    padding-block: 0.75rem;
+    border-top: 1px solid var(--rt-line);
+    font-size: var(--fs-sm);
+    color: var(--color-ink-muted);
+  }
+
+  .rt-support-terms li:last-child {
+    border-bottom: 1px solid var(--rt-line);
+  }
+
+  .rt-support-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .rt-support-item {
+    display: grid;
+    gap: 0.75rem;
+    padding-block: var(--space-xl);
+    border-top: 1px solid var(--rt-line);
+    min-width: 0;
+  }
+
+  .rt-support-item:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .rt-support-name {
+    font-family: var(--font-display);
+    font-size: var(--fs-h3);
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    color: var(--color-ink);
+  }
+
+  .rt-support-body {
+    min-width: 0;
+  }
+
+  /* Nome numa coluna estreita, texto e acao na larga. */
+  @media (min-width: 48rem) {
+    .rt-support-item {
+      grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
+      gap: var(--space-xl);
+    }
+  }
+
+  /* CTA terciario (MASTER §1.5): texto azul-claro sublinhado, alvo de 48px.
+     O primario fica para as acoes principais da pagina. */
+  .rt-support-cta {
+    margin-top: 0.75rem;
+    padding-inline: 0;
+    justify-content: flex-start;
+    text-align: left;
+    line-height: 1.3;
+    color: var(--color-blue-soft);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.3em;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .rt-support-cta:hover {
+      color: var(--color-ink);
     }
   }
 

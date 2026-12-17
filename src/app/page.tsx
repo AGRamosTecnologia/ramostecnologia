@@ -16,8 +16,10 @@ import { FinalCta } from "@/components/sections/final-cta/final-cta";
 import { Founders } from "@/components/sections/founders/founders";
 import { Hero } from "@/components/sections/hero/hero";
 import { Portfolio } from "@/components/sections/portfolio/portfolio";
+import { Positioning } from "@/components/sections/positioning/positioning";
 import { Process } from "@/components/sections/process/process";
 import { Services } from "@/components/sections/services/services";
+import { Support } from "@/components/sections/support/support";
 import { Transformation } from "@/components/sections/transformation/transformation";
 
 export default function Home() {
@@ -28,6 +30,9 @@ export default function Home() {
 
       {/* Ato III — transformacao */}
       <Transformation />
+
+      {/* RESPIRO curto — faixa de posicionamento, entre duas cenas intensas */}
+      <Positioning />
 
       {/* Ato IV — capacidade (PIN) */}
       <Services />
@@ -43,6 +48,7 @@ export default function Home() {
       <Founders />
 
       {/* Ato VII — continuidade e conversao */}
+      <Support />
       <Faq />
       <FinalCta />
     </>

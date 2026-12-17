@@ -25,6 +25,7 @@ import { Modal } from "@/components/ui/modal";
 import { isWhatsappConfigured } from "@/config/env";
 import { serviceOptions, type ServiceId } from "@/content/services";
 import { instagram } from "@/content/site";
+import { ui } from "@/content/ui";
 import { copyText, copyTextSync } from "@/lib/clipboard";
 import {
   openExternal,
@@ -90,50 +91,37 @@ const FIELD_ORDER: (keyof FormState)[] = [
   "consent",
 ];
 
-/** Mensagens dizem a causa e o proximo passo, nunca apenas "campo inválido". */
+/** Mensagens dizem a causa e o proximo passo (textos em `ui.form.errors`). */
 function validate(values: FormState): Errors {
   const errors: Errors = {};
+  const messages = ui.form.errors;
 
   if (values.name.trim().length < 2) {
-    errors.name = "Informe o seu nome para sabermos como te chamar.";
+    errors.name = messages.name;
   }
 
   if (!values.service) {
-    errors.service =
-      "Escolha o serviço mais próximo do que você precisa. Se não souber, selecione “Ainda não sei”.";
+    errors.service = messages.service;
   }
 
   if (values.description.trim().length < 20) {
-    errors.description =
-      "Descreva o que você precisa em pelo menos 20 caracteres. Quanto mais claro, mais direta será a resposta.";
+    errors.description = messages.description;
   }
 
   if (!values.schedule) {
-    errors.schedule = "Escolha um horário para sabermos quando falar com você.";
+    errors.schedule = messages.schedule;
   }
 
   if (!values.consent) {
-    errors.consent = "Precisamos da sua autorização para usar estas informações no contato.";
+    errors.consent = messages.consent;
   }
 
   return errors;
 }
 
 /** Estado da etapa 2 com numero. Afirma so o que o codigo sabe. */
-const WHATSAPP_STATUS: Record<ExternalOpenMode, { title: string; body: string }> = {
-  "same-tab": {
-    title: "Abrindo o WhatsApp com a sua mensagem.",
-    body: "Se ele não abrir, toque em “Abrir o WhatsApp”.",
-  },
-  "new-tab": {
-    title: "Abrimos uma nova aba para o WhatsApp.",
-    body: "Se ela não carregar, use o botão “Abrir o WhatsApp”.",
-  },
-  blocked: {
-    title: "O navegador impediu a abertura de uma nova aba.",
-    body: "Use o botão “Abrir o WhatsApp” para continuar. A mensagem já vai preenchida.",
-  },
-};
+const WHATSAPP_STATUS: Record<ExternalOpenMode, { title: string; body: string }> =
+  ui.form.ready.whatsappStatus;
 
 /** Caracteres por linha da previa num celular de 360px (16px, padding de 1rem). */
 const PREVIEW_CHARS_PER_LINE = 32;
@@ -155,28 +143,23 @@ function previewRows(message: string): number {
 
 /** Texto da regiao viva depois de copiar (e de abrir o Direct). */
 function copyFeedbackText(feedback: CopyFeedback): string {
-  const manual = feedback.touch
-    ? "Toque e segure no texto da mensagem, escolha Selecionar tudo e depois Copiar."
-    : "Selecione o texto da mensagem e copie com Ctrl+C (Cmd+C no Mac).";
+  const text = ui.form.copyFeedback;
+  const manual = feedback.touch ? text.manualTouch : text.manualDesktop;
 
-  const copy = feedback.copied
-    ? "Mensagem copiada."
-    : `Não foi possível copiar automaticamente. ${manual}`;
+  const copy = feedback.copied ? text.copied : text.failed(manual);
 
   switch (feedback.direct) {
     case null:
       if (!feedback.copied) return copy;
-      return feedback.hasWhatsapp
-        ? `${copy} No WhatsApp, ela já vai preenchida.`
-        : `${copy} Abra o Direct do Instagram e cole na conversa.`;
+      return feedback.hasWhatsapp ? text.withWhatsapp(copy) : text.pasteInDirect(copy);
     case "skipped":
-      return `${copy} Depois, abra o Direct pelo link abaixo e cole na conversa.`;
+      return text.directSkipped(copy);
     case "same-tab":
-      return `${copy} Abrindo o Direct do Instagram: cole a mensagem na conversa.`;
+      return text.directSameTab(copy);
     case "new-tab":
-      return `${copy} Abrimos uma nova aba para o Direct do Instagram: cole a mensagem na conversa.`;
+      return text.directNewTab(copy);
     case "blocked":
-      return `${copy} O navegador impediu a nova aba do Direct. Use o link abaixo.`;
+      return text.directBlocked(copy);
   }
 }
 
@@ -352,7 +335,7 @@ export function ProjectFormModal({
       {ready.url ? (
         <a href={ready.url} {...whatsappLinkTarget} className="rt-btn rt-btn-primary sm:flex-1">
           <WhatsApp size={18} />
-          Abrir o WhatsApp
+          {ui.form.actions.openWhatsapp}
         </a>
       ) : (
         <button
@@ -361,7 +344,7 @@ export function ProjectFormModal({
           className="rt-btn rt-btn-primary sm:flex-1"
         >
           {copyFeedback?.copied ? <Check /> : <Copy />}
-          {copyFeedback?.copied ? "Mensagem copiada" : "Copiar mensagem"}
+          {copyFeedback?.copied ? ui.form.actions.messageCopied : ui.form.actions.copyMessage}
         </button>
       )}
 
@@ -371,21 +354,21 @@ export function ProjectFormModal({
         className="rt-btn rt-btn-secondary sm:flex-1"
       >
         <Instagram size={18} />
-        Copiar e abrir o Direct
+        {ui.form.actions.copyAndOpenDirect}
       </button>
 
       <button type="button" onClick={backToForm} className="rt-btn rt-btn-ghost">
-        Voltar e editar
+        {ui.form.actions.backToEdit}
       </button>
     </div>
   ) : (
     <div className="flex w-full flex-col gap-3 sm:flex-row">
       <button type="submit" form="rt-contact-form" className="rt-btn rt-btn-primary flex-1">
         {isWhatsappConfigured ? <WhatsApp size={18} /> : null}
-        {isWhatsappConfigured ? "Enviar pelo WhatsApp" : "Preparar mensagem"}
+        {isWhatsappConfigured ? ui.form.actions.sendWhatsapp : ui.form.actions.prepareMessage}
       </button>
       <button type="button" onClick={onClose} className="rt-btn rt-btn-secondary">
-        Cancelar
+        {ui.form.actions.cancel}
       </button>
     </div>
   );
@@ -398,8 +381,8 @@ export function ProjectFormModal({
       open={open}
       onClose={onClose}
       returnFocus={returnFocus}
-      eyebrow="Solicitar um projeto"
-      title="Conte o que a sua empresa precisa"
+      eyebrow={ui.form.eyebrow}
+      title={ui.form.title}
       footer={footer}
     >
       {ready ? (
@@ -411,7 +394,7 @@ export function ProjectFormModal({
               aria-describedby="rt-ready-status"
               className="font-[family-name:var(--font-display)] text-[1.25rem] leading-tight text-[var(--color-ink)]"
             >
-              Mensagem pronta
+              {ui.form.ready.title}
             </h3>
 
             <div
@@ -430,12 +413,10 @@ export function ProjectFormModal({
               )}
               <div className="text-[0.9375rem] leading-snug">
                 <p className="font-medium text-[var(--color-ink)]">
-                  {status ? status.title : "O WhatsApp ainda não está disponível por aqui."}
+                  {status ? status.title : ui.form.ready.unavailable.title}
                 </p>
                 <p className="mt-1 text-[var(--color-ink-muted)]">
-                  {status
-                    ? status.body
-                    : `Copie a mensagem e envie pelo Direct do Instagram ${instagram.handle}. O Direct abre sem texto: cole a mensagem na conversa.`}
+                  {status ? status.body : ui.form.ready.unavailable.body}
                 </p>
               </div>
             </div>
@@ -467,7 +448,7 @@ export function ProjectFormModal({
                   : {})}
                 className="rt-link self-start"
               >
-                Abrir o Direct do Instagram {instagram.handle}
+                {ui.form.ready.openDirectLink}
               </a>
             ) : null}
 
@@ -476,7 +457,7 @@ export function ProjectFormModal({
                 htmlFor="rt-message-preview"
                 className="text-[0.875rem] font-medium text-[var(--color-ink)]"
               >
-                Prévia da mensagem
+                {ui.form.ready.previewLabel}
               </label>
               {/* Somente leitura e rotulada: a selecao do celular fica restrita
                   ao campo. `field-sizing: content` cresce com o texto (sem
@@ -503,9 +484,7 @@ export function ProjectFormModal({
           className="flex flex-col gap-5"
         >
           <p className="rt-prose text-[0.9375rem]">
-            {isWhatsappConfigured
-              ? "Preencha os campos abaixo. A mensagem é montada automaticamente e enviada pelo WhatsApp — você revisa antes de enviar."
-              : "Preencha os campos abaixo. A mensagem é montada automaticamente para você copiar ou enviar pelo Direct do Instagram."}
+            {isWhatsappConfigured ? ui.form.intro.withWhatsapp : ui.form.intro.withoutWhatsapp}
           </p>
 
           {/* Canal indisponivel: aviso curto antes dos campos, para o visitante
@@ -515,23 +494,27 @@ export function ProjectFormModal({
               <AlertTriangle className="mt-0.5 shrink-0 text-[var(--color-warning)]" />
               <p className="text-[0.9375rem] leading-snug text-[var(--color-ink-muted)]">
                 <span className="font-medium text-[var(--color-ink)]">
-                  O envio direto pelo WhatsApp ainda não está ativo.
+                  {ui.form.unavailableNotice.title}
                 </span>{" "}
-                Ao concluir, você poderá copiar a mensagem ou enviá-la pelo Direct do{" "}
+                {ui.form.unavailableNotice.body}{" "}
                 <a
                   href={instagram.profileUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="rt-link"
                 >
-                  Instagram {instagram.handle}
+                  {ui.form.unavailableNotice.profileLink}
                 </a>
                 .
               </p>
             </div>
           ) : null}
 
-          <Field id="rt-name" label="Nome" error={touched.name ? errors.name : undefined}>
+          <Field
+            id="rt-name"
+            label={ui.form.fields.name}
+            error={touched.name ? errors.name : undefined}
+          >
             {(props) => (
               <input
                 {...props}
@@ -545,7 +528,7 @@ export function ProjectFormModal({
             )}
           </Field>
 
-          <Field id="rt-business" label="Empresa ou negócio" optional>
+          <Field id="rt-business" label={ui.form.fields.business} optional>
             {(props) => (
               <input
                 {...props}
@@ -560,7 +543,7 @@ export function ProjectFormModal({
 
           <Field
             id="rt-service"
-            label="Tipo de serviço"
+            label={ui.form.fields.service}
             error={touched.service ? errors.service : undefined}
           >
             {(props) => (
@@ -571,7 +554,7 @@ export function ProjectFormModal({
                 onChange={(event) => update("service", event.target.value as ServiceId)}
                 onBlur={() => blur("service")}
               >
-                <option value="">Selecione uma opção</option>
+                <option value="">{ui.form.selectPlaceholder}</option>
                 {serviceOptions.map((option) => (
                   <option key={option.id} value={option.id}>
                     {option.label}
@@ -583,8 +566,8 @@ export function ProjectFormModal({
 
           <Field
             id="rt-description"
-            label="O que você precisa"
-            hint="Descreva a dificuldade atual ou o que gostaria de construir."
+            label={ui.form.fields.description}
+            hint={ui.form.fields.descriptionHint}
             error={touched.description ? errors.description : undefined}
           >
             {(props) => (
@@ -603,7 +586,7 @@ export function ProjectFormModal({
           <div className="grid gap-5 sm:grid-cols-2">
             <Field
               id="rt-schedule"
-              label="Melhor horário para contato"
+              label={ui.form.fields.schedule}
               error={touched.schedule ? errors.schedule : undefined}
             >
               {(props) => (
@@ -614,7 +597,7 @@ export function ProjectFormModal({
                   onChange={(event) => update("schedule", event.target.value)}
                   onBlur={() => blur("schedule")}
                 >
-                  <option value="">Selecione uma opção</option>
+                  <option value="">{ui.form.selectPlaceholder}</option>
                   {scheduleOptions.map((option) => (
                     <option key={option.id} value={option.id}>
                       {option.label}
@@ -624,7 +607,7 @@ export function ProjectFormModal({
               )}
             </Field>
 
-            <Field id="rt-location" label="Cidade e estado" optional>
+            <Field id="rt-location" label={ui.form.fields.location} optional>
               {(props) => (
                 <input
                   {...props}
@@ -656,10 +639,7 @@ export function ProjectFormModal({
                 }
                 className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer accent-[var(--color-blue)]"
               />
-              <span>
-                Autorizo o uso destas informações exclusivamente para o contato comercial sobre
-                este pedido.
-              </span>
+              <span>{ui.form.fields.consent}</span>
             </label>
 
             {touched.consent && errors.consent ? (

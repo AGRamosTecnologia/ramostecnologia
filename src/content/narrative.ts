@@ -6,6 +6,8 @@
  * Sem estetica literal de super-heroi.
  */
 
+import { founders } from "@/content/site";
+
 /**
  * Momentos do Hero, na ordem da timeline com scrub.
  *
@@ -44,11 +46,7 @@ export const heroBeats: readonly HeroBeat[] = [
   },
   {
     id: "custo",
-    lines: [
-      "Uma presença digital fraca",
-      "pode esconder o verdadeiro valor",
-      "da sua empresa.",
-    ],
+    lines: ["Uma presença digital fraca", "esconde o valor", "da sua empresa."],
     tone: "cold",
     align: "left-mid",
     mobile: false,
@@ -56,9 +54,9 @@ export const heroBeats: readonly HeroBeat[] = [
   {
     id: "sintomas",
     lines: [
-      "Sites genéricos, experiências confusas",
-      "e processos manuais",
-      "limitam oportunidades.",
+      "Um site confuso afasta clientes,",
+      "e tarefas feitas à mão",
+      "consomem o seu tempo.",
     ],
     tone: "cold",
     align: "right-mid",
@@ -74,11 +72,7 @@ export const heroBeats: readonly HeroBeat[] = [
   },
   {
     id: "metodo",
-    lines: [
-      "Estratégia, design e desenvolvimento",
-      "transformando dificuldades",
-      "em soluções digitais.",
-    ],
+    lines: ["Entendemos o problema", "e desenvolvemos a solução", "para o seu negócio."],
     tone: "warm",
     align: "left-high",
     mobile: false,
@@ -93,78 +87,83 @@ export const heroBeats: readonly HeroBeat[] = [
 ] as const;
 
 /**
- * Dores e transformacao. Cada par troca de estado conforme a rolagem.
- * Sem metrica, sem contador, sem percentual.
+ * Dores e transformacao. Cada par troca de estado conforme a rolagem: a
+ * solucao responde a dor da mesma linha. Sem metrica, sem contador, sem
+ * percentual.
  */
 export const transformations = [
   {
     id: "presenca",
-    pain: "Ausência de presença digital profissional",
-    solution: "Site profissional e personalizado",
+    pain: "Sua empresa ainda não tem um site profissional",
+    solution: "Um site profissional, feito para o seu negócio",
   },
   {
     id: "generico",
     pain: "Site antigo ou genérico, igual ao de todo mundo",
-    solution: "Direção visual própria, construída para o seu negócio",
+    solution: "Visual próprio, criado a partir da sua marca",
   },
   {
     id: "clareza",
     pain: "O visitante não entende rapidamente o que você faz",
-    solution: "Jornada clara e estratégica",
+    solution: "Páginas que explicam o seu serviço logo no começo",
   },
   {
     id: "mobile",
-    pain: "Experiência ruim no celular",
-    solution: "Design responsivo",
+    pain: "O site é difícil de usar no celular",
+    solution: "Um site fácil de usar no celular e no computador",
   },
   {
     id: "contatos",
-    pain: "Contatos chegam soltos e pouco estruturados",
-    solution: "Estrutura focada em conversão",
+    pain: "Os contatos chegam sem as informações de que você precisa",
+    solution: "Um formulário que já pede o que você precisa saber",
   },
   {
     id: "manual",
-    pain: "Processos manuais consumindo o tempo da equipe",
-    solution: "Sistemas, bots e automações",
+    pain: "Tarefas manuais tomam o tempo da equipe",
+    solution: "Sistemas, bots e automações para essas tarefas",
   },
   {
     id: "evolucao",
-    pain: "A empresa transmite menos valor do que realmente entrega",
-    solution: "Solução preparada para evoluir",
+    pain: "O site não mostra a qualidade do seu trabalho",
+    solution: "Uma apresentação à altura do trabalho que você entrega",
   },
 ] as const;
 
-/** Etapas do processo. Sem prazo fixo prometido em nenhuma delas. */
+/**
+ * Etapas do processo. Sem prazo fixo prometido em nenhuma delas.
+ * Fatos (CLAUDE.md §3, D8): reunioes por Google Meet; o projeto e construido
+ * conforme o que o cliente informa na reuniao; depois da criacao, testes sobre
+ * o que foi pedido. Sem promessa de correcao ou ajuste gratuito.
+ */
 export const processSteps = [
   {
     id: "entendimento",
     name: "Entendimento",
     description:
-      "Conversamos sobre o seu negócio, a dificuldade atual e o que precisa mudar. Nada é proposto antes disso.",
+      "Você conta como o seu negócio funciona e o que precisa mudar. A reunião é por Google Meet, e o projeto parte do que você informar nela.",
   },
   {
     id: "planejamento",
     name: "Planejamento",
     description:
-      "Definimos escopo, estrutura e prioridades. Você sabe o que está incluído antes de o desenvolvimento começar.",
+      "Definimos com você o escopo, a estrutura e as prioridades. Com isso, estimamos o prazo e informamos a você.",
   },
   {
     id: "direcao-visual",
     name: "Direção visual",
     description:
-      "Definimos a linguagem visual do projeto a partir da sua marca e do seu público — não de um modelo pronto.",
+      "Definimos a linguagem visual do projeto a partir da sua marca e do seu público.",
   },
   {
     id: "desenvolvimento",
     name: "Desenvolvimento",
-    description:
-      "Construímos a solução. Você acompanha o progresso e fala diretamente com quem está desenvolvendo.",
+    description: "Escrevemos o código da solução para o seu negócio.",
   },
   {
     id: "revisao",
-    name: "Revisão e validação",
+    name: "Testes",
     description:
-      "Revisamos juntos, testamos em diferentes telas e ajustamos o que for necessário antes de publicar.",
+      "Antes de publicar, fazemos todos os testes necessários. O projeto só é entregue funcionando como deve.",
   },
   {
     id: "publicacao",
@@ -175,18 +174,18 @@ export const processSteps = [
   {
     id: "suporte",
     name: "Suporte, quando contratado",
-    description: "Com assinatura mensal ativa, o acompanhamento continua depois da publicação.",
+    description: "Com a assinatura mensal ativa, você tem suporte sempre que precisar.",
   },
 ] as const;
 
-/** Chamada final. Texto conforme a direcao do briefing. */
+/**
+ * Chamada final. Retoma o Hero ("Seu negócio enfrenta um problema.") e fecha
+ * com uma acao concreta: o botao abre o formulario.
+ */
 export const finalCta = {
-  lines: [
-    "Sua empresa não precisa continuar sendo representada",
-    "por uma presença digital inferior",
-    "ao que realmente entrega.",
-  ],
-  support:
-    "A Ramos Tecnologia está pronta para transformar esse desafio em uma solução digital.",
-  action: "Transformar minha presença digital",
+  lines: ["Conte o que o seu negócio", "precisa resolver."],
+  /* Espaco nao separavel dentro de cada nome: "Paulo Luz" nao quebra entre
+     linhas no celular. O leitor de tela le igual. */
+  support: `Você fala direto com ${founders.map((founder) => founder.name.replace(/ /g, "\u00A0")).join(" e ")}, que desenvolvem o projeto.`,
+  action: "Descrever meu projeto",
 } as const;

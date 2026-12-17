@@ -14,6 +14,7 @@
 import { useLayoutEffect, useRef } from "react";
 
 import { processSteps } from "@/content/narrative";
+import { ui } from "@/content/ui";
 import { gsap, MEDIA, type MediaConditions } from "@/lib/gsap";
 
 export function Process() {
@@ -74,15 +75,12 @@ export function Process() {
     >
       <div className="rt-container">
         <header className="max-w-[44rem]">
-          <p className="rt-eyebrow">Processo</p>
+          <p className="rt-eyebrow">{ui.process.eyebrow}</p>
           <div className="rt-rule-gold mt-4 mb-6" />
           <h2 id="process-title" className="rt-section-title">
-            Como um projeto acontece
+            {ui.process.title}
           </h2>
-          <p className="rt-lead mt-5">
-            O prazo é variável conforme o projeto. O que não varia é a ordem: entender antes de
-            propor, planejar antes de desenvolver.
-          </p>
+          <p className="rt-lead mt-5">{ui.process.lead}</p>
         </header>
 
         <ol data-process-list className="rt-process-list">

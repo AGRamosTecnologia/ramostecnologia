@@ -17,6 +17,7 @@ import { MediaFrame } from "@/components/ui/media-frame";
 import { Reveal, RevealRoot } from "@/components/ui/reveal";
 import { assets } from "@/config/assets";
 import { founders } from "@/content/site";
+import { ui } from "@/content/ui";
 
 export function Founders() {
   /* As duas descricoes sao identicas no conteudo — vale para os dois por
@@ -27,14 +28,12 @@ export function Founders() {
     <section id="fundadores" className="rt-section" aria-labelledby="founders-title">
       <RevealRoot className="rt-container">
         <Reveal className="max-w-[44rem]">
-          <p className="rt-eyebrow">Quem desenvolve</p>
+          <p className="rt-eyebrow">{ui.founders.eyebrow}</p>
           <div className="rt-rule-gold mt-4 mb-6" />
           <h2 id="founders-title" className="rt-section-title">
-            Fundadores e desenvolvedores
+            {ui.founders.title}
           </h2>
-          <p className="rt-lead mt-5">
-            Você fala diretamente com quem escreve o código do seu projeto.
-          </p>
+          <p className="rt-lead mt-5">{ui.founders.lead}</p>
         </Reveal>
 
         {/* Bloco unico. `delay` igual ao da entrada anterior: a secao continua

@@ -10,6 +10,8 @@
 
 import type { ReactNode } from "react";
 
+import { ui } from "@/content/ui";
+
 const FIELD_CLASS = [
   "w-full rounded-[10px] border border-[var(--rt-line)] bg-[var(--color-navy-800)]",
   "px-4 py-3 text-[1rem] text-[var(--color-ink)]",
@@ -43,7 +45,9 @@ export function Field({ id, label, optional, hint, error, children }: FieldShell
       <label htmlFor={id} className="text-[0.9375rem] font-medium text-[var(--color-ink)]">
         {label}
         {optional ? (
-          <span className="ml-2 font-normal text-[var(--color-ink-subtle)]">(opcional)</span>
+          <span className="ml-2 font-normal text-[var(--color-ink-subtle)]">
+            {ui.form.optional}
+          </span>
         ) : null}
       </label>
 

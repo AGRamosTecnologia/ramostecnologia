@@ -1,13 +1,18 @@
 /**
  * Montagem da mensagem e do link de WhatsApp.
  *
- * O numero real ainda nao foi fornecido. Enquanto `whatsappNumber` for `null`,
+ * O numero vem de `NEXT_PUBLIC_WHATSAPP_NUMBER` (`.env.local` e secret do
+ * deploy). Quando a variavel esta vazia, `whatsappNumber` e `null` e
  * `buildWhatsappUrl` retorna `null` — nunca uma URL `wa.me` invalida que o
  * visitante so descobriria quebrada depois de clicar.
+ *
+ * Os rotulos (da mensagem e do campo "melhor horário") vivem em
+ * `src/content/ui.ts`; aqui ficam so os `id`s e a montagem.
  */
 
 import { whatsappNumber } from "@/config/env";
 import { serviceLabel, type ServiceId } from "@/content/services";
+import { ui } from "@/content/ui";
 
 export type ContactPayload = {
   name: string;
@@ -18,16 +23,16 @@ export type ContactPayload = {
   location: string;
 };
 
-/** Rotulos do campo "melhor horário". */
-export const scheduleOptions = [
-  { id: "manha", label: "Manhã" },
-  { id: "tarde", label: "Tarde" },
-  { id: "noite", label: "Noite" },
-  { id: "comercial", label: "Horário comercial" },
-  { id: "qualquer", label: "Qualquer horário" },
-] as const;
+/** Valores estaveis do campo "melhor horário", na ordem de exibicao. */
+const scheduleIds = ["manha", "tarde", "noite", "comercial", "qualquer"] as const;
 
-export type ScheduleId = (typeof scheduleOptions)[number]["id"];
+export type ScheduleId = (typeof scheduleIds)[number];
+
+/** Opcoes do campo "melhor horário". */
+export const scheduleOptions = scheduleIds.map((id) => ({
+  id,
+  label: ui.form.scheduleOptions[id],
+}));
 
 export function scheduleLabel(id: string): string {
   return scheduleOptions.find((option) => option.id === id)?.label ?? id;
@@ -38,27 +43,24 @@ export function scheduleLabel(id: string): string {
  * decifrar um paragrafo corrido. Campos opcionais vazios sao omitidos.
  */
 export function buildWhatsappMessage(payload: ContactPayload): string {
-  const lines: string[] = [
-    "Olá! Vim pelo site da Ramos Tecnologia.",
-    "",
-    `Nome: ${payload.name.trim()}`,
-  ];
+  const text = ui.whatsappMessage;
+  const lines: string[] = [text.greeting, "", text.name(payload.name.trim())];
 
   if (payload.business.trim()) {
-    lines.push(`Empresa/negócio: ${payload.business.trim()}`);
+    lines.push(text.business(payload.business.trim()));
   }
 
-  lines.push(`Serviço de interesse: ${serviceLabel(payload.service)}`);
+  lines.push(text.service(serviceLabel(payload.service)));
 
   if (payload.location.trim()) {
-    lines.push(`Cidade/estado: ${payload.location.trim()}`);
+    lines.push(text.location(payload.location.trim()));
   }
 
   if (payload.schedule) {
-    lines.push(`Melhor horário para contato: ${scheduleLabel(payload.schedule)}`);
+    lines.push(text.schedule(scheduleLabel(payload.schedule)));
   }
 
-  lines.push("", "Sobre o projeto:", payload.description.trim());
+  lines.push("", text.descriptionTitle, payload.description.trim());
 
   return lines.join("\n");
 }

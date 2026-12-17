@@ -14,6 +14,7 @@ import { useId, useState } from "react";
 
 import { ChevronDown } from "@/components/ui/icons";
 import { faq } from "@/content/faq";
+import { ui } from "@/content/ui";
 
 export function Faq() {
   const baseId = useId();
@@ -23,14 +24,12 @@ export function Faq() {
     <section id="faq" className="rt-section" aria-labelledby="faq-title">
       <div className="rt-container grid gap-12 lg:grid-cols-12 lg:gap-16">
         <header className="lg:col-span-4">
-          <p className="rt-eyebrow">Perguntas frequentes</p>
+          <p className="rt-eyebrow">{ui.faq.eyebrow}</p>
           <div className="rt-rule-gold mt-4 mb-6" />
           <h2 id="faq-title" className="rt-section-title">
-            O que costumam perguntar
+            {ui.faq.title}
           </h2>
-          <p className="rt-lead mt-5">
-            Se a sua dúvida não estiver aqui, envie pelo formulário — respondemos diretamente.
-          </p>
+          <p className="rt-lead mt-5">{ui.faq.lead}</p>
         </header>
 
         <ul className="lg:col-span-8">

@@ -9,6 +9,7 @@ import { brandColors } from "@/config/brand";
 import { siteUrl } from "@/config/env";
 import { seo } from "@/content/seo";
 import { company, founders, locale } from "@/content/site";
+import { ui } from "@/content/ui";
 import { buildStructuredData, serializeStructuredData } from "@/lib/structured-data";
 
 import "./globals.css";
@@ -99,7 +100,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     >
       <body>
         <a href="#conteudo" className="rt-skip">
-          Pular para o conteúdo
+          {ui.a11y.skipToContent}
         </a>
 
         <ContactProvider>

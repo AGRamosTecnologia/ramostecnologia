@@ -21,6 +21,7 @@
 import { useLayoutEffect, useRef } from "react";
 
 import { transformations } from "@/content/narrative";
+import { ui } from "@/content/ui";
 import { gsap, type MediaConditions, MEDIA } from "@/lib/gsap";
 
 export function Transformation() {
@@ -109,15 +110,12 @@ export function Transformation() {
     >
       <div className="rt-container">
         <header className="max-w-[46rem]">
-          <p className="rt-eyebrow">O que muda</p>
+          <p className="rt-eyebrow">{ui.transformation.eyebrow}</p>
           <div className="rt-rule-gold mt-4 mb-6" />
           <h2 id="transform-title" className="rt-section-title">
-            Toda dificuldade digital tem uma solução do outro lado.
+            {ui.transformation.title}
           </h2>
-          <p className="rt-lead mt-5">
-            Estas são as situações que mais aparecem quando uma empresa nos procura — e o que a
-            Ramos Tecnologia coloca no lugar de cada uma.
-          </p>
+          <p className="rt-lead mt-5">{ui.transformation.lead}</p>
         </header>
 
         <ol className="rt-transform-list">
@@ -129,12 +127,12 @@ export function Transformation() {
 
               <div className="rt-transform-swap">
                 <p data-transform-pain className="rt-transform-state rt-transform-pain">
-                  <span className="rt-transform-label">Hoje</span>
+                  <span className="rt-transform-label">{ui.transformation.painLabel}</span>
                   {item.pain}
                 </p>
 
                 <p data-transform-solution className="rt-transform-state rt-transform-solution">
-                  <span className="rt-transform-label">Com a Ramos</span>
+                  <span className="rt-transform-label">{ui.transformation.solutionLabel}</span>
                   {item.solution}
                 </p>
               </div>

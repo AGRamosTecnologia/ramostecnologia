@@ -14,6 +14,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
+import { ui } from "@/content/ui";
 import { lockScroll } from "@/lib/scroll-lock";
 
 import { Close } from "./icons";
@@ -245,7 +246,7 @@ export function Modal({
             ref={closeRef}
             type="button"
             onClick={onClose}
-            aria-label="Fechar"
+            aria-label={ui.a11y.closeDialog}
             className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-[10px] border border-[var(--rt-line)] text-[var(--color-ink-muted)] transition-colors duration-200 hover:border-[var(--rt-line-strong)] hover:text-[var(--color-ink)]"
           >
             <Close />

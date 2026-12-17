@@ -14,6 +14,7 @@ import { MediaFrame } from "@/components/ui/media-frame";
 import { Modal } from "@/components/ui/modal";
 import { assets, type ProjectAssetKey } from "@/config/assets";
 import { projects } from "@/content/projects";
+import { ui } from "@/content/ui";
 
 type ProjectModalProps = {
   projectId: ProjectAssetKey | null;
@@ -31,7 +32,7 @@ export function ProjectModal({ projectId, onClose, returnFocus }: ProjectModalPr
       open={Boolean(project)}
       onClose={onClose}
       returnFocus={returnFocus}
-      eyebrow={project ? `${project.kind} · ${project.category}` : undefined}
+      eyebrow={project ? ui.portfolio.meta(project.kind, project.category) : undefined}
       title={project?.name ?? ""}
       footer={
         <>
@@ -42,7 +43,7 @@ export function ProjectModal({ projectId, onClose, returnFocus }: ProjectModalPr
               rel="noopener noreferrer"
               className="rt-btn rt-btn-secondary"
             >
-              Acessar projeto
+              {ui.projectModal.visit}
               <ArrowUpRight size={16} />
             </a>
           ) : null}
@@ -52,7 +53,7 @@ export function ProjectModal({ projectId, onClose, returnFocus }: ProjectModalPr
             onClick={(event) => openForm("landing-pages", { returnFocus: event.currentTarget })}
             className="rt-btn rt-btn-primary flex-1"
           >
-            Quero um projeto semelhante
+            {ui.projectModal.requestSimilar}
             <ArrowRight size={18} />
           </button>
         </>
@@ -64,14 +65,14 @@ export function ProjectModal({ projectId, onClose, returnFocus }: ProjectModalPr
           <MediaFrame asset={assets.projects[project.id]} />
 
           <div>
-            <p className="rt-eyebrow mb-2">Área de atuação</p>
+            <p className="rt-eyebrow mb-2">{ui.projectModal.fieldTitle}</p>
             <p className="text-[var(--color-ink)]">{project.field}</p>
           </div>
 
           <p className="rt-prose">{project.description}</p>
 
           <p className="text-[0.875rem] text-[var(--color-ink-subtle)]">
-            O site está publicado e pode ser acessado diretamente pelo botão abaixo.
+            {ui.projectModal.note}
           </p>
         </div>
       ) : null}

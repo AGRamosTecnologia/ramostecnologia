@@ -11,6 +11,7 @@ import { useContact } from "@/components/providers/contact-provider";
 import { ArrowRight, Check } from "@/components/ui/icons";
 import { Modal } from "@/components/ui/modal";
 import { findService, type ServiceId } from "@/content/services";
+import { ui } from "@/content/ui";
 
 type ServiceModalProps = {
   serviceId: ServiceId | null;
@@ -28,7 +29,7 @@ export function ServiceModal({ serviceId, onClose, returnFocus }: ServiceModalPr
       open={Boolean(service)}
       onClose={onClose}
       returnFocus={returnFocus}
-      eyebrow="Serviço"
+      eyebrow={ui.serviceModal.eyebrow}
       title={service?.name ?? ""}
       footer={
         <>
@@ -39,11 +40,11 @@ export function ServiceModal({ serviceId, onClose, returnFocus }: ServiceModalPr
             }
             className="rt-btn rt-btn-primary flex-1"
           >
-            Quero este serviço
+            {ui.serviceModal.request}
             <ArrowRight size={18} />
           </button>
           <button type="button" onClick={onClose} className="rt-btn rt-btn-secondary">
-            Voltar
+            {ui.serviceModal.back}
           </button>
         </>
       }
@@ -57,7 +58,7 @@ export function ServiceModal({ serviceId, onClose, returnFocus }: ServiceModalPr
           ))}
 
           <div>
-            <h3 className="rt-eyebrow mb-4">O que está incluído</h3>
+            <h3 className="rt-eyebrow mb-4">{ui.serviceModal.includesTitle}</h3>
             <ul className="flex flex-col gap-3">
               {service.includes.map((item) => (
                 <li key={item} className="flex items-start gap-3 text-[var(--color-ink-muted)]">
@@ -69,7 +70,7 @@ export function ServiceModal({ serviceId, onClose, returnFocus }: ServiceModalPr
           </div>
 
           <div className="rounded-[10px] border border-[var(--rt-line)] bg-[var(--color-navy-800)] p-4">
-            <h3 className="rt-eyebrow mb-2">Indicado para</h3>
+            <h3 className="rt-eyebrow mb-2">{ui.serviceModal.bestForTitle}</h3>
             <p className="text-[0.9375rem] text-[var(--color-ink-muted)]">{service.bestFor}</p>
           </div>
         </div>

@@ -13,6 +13,7 @@ export type ServiceId =
   | "aplicativos"
   | "bots-automacoes"
   | "solucoes-personalizadas"
+  | "redes-sociais"
   | "manutencao"
   | "hospedagem"
   | "dominio"
@@ -32,7 +33,7 @@ export type Service = {
   readonly bestFor: string;
 };
 
-/** Os seis servicos principais, na ordem da pilha de cards. */
+/** Os sete servicos principais, na ordem da pilha de cards. */
 export const services: readonly Service[] = [
   {
     id: "landing-pages",
@@ -47,7 +48,7 @@ export const services: readonly Service[] = [
       "Design responsivo para celular, tablet e desktop",
       "Contato direto integrado ao WhatsApp",
     ],
-    bestFor: "Divulgar um serviço específico e receber contatos qualificados.",
+    bestFor: "Divulgar um serviço específico e receber pedidos de contato.",
   },
   {
     id: "sites-institucionais",
@@ -62,7 +63,7 @@ export const services: readonly Service[] = [
       "Estrutura preparada para receber novos conteúdos",
       "Design responsivo e navegação clara",
     ],
-    bestFor: "Empresas que precisam de uma presença digital completa e permanente.",
+    bestFor: "Empresas que precisam apresentar o negócio inteiro em um só lugar.",
   },
   {
     id: "sistemas-web",
@@ -70,7 +71,7 @@ export const services: readonly Service[] = [
     summary: "Aplicações sob medida para a operação real do seu negócio.",
     detail: [
       "Quando planilhas, mensagens e anotações deixam de dar conta, um sistema web organiza a operação em um lugar só.",
-      "Desenvolvemos de acordo com o seu processo, não com um modelo pronto que você teria de contornar.",
+      "O sistema é desenvolvido a partir do jeito que a sua operação já funciona.",
     ],
     includes: [
       "Funcionalidades definidas a partir do seu processo",
@@ -85,7 +86,7 @@ export const services: readonly Service[] = [
     summary: "Aplicações pensadas para o uso no celular, do início ao fim.",
     detail: [
       "Um aplicativo faz sentido quando o uso é frequente, acontece em movimento ou precisa de recursos do próprio aparelho.",
-      "Avaliamos junto com você se o aplicativo é realmente o caminho ou se um sistema web responsivo resolve melhor — e mais rápido.",
+      "Antes de começar, avaliamos com você se o aplicativo é o caminho ou se um sistema web que funcione bem no celular resolve o seu caso.",
     ],
     includes: [
       "Escopo definido antes do desenvolvimento",
@@ -97,15 +98,15 @@ export const services: readonly Service[] = [
   {
     id: "bots-automacoes",
     name: "Bots e automações",
-    summary: "Tarefas repetitivas deixam de consumir o tempo da sua equipe.",
+    summary: "Automação das tarefas que a sua equipe repete todos os dias.",
     detail: [
-      "Respostas repetidas, cadastros manuais e transferências de informação entre ferramentas consomem horas que não voltam.",
-      "Mapeamos o que se repete no seu dia e automatizamos o que puder ser automatizado com segurança.",
+      "Responder sempre as mesmas perguntas, digitar o mesmo cadastro duas vezes ou copiar dados de uma ferramenta para outra são tarefas que podem ser automatizadas.",
+      "Mapeamos com você o que se repete no seu dia e automatizamos o que puder ser automatizado com segurança.",
     ],
     includes: [
       "Mapeamento das tarefas que se repetem",
-      "Automação do fluxo acordado",
-      "Ajustes após o período de uso real",
+      "Automação do fluxo combinado",
+      "Testes antes da entrega",
     ],
     bestFor: "Reduzir trabalho manual e resposta repetida.",
   },
@@ -114,50 +115,85 @@ export const services: readonly Service[] = [
     name: "Soluções digitais personalizadas",
     summary: "Quando o que você precisa não cabe em nenhuma categoria pronta.",
     detail: [
-      "Nem toda necessidade tem nome. Às vezes o problema é específico do seu setor, do seu processo ou de uma combinação de ferramentas.",
-      "Começamos pela conversa: entendemos o que precisa acontecer e desenhamos a solução a partir daí.",
+      "Às vezes o problema é específico do seu setor, do seu processo ou da combinação de ferramentas que você usa.",
+      "Começamos por uma reunião para entender o que precisa acontecer. A solução é construída a partir do que você informar nela.",
     ],
     includes: [
       "Entendimento antes de qualquer proposta",
       "Escopo desenhado para o seu caso",
-      "Desenvolvimento acompanhado de perto",
+      "Solução construída para o seu processo",
     ],
     bestFor: "Necessidades específicas que soluções prontas não atendem.",
+  },
+  /*
+   * Decisao D1 (2026-12-15). Escopo fechado pelo dono: criacao de posts e
+   * artes, publicacao, agendamento e gestao do perfil. Nada alem disso — sem
+   * anuncios pagos, metricas, seguidores ou resultados prometidos.
+   * Informado pelo dono (2026-12-17): hoje so Instagram. Criacao de imagens,
+   * edicao de video quando o post pede, gestao do perfil com edicao da
+   * biografia; o cliente pode contratar um pacote de postagens. Sem
+   * quantidade, valor ou plano. Nao prometa outras redes. A Ramos nao trabalha
+   * com anuncios pagos: nao os mencione.
+   */
+  {
+    id: "redes-sociais",
+    name: "Gerenciamento de redes sociais",
+    summary:
+      "Criamos os posts, editamos vídeos quando o post pede e cuidamos do perfil da sua empresa no Instagram.",
+    detail: [
+      "Criamos as imagens e as artes dos posts e, quando o post pede, editamos o vídeo. Também cuidamos da publicação e do agendamento.",
+      "Na gestão do perfil, editamos a biografia para deixar o perfil mais profissional. Se quiser, você pode contratar um pacote de postagens.",
+    ],
+    includes: [
+      "Criação de imagens e edição de vídeo",
+      "Publicação e agendamento",
+      "Gestão do perfil e da biografia",
+    ],
+    bestFor: "Empresas que precisam de alguém cuidando do perfil no Instagram.",
   },
 ] as const;
 
 /**
- * Servicos complementares. Diferenciados explicitamente entre si — correcao,
- * manutencao, nova funcionalidade e suporte mensal nao sao a mesma coisa.
+ * Servicos complementares. Diferenciados entre si: manutencao, nova
+ * funcionalidade e suporte mensal nao sao a mesma coisa.
+ *
+ * Fatos (CLAUDE.md §3, decisao D8): o projeto e construido conforme o que o
+ * cliente informa na reuniao e testado antes da publicacao. Funcionalidade
+ * nova, fora do que foi pedido, pode ou nao ser cobrada (caso a caso). O
+ * suporte continuado depende de assinatura mensal. Nada de correcao gratuita,
+ * garantia, prazo, valor ou plano.
+ *
+ * Informado pelo dono (2026-12-17): hospedagem gratuita por 12 meses, sem
+ * condicao, para todo cliente que fecha projeto (nao diga nada sobre o que
+ * acontece depois dos 12 meses); se o cliente ja tem dominio, ele e usado no
+ * projeto; sem assinatura mensal o projeto e entregue funcionando, mas sem
+ * suporte; com ela, suporte sempre que precisar.
  */
 export const supportServices = [
   {
     id: "manutencao" as const,
     name: "Manutenção",
-    summary: "Ajustes, atualizações e correções no que já está publicado.",
-    detail:
-      "Manutenção mantém o que existe funcionando e atualizado. É diferente de uma nova funcionalidade, que amplia o escopo e é orçada separadamente.",
+    summary: "Ajustes e atualizações no que já está no ar.",
+    detail: "A manutenção cuida do que já existe. Funcionalidades novas são avaliadas à parte.",
   },
   {
     id: "hospedagem" as const,
     name: "Hospedagem",
-    summary: "Seu projeto no ar, com o ambiente configurado e acompanhado.",
-    detail:
-      "Cuidamos da configuração do ambiente e do que é necessário para o projeto permanecer acessível.",
+    summary:
+      "Gratuita por 12 meses em todo projeto fechado. Configuramos o ambiente em que o seu site fica no ar.",
   },
   {
     id: "dominio" as const,
     name: "Domínio",
-    summary: "Configuração e gerenciamento do endereço do seu site.",
-    detail:
-      "Configuramos e gerenciamos o domínio, incluindo os apontamentos necessários para o projeto responder no endereço correto.",
+    summary:
+      "Configuramos e gerenciamos o domínio, o endereço em que o seu site abre. Se você já tem um, usamos ele.",
   },
   {
     id: "suporte" as const,
     name: "Suporte continuado",
-    summary: "Acompanhamento contínuo mediante assinatura mensal.",
+    summary: "Suporte sempre que você precisar, depois da publicação.",
     detail:
-      "O suporte continuado é condicionado à assinatura mensal. Sem assinatura ativa, atendimentos são tratados como demanda avulsa e orçados caso a caso.",
+      "Só com a assinatura mensal ativa. Sem ela, o projeto é entregue funcionando, mas sem suporte.",
   },
 ] as const;
 

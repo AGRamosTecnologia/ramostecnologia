@@ -107,7 +107,9 @@ export function FinalCta() {
           {finalCta.lines.map((line) => (
             <span key={line} className="block overflow-hidden">
               <span data-cta-line className="block">
-                {line}
+                {/* O espaco final evita que leitores de tela e o textContent
+                    colem a ultima palavra de uma linha na primeira da outra. */}
+                {line}{" "}
               </span>
             </span>
           ))}

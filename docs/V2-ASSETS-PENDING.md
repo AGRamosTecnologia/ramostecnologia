@@ -176,7 +176,8 @@ para Paulo Luz.
 | **Arquivos**            | `src/app/icon.png` — 256 × 256, 75,1 KB · `src/app/apple-icon.png` — 180 × 180, 40,1 KB · `src/app/favicon.ico` — 7,4 KB                                                                                    |
 | **Origem**              | `icon.png` e `apple-icon.png` entraram no commit `576fbbd`, que também substituiu o `favicon.ico` do scaffold. Conteúdo visual do `.ico` não verificado.                                                    |
 | **Símbolo da marca**    | `public/brand/ramos-simbolo-256.png` (256 × 256, 75,1 KB), usado no header e no rodapé. `public/brand/ramos-simbolo-128.png` (sem referência no código) foi removido com autorização do dono em 2026-12-15. |
-| **Pendente**            | `manifest` não existe (Fase 3). `icon.svg` não existe; não é obrigatório.                                                                                                                                   |
+| **Manifesto**           | Existe desde a Fase 3: `src/app/manifest.ts` gera `out/manifest.webmanifest`, que usa `icon.png` (256) e `apple-icon.png` (180). Servido como `application/manifest+json` pelo `public/.htaccess`.          |
+| **Pendente**            | `icon.svg` não existe; não é obrigatório.                                                                                                                                                                   |
 
 ---
 

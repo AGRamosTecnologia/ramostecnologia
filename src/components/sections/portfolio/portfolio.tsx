@@ -23,6 +23,7 @@ import { useContact } from "@/components/providers/contact-provider";
 import { ArrowUpRight } from "@/components/ui/icons";
 import { assets, projectCovers } from "@/config/assets";
 import { projects } from "@/content/projects";
+import { ui } from "@/content/ui";
 import { gsap, MEDIA, type MediaConditions } from "@/lib/gsap";
 
 import { ProjectCover } from "./project-cover";
@@ -159,9 +160,9 @@ export function Portfolio() {
       <div className="rt-portfolio-frame">
         <div className="rt-container rt-portfolio-head">
           <div>
-            <p className="rt-eyebrow">Projetos</p>
+            <p className="rt-eyebrow">{ui.portfolio.eyebrow}</p>
             <h2 id="portfolio-title" className="rt-section-title mt-4">
-              Trabalhos já publicados
+              {ui.portfolio.title}
             </h2>
           </div>
         </div>
@@ -194,7 +195,7 @@ export function Portfolio() {
                 <div className="rt-portfolio-info">
                   <div className="min-w-0">
                     <p className="rt-eyebrow">
-                      {project.kind} · {project.category}
+                      {ui.portfolio.meta(project.kind, project.category)}
                     </p>
                     <h3 className="rt-portfolio-name">{project.name}</h3>
                     <p className="mt-1 text-[length:var(--fs-sm)] text-[var(--color-ink-dim)]">
@@ -211,7 +212,7 @@ export function Portfolio() {
                       onClick={(event) => openProject(project.id, event.currentTarget)}
                       className="rt-btn rt-btn-secondary"
                     >
-                      Ver detalhes
+                      {ui.portfolio.details}
                     </button>
                     <a
                       href={project.href}
@@ -219,7 +220,7 @@ export function Portfolio() {
                       rel="noopener noreferrer"
                       className="rt-btn rt-btn-ghost"
                     >
-                      Acessar projeto
+                      {ui.portfolio.visit}
                       <ArrowUpRight size={16} />
                     </a>
                   </div>

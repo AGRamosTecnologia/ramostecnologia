@@ -62,17 +62,33 @@ Estes dados são verificados. Não altere, não expanda, não "melhore" com info
   - **Não** crie seletor de idioma agora. **Não** afirme atendimento internacional atual.
 - **Serviços principais (7):** landing pages; sites institucionais; sistemas web; aplicativos;
   bots e automações; soluções digitais personalizadas; gerenciamento de redes sociais.
-  - **Redes sociais — escopo informado pelo dono (2026-12-15):** criação de posts e artes,
-    publicação, agendamento e gestão do perfil. Não afirme nada além disso: sem anúncios pagos,
-    sem métricas, sem número de seguidores, sem resultados prometidos.
+  - **Redes sociais — escopo informado pelo dono (2026-12-15 e 2026-12-17):** hoje só
+    Instagram. Criação de posts, imagens e artes; edição de vídeo quando o post precisa;
+    publicação e agendamento; gestão do perfil, incluindo a edição da biografia para deixar o
+    perfil mais profissional. O cliente pode contratar um pacote de postagens. Não afirme nada
+    além disso: sem quantidade de posts, valor ou plano do pacote, sem anúncios pagos, sem
+    métricas, sem número de seguidores, sem resultados prometidos, sem outras redes.
 - **Como o projeto é feito (informado pelo dono, 2026-12-15):** o projeto é construído conforme
   o que o cliente informa na reunião. Depois da criação, são feitos testes sobre o que foi pedido.
   Uma funcionalidade nova, fora do que foi pedido, pode ou não ser cobrada — é avaliada caso a caso.
   Não transforme isso em garantia, prazo ou promessa de correção gratuita.
+- **Informado pelo dono (2026-12-17):**
+  - **Prazo:** estimado depois da conversa com o cliente, quando o tipo de projeto já foi
+    entendido; então é definido e informado ao cliente. Não escreva "junto com a proposta".
+  - **Testes:** acontecem antes da publicação. O projeto só é finalizado e entregue depois de
+    todos os testes necessários, funcionando como deve.
+  - **Entrega e suporte:** sem a assinatura mensal, o cliente recebe o serviço contratado
+    funcionando, mas sem suporte. Com a assinatura, tem suporte sempre que precisar.
+  - **Hospedagem:** gratuita por 12 meses, sem condição, para todo cliente que fecha projeto.
+    Não diga nada sobre o que acontece depois dos 12 meses.
+  - **Domínio:** se o cliente já tem um domínio, a Ramos usa esse domínio no projeto.
+  - **Textos e imagens:** preparados pela Ramos. Não há sessão de fotos nem ida ao local.
+  - **Anúncios pagos:** a Ramos não trabalha com eles. Não mencione anúncios em lugar nenhum.
 - **Serviços complementares:** manutenção; hospedagem; configuração e gerenciamento de domínio;
   suporte continuado mediante assinatura mensal.
 - **Condições comerciais:** pagamento por Pix; pagamento por cartão; prazo variável conforme
-  o projeto; suporte continuado condicionado à assinatura mensal.
+  o projeto; hospedagem gratuita por 12 meses em todo projeto fechado (informado pelo dono,
+  2026-12-17); suporte continuado condicionado à assinatura mensal.
 - **Instagram:** `@ramostecnologia.ofc` — https://www.instagram.com/ramostecnologia.ofc/
 - **Projetos reais (apenas dois):**
   - Elisângela Neri — Fisioterapia & Pilates · projeto de cliente · landing page ·
