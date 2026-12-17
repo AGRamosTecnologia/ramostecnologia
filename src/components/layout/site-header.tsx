@@ -15,6 +15,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { useContact } from "@/components/providers/contact-provider";
 import { Close, Menu } from "@/components/ui/icons";
+import { brandSymbol } from "@/config/brand";
 import { company, navLinks } from "@/content/site";
 import { gsap, ScrollTrigger } from "@/lib/gsap";
 import { lockScroll } from "@/lib/scroll-lock";
@@ -77,10 +78,10 @@ export function SiteHeader() {
               o nome ao lado permanece em texto, que continua legivel em 72px de
               header — o lockup completo teria a palavra ilegivel nesse tamanho. */}
           <Image
-            src="/brand/ramos-simbolo-256.png"
+            src={brandSymbol.src}
             alt=""
-            width={256}
-            height={256}
+            width={brandSymbol.width}
+            height={brandSymbol.height}
             className="rt-wordmark-mark"
             priority
           />

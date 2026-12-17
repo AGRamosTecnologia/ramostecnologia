@@ -5,8 +5,11 @@ import { ContactProvider } from "@/components/providers/contact-provider";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { WhatsappFloat } from "@/components/layout/whatsapp-float";
+import { brandColors } from "@/config/brand";
 import { siteUrl } from "@/config/env";
-import { company, locale } from "@/content/site";
+import { seo } from "@/content/seo";
+import { company, founders, locale } from "@/content/site";
+import { buildStructuredData, serializeStructuredData } from "@/lib/structured-data";
 
 import "./globals.css";
 
@@ -35,37 +38,58 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
-const description = `${company.shortDescription} ${company.coverage}.`;
-
 /**
  * `metadataBase` e `canonical` so existem quando o dominio real for
  * configurado (`NEXT_PUBLIC_SITE_URL`). Nenhum dominio e inventado.
- * A imagem de Open Graph ainda nao existe — ver docs/V2-ASSETS-PENDING.md §2.8.
+ *
+ * A imagem de Open Graph e gerada no build por `og.png/route.tsx` (ver la por
+ * que nao e a convencao `opengraph-image`). O cartao do X herda titulo,
+ * descricao e imagem do Open Graph; aqui so se escolhe o formato grande.
+ * Sitemap, robots e manifesto: `sitemap.ts`, `robots.ts` e `manifest.ts`.
  */
 export const metadata: Metadata = {
   title: {
-    default: `${company.name} — ${company.tagline}`,
+    default: seo.title,
     template: `%s · ${company.name}`,
   },
-  description,
+  description: seo.description,
   applicationName: company.name,
-  authors: [{ name: "Ana Luz" }, { name: "Paulo Luz" }],
+  authors: founders.map((founder) => ({ name: founder.name })),
   ...(siteUrl ? { metadataBase: new URL(siteUrl), alternates: { canonical: "/" } } : {}),
   openGraph: {
     type: "website",
     locale: "pt_BR",
     siteName: company.name,
-    title: `${company.name} — ${company.tagline}`,
-    description,
-    ...(siteUrl ? { url: siteUrl } : {}),
+    title: seo.title,
+    description: seo.description,
+    // URL e imagem precisam ser absolutas: sem dominio, nao saem (o Next
+    // completaria com `localhost`).
+    ...(siteUrl
+      ? {
+          url: "/",
+          images: [
+            {
+              url: seo.ogImage.path,
+              width: seo.ogImage.width,
+              height: seo.ogImage.height,
+              type: "image/png",
+              alt: seo.ogImage.alt,
+            },
+          ],
+        }
+      : {}),
   },
+  twitter: { card: "summary_large_image" },
   robots: { index: true, follow: true },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#070b18",
+  themeColor: brandColors.navy900,
   colorScheme: "dark",
 };
+
+/** JSON-LD da organizacao e do site (so com o dominio configurado). */
+const structuredData = buildStructuredData();
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -84,6 +108,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <SiteFooter />
           <WhatsappFloat />
         </ContactProvider>
+
+        {/* Dados, nao codigo: `<script>` nativo, nao `next/script`. */}
+        {structuredData ? (
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{ __html: serializeStructuredData(structuredData) }}
+          />
+        ) : null}
       </body>
     </html>
   );

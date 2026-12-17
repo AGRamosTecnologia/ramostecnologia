@@ -13,6 +13,10 @@ DirectoryIndex index.html
 Options -Indexes
 ErrorDocument 404 /404.html
 
+# Manifesto gerado por `src/app/manifest.ts`. Nem todo servidor conhece a
+# extensao `.webmanifest`; sem isto ele sai como `application/octet-stream`.
+AddType application/manifest+json .webmanifest
+
 # -----------------------------------------------------------------------------
 # Dominio canonico: https://ramostecnologia.net
 # - `www` redireciona para o dominio raiz.

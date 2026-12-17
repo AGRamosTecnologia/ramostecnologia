@@ -117,39 +117,28 @@ function HeroBeatBlock({ beat, index }: { beat: HeroBeat; index: number }) {
       ) : null}
 
       {isSignature ? (
-        <>
-          <p className="mb-5 overflow-hidden">
-            <span
-              data-hero-line
-              className="block font-[family-name:var(--font-mono)] text-[0.8125rem] tracking-[0.24em] text-[var(--color-champagne)] uppercase"
-            >
-              {company.name}
-            </span>
-          </p>
-          <h1 className="rt-hero-copy" data-beat-length={length}>
-            {beat.lines.map((line) => (
-              <span key={line} className="block overflow-hidden">
-                <span data-hero-line className="block">
-                  {line}
-                </span>
-              </span>
-            ))}
-          </h1>
-        </>
-      ) : (
-        /* Momentos narrativos sao paragrafos, nao titulos: cinco headings de
-           frase corrida poluiriam o outline do documento e a navegacao por
-           titulos. */
-        <p className="rt-hero-copy" data-beat-length={length}>
-          {beat.lines.map((line) => (
-            <span key={line} className="block overflow-hidden">
-              <span data-hero-line className="block">
-                {line}
-              </span>
-            </span>
-          ))}
+        <p className="mb-5 overflow-hidden">
+          <span
+            data-hero-line
+            className="block font-[family-name:var(--font-mono)] text-[0.8125rem] tracking-[0.24em] text-[var(--color-champagne)] uppercase"
+          >
+            {company.name}
+          </span>
         </p>
-      )}
+      ) : null}
+
+      {/* Momentos narrativos, inclusive a assinatura, sao paragrafos, nao
+          titulos: seis headings de frase corrida poluiriam o outline do
+          documento e a navegacao por titulos. O H1 e a linha de valor. */}
+      <p className="rt-hero-copy" data-beat-length={length}>
+        {beat.lines.map((line) => (
+          <span key={line} className="block overflow-hidden">
+            <span data-hero-line className="block">
+              {line}
+            </span>
+          </span>
+        ))}
+      </p>
     </div>
   );
 }
@@ -286,8 +275,8 @@ export function Hero() {
         gsap.utils.toArray<HTMLElement>("[data-hero-line]", beat),
       );
       //
-      // Momentos: SO `opacity` (sem `visibility`/`autoAlpha`), para o `h1` e a
-      // narrativa ficarem na arvore de acessibilidade desde a carga. Como os
+      // Momentos: SO `opacity` (sem `visibility`/`autoAlpha`), para a
+      // narrativa inteira ficar na arvore de acessibilidade desde a carga. Como os
       // momentos dividem a mesma celula, `pointer-events` acompanha a
       // opacidade: so o momento ativo recebe ponteiro e selecao.
       gsap.set(beats[0], { opacity: 1, pointerEvents: "auto" });
@@ -504,8 +493,11 @@ export function Hero() {
         <div data-hero-stage className="rt-hero-stage">
           {/* Proposta de valor (D6): primeira no DOM e no visual, nos dois
               modos. Fora da timeline — so sai junto com o palco, na saida
-              da cena. Paragrafo, nao heading: o H1 e o momento de assinatura. */}
-          <p className="rt-hero-value">{heroValueLine}</p>
+              da cena. E o H1 da pagina (Fase 3, SEO): diz o que a Ramos faz,
+              com os termos que o visitante procura, e esta legivel desde a
+              primeira tela em qualquer modo. O corpo visual continua o da
+              linha de valor; o momento de assinatura virou paragrafo. */}
+          <h1 className="rt-hero-value">{heroValueLine}</h1>
 
           {/* 1o momento logo apos a linha de valor. Area `copy` no grid. */}
           <HeroBeatBlock beat={leadBeat} index={0} />

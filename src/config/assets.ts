@@ -118,16 +118,9 @@ export const assets = {
       alt: "Atmosfera de fechamento da Ramos Tecnologia",
     }),
   },
-  og: {
-    default: slot({
-      path: "/media/og/og-default",
-      ratio: 1200 / 630,
-      ratioLabel: "1.91:1",
-      status: "pending",
-      fallback: "deep-field",
-      alt: "Ramos Tecnologia",
-    }),
-  },
+  /* Open Graph: nao e mais slot de midia. A imagem e gerada no build por
+     `src/app/og.png/route.tsx` (decisao D13, Fase 3), com a tipografia,
+     as cores e o simbolo da marca. Ver docs/V2-ASSETS-PENDING.md §2.8. */
 } as const;
 
 /**

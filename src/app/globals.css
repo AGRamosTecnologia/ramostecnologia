@@ -608,9 +608,13 @@
      luminancia atras da linha da 4.37:1 com `ink-muted` em 360x640 e
      6.36:1 com champanhe; a media do pior quadro fica >= 8:1 nos dois.
      A sombra escura so cobre particulas isoladas mais claras; nao e glow. */
+  /* E o `h1` da pagina (Fase 3): peso e quebra repostos aqui, porque a base
+     de `h1` aplica a fonte de display em 700 com `text-wrap: balance`. */
   .rt-hero-value {
     max-width: 36ch;
     font-family: var(--font-body);
+    font-weight: 400;
+    text-wrap: pretty;
     font-size: clamp(0.875rem, 0.82rem + 0.25vw, 1rem);
     line-height: 1.45;
     color: var(--color-champagne);

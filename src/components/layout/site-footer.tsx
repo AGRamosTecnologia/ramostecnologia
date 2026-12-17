@@ -11,6 +11,7 @@
 import Image from "next/image";
 
 import { Instagram } from "@/components/ui/icons";
+import { brandSymbol } from "@/config/brand";
 import { contactEmail } from "@/config/env";
 import { services, supportServices } from "@/content/services";
 import { commercialTerms, company, navLinks, socialLinks } from "@/content/site";
@@ -25,10 +26,10 @@ export function SiteFooter() {
           <div className="lg:col-span-4">
             <p className="rt-wordmark !text-[1.125rem]">
               <Image
-                src="/brand/ramos-simbolo-256.png"
+                src={brandSymbol.src}
                 alt=""
-                width={256}
-                height={256}
+                width={brandSymbol.width}
+                height={brandSymbol.height}
                 className="rt-wordmark-mark"
               />
               {company.name}
