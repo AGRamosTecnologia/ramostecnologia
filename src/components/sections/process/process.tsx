@@ -37,12 +37,14 @@ export function Process() {
       // Reduced motion: linha cheia, todas as etapas ativas e legiveis.
       if (reduceMotion) {
         gsap.set(line, { scaleY: 1 });
-        steps.forEach((step) => gsap.set(step, { "--step-active": 1 }));
+        gsap.set(steps, { "--step-active": 1 });
         return;
       }
 
+      // Um `set` para todas as etapas: o GSAP le todas e so depois escreve
+      // (um `set` por etapa forcava um recalculo de estilo por etapa).
       gsap.set(line, { scaleY: 0, transformOrigin: "top center" });
-      steps.forEach((step) => gsap.set(step, { "--step-active": 0 }));
+      gsap.set(steps, { "--step-active": 0 });
 
       const timeline = gsap.timeline({
         scrollTrigger: {
@@ -83,22 +85,26 @@ export function Process() {
           <p className="rt-lead mt-5">{ui.process.lead}</p>
         </header>
 
-        <ol data-process-list className="rt-process-list">
+        {/* A linha fica num involucro, irma da lista: um `<span>` filho
+            direto de `<ol>` e HTML invalido. Mesma caixa, mesmo desenho. */}
+        <div data-process-list className="rt-process-list">
           <span data-process-line className="rt-process-line" aria-hidden />
 
-          {processSteps.map((step, index) => (
-            <li key={step.id} data-process-step className="rt-process-step">
-              <span className="rt-process-marker" aria-hidden>
-                {String(index + 1).padStart(2, "0")}
-              </span>
+          <ol className="rt-process-steps">
+            {processSteps.map((step, index) => (
+              <li key={step.id} data-process-step className="rt-process-step">
+                <span className="rt-process-marker" aria-hidden>
+                  {String(index + 1).padStart(2, "0")}
+                </span>
 
-              <div>
-                <h3 className="rt-process-name">{step.name}</h3>
-                <p className="rt-prose mt-2 text-[0.9375rem]">{step.description}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
+                <div>
+                  <h3 className="rt-process-name">{step.name}</h3>
+                  <p className="rt-prose mt-2">{step.description}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
       </div>
     </section>
   );

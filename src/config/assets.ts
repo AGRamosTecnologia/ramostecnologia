@@ -12,7 +12,9 @@
  * Inventario completo e instrucoes: `docs/V2-ASSETS-PENDING.md`.
  *
  * Todo `alt` aqui chega a interface (leitor de tela): portugues acentuado, e
- * nomes de pessoas e da empresa derivados de `src/content/site.ts`.
+ * nomes de pessoas e da empresa derivados de `src/content/site.ts`. Slots cujo
+ * assunto e um fato de `src/content/` (projetos) nao tem `alt` proprio: ver
+ * `MediaSlot`.
  */
 
 import { company, founderNames } from "@/content/site";
@@ -26,7 +28,14 @@ export type FallbackKind =
   /** Retrato abstrato. Nunca sugere pessoa, silhueta ou rosto. */
   | "portrait-frame";
 
-export type AssetSlot = {
+/**
+ * Slot de midia sem texto alternativo proprio. Usado quando o assunto da
+ * imagem ja e um fato de `src/content/` (os projetos): o `alt` e montado pelo
+ * consumidor a partir desse fato, em vez de repetir o nome aqui a mao. Assim
+ * `config` nao importa `content/projects` (que ja importa daqui) e o nome
+ * vive num lugar so.
+ */
+export type MediaSlot = {
   /** Caminho publico esperado, sem extensao. */
   readonly path: string;
   /** Proporcao final, em `width / height`. Reserva o espaco no layout. */
@@ -37,11 +46,19 @@ export type AssetSlot = {
   readonly status: "pending" | "ready";
   /** Tratamento do fallback abstrato. */
   readonly fallback: FallbackKind;
+};
+
+/** Slot com texto alternativo proprio. */
+export type AssetSlot = MediaSlot & {
   /** Texto alternativo. Provisorio ate a midia real ser confirmada. */
   readonly alt: string;
 };
 
 function slot(value: AssetSlot): AssetSlot {
+  return value;
+}
+
+function mediaSlot(value: MediaSlot): MediaSlot {
   return value;
 }
 
@@ -95,22 +112,25 @@ export const assets = {
       alt: `${founderNames}, fundadores e desenvolvedores da ${company.name}`,
     }),
   },
+  /**
+   * Capturas dos projetos. Sem `alt` aqui: o texto alternativo e montado com
+   * `ui.portfolio.mediaAlt(project)` a partir de `src/content/projects.ts`,
+   * que e a fonte unica do nome, da categoria e da area de cada projeto.
+   */
   projects: {
-    "elisangela-neri": slot({
+    "elisangela-neri": mediaSlot({
       path: "/media/projects/elisangela-neri",
       ratio: 16 / 10,
       ratioLabel: "16:10",
       status: "pending",
       fallback: "project-frame",
-      alt: "Landing page de Elisângela Neri — Fisioterapia & Pilates",
     }),
-    "douglas-brito": slot({
+    "douglas-brito": mediaSlot({
       path: "/media/projects/douglas-brito",
       ratio: 16 / 10,
       ratioLabel: "16:10",
       status: "pending",
       fallback: "project-frame",
-      alt: "Landing page de Douglas Brito — Fisioterapia",
     }),
   },
   finalCta: {
@@ -179,7 +199,6 @@ export const heroScrollNarrative = {
     desktop: { width: 1280, height: 720 },
     mobile: { width: 720, height: 1280 },
   },
-  label: "Do caos ao sistema",
 } as const;
 
 /**
@@ -216,11 +235,11 @@ export const projectCovers: Record<ProjectAssetKey, ProjectCover> = {
 export type ProjectAssetKey = keyof typeof assets.projects;
 
 /** `true` quando o arquivo real ja existe e deve ser renderizado. */
-export function isAssetReady(asset: AssetSlot): boolean {
+export function isAssetReady(asset: MediaSlot): boolean {
   return asset.status === "ready";
 }
 
 /** `padding-bottom` do box de proporcao, evitando layout shift. */
-export function aspectPadding(asset: AssetSlot): string {
+export function aspectPadding(asset: MediaSlot): string {
   return `${(100 / asset.ratio).toFixed(4)}%`;
 }

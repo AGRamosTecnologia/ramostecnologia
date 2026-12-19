@@ -35,7 +35,7 @@ export function SiteFooter() {
               />
               {company.name}
             </p>
-            <p className="rt-prose mt-4 max-w-[34ch] text-[0.9375rem]">{company.tagline}</p>
+            <p className="rt-prose mt-4 max-w-[34ch]">{company.tagline}</p>
             <p className="mt-4 text-[0.9375rem] text-[var(--color-champagne)]">
               {company.coverage}
             </p>
@@ -54,11 +54,13 @@ export function SiteFooter() {
           </div>
 
           <div className="lg:col-span-2">
-            <h2 className="rt-eyebrow mb-4">{ui.footer.navTitle}</h2>
-            <ul className="flex flex-col gap-2 text-[0.9375rem]">
+            <h2 className="rt-eyebrow mb-2">{ui.footer.navTitle}</h2>
+            {/* Sem `gap`: cada link ja tem 44px de altura (area de toque); o
+                passo entre eles fica no proprio alvo. */}
+            <ul className="flex flex-col text-[0.9375rem]">
               {navLinks.map((link) => (
                 <li key={link.id}>
-                  <a href={`#${link.id}`} className="rt-link">
+                  <a href={`#${link.id}`} className="rt-link rt-link-target">
                     {link.label}
                   </a>
                 </li>
@@ -67,16 +69,16 @@ export function SiteFooter() {
           </div>
 
           <div className="lg:col-span-3">
-            <h2 className="rt-eyebrow mb-4">{ui.footer.contactTitle}</h2>
+            <h2 className="rt-eyebrow mb-2">{ui.footer.contactTitle}</h2>
 
-            <ul className="flex flex-col gap-3 text-[0.9375rem]">
+            <ul className="flex flex-col text-[0.9375rem]">
               {socialLinks.map((link) => (
                 <li key={link.id}>
                   <a
                     href={link.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 text-[var(--color-ink-muted)] transition-colors duration-200 hover:text-[var(--color-ink)]"
+                    className="inline-flex min-h-11 items-center gap-2 text-[var(--color-ink-muted)] transition-colors duration-200 hover:text-[var(--color-ink)]"
                   >
                     <Instagram size={18} />
                     {link.handle}
@@ -87,7 +89,7 @@ export function SiteFooter() {
               {/* Renderiza apenas se o e-mail profissional ja existir. */}
               {contactEmail ? (
                 <li>
-                  <a href={`mailto:${contactEmail}`} className="rt-link">
+                  <a href={`mailto:${contactEmail}`} className="rt-link rt-link-target">
                     {contactEmail}
                   </a>
                 </li>

@@ -38,7 +38,7 @@ export function Company() {
                   <h3 className="font-[family-name:var(--font-display)] text-[1.125rem] leading-tight">
                     {pillar.title}
                   </h3>
-                  <p className="rt-prose mt-2 text-[0.9375rem]">{pillar.description}</p>
+                  <p className="rt-prose mt-2">{pillar.description}</p>
                 </Reveal>
               ))}
             </ul>

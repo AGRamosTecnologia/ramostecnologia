@@ -16,6 +16,8 @@ export const locale = "pt-BR" as const;
 
 export const company = {
   name: "Ramos Tecnologia",
+  /** Forma curta do mesmo nome, para frases como "Com a Ramos". Nao e outra marca. */
+  shortName: "Ramos",
   /** Assinatura da marca. Rodape, momento final do Hero e `slogan` do JSON-LD. */
   tagline: "Transformamos desafios em experiências digitais.",
   /**

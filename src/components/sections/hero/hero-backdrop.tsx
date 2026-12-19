@@ -81,9 +81,11 @@ export function HeroBackdrop() {
       />
 
       {/* Hairline dourada — o unico ouro desta secao. Alfa final no
-          gradiente; a opacidade inicial reproduz o alfa frio (0.06/0.34). */}
+          gradiente; a opacidade inicial reproduz o alfa frio (0.06/0.34).
+          `data-hero-gold`: apaga no inicio da saida da cena (hero.tsx). */}
       <div
         data-hero-heat="1"
+        data-hero-gold
         className="absolute top-[38%] left-0 h-px w-full"
         style={{
           opacity: 0.18,

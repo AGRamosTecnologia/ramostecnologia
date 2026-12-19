@@ -15,6 +15,7 @@ import { Modal } from "@/components/ui/modal";
 import { assets, type ProjectAssetKey } from "@/config/assets";
 import { projects } from "@/content/projects";
 import { ui } from "@/content/ui";
+import { useLastPresent } from "@/lib/use-last-present";
 
 type ProjectModalProps = {
   projectId: ProjectAssetKey | null;
@@ -25,11 +26,14 @@ type ProjectModalProps = {
 
 export function ProjectModal({ projectId, onClose, returnFocus }: ProjectModalProps) {
   const { openForm } = useContact();
-  const project = projects.find((item) => item.id === projectId);
+  // O conteudo do ultimo projeto fica no painel durante a saida (titulo nunca
+  // vazio com o dialogo ainda na arvore); `open` segue o id atual.
+  const shownId = useLastPresent(projectId);
+  const project = projects.find((item) => item.id === shownId);
 
   return (
     <Modal
-      open={Boolean(project)}
+      open={Boolean(projectId && project)}
       onClose={onClose}
       returnFocus={returnFocus}
       eyebrow={project ? ui.portfolio.meta(project.kind, project.category) : undefined}
@@ -50,7 +54,9 @@ export function ProjectModal({ projectId, onClose, returnFocus }: ProjectModalPr
 
           <button
             type="button"
-            onClick={(event) => openForm("landing-pages", { returnFocus: event.currentTarget })}
+            onClick={(event) =>
+              project && openForm(project.service, { returnFocus: event.currentTarget })
+            }
             className="rt-btn rt-btn-primary flex-1"
           >
             {ui.projectModal.requestSimilar}
@@ -62,7 +68,10 @@ export function ProjectModal({ projectId, onClose, returnFocus }: ProjectModalPr
       {project ? (
         <div className="flex flex-col gap-6">
           {/* Espaco de midia com fallback. Ver docs/V2-ASSETS-PENDING.md §2.5-2.6. */}
-          <MediaFrame asset={assets.projects[project.id]} />
+          <MediaFrame
+            asset={assets.projects[project.id]}
+            alt={ui.portfolio.mediaAlt(project)}
+          />
 
           <div>
             <p className="rt-eyebrow mb-2">{ui.projectModal.fieldTitle}</p>
@@ -71,7 +80,7 @@ export function ProjectModal({ projectId, onClose, returnFocus }: ProjectModalPr
 
           <p className="rt-prose">{project.description}</p>
 
-          <p className="text-[0.875rem] text-[var(--color-ink-subtle)]">
+          <p className="text-[length:var(--fs-sm)] text-[var(--color-ink-subtle)]">
             {ui.projectModal.note}
           </p>
         </div>

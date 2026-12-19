@@ -7,6 +7,10 @@ Comportamento temporal de cada seção. A direção narrativa está em
 **Atualizado em 2026-12-15** para refletir o código e as decisões do dono (D3, D4).
 Os valores abaixo foram lidos no código. Onde o código não confirma, está escrito "não verificado".
 
+> **Fase 5 (2026-12-18):** o Hero e a pilha de serviços deixaram de usar pin (são `sticky` também
+> no desktop), o easing foi centralizado em `EASE` e entrou o `ScrollKeeper`. Onde as tabelas da
+> §3 citam `pin`, `anticipatePin`, `power*`, `--cta-light` ou `clip-path` no celular, vale a §9.
+
 **Motores:**
 
 - **GSAP 3.15 + ScrollTrigger** são os donos de todo motion ligado à rolagem: pin, scrub,
@@ -44,8 +48,10 @@ Os valores abaixo foram lidos no código. Onde o código não confirma, está es
 **Scrub no código (2026-12-15):** Hero `0.3` · Transformação `0.5` · Serviços `0.7` ·
 Portfólio `0.6` · Processo `0.6` · Chamada final `0.8`. Nunca `true`.
 
-**Easing no código:** as tweens do GSAP usam `power1`, `power2` e `power3`, não a família expo
-do MASTER §6. Pendência da Fase 5.
+**Easing no código (Fase 5):** `EASE` em `src/lib/gsap.ts`. Entradas e revelações em
+`EASE.enter` (`expo.out`); trocas bidirecionais e saídas dentro de scrub em `EASE.swap`
+(`power2.inOut`, a mesma cúbica do `--ease-inout` do MASTER §6). Exceção registrada: a saída do
+palco do Hero usa `expo.in`. Nenhum `power*` solto em `src/`.
 
 ---
 
@@ -153,6 +159,10 @@ mantém o `flow` nesta visita (sem salto `flow → cinematic` sob quem já está
 hidratação marca `data-hero-owned` ao assumir, e o failsafe deixa de agir. Linha de valor, 1º momento e CTA ficam na mesma posição antes e
 depois da hidratação nos 5 tamanhos medidos; CLS 0 com CPU 6x (build e `next dev`).
 
+> **Fase 5:** sem pin no Hero, a reserva de boot é a própria altura da seção em CSS, vinda de
+> `heroTravel()` em `hero.tsx` (fonte única; o `300svh` fixo saiu). O script de boot também manda
+> o celular deitado (`SHORT_LANDSCAPE`) para o `flow`, com a mesma condição do `gsap.matchMedia()`.
+
 ---
 
 ### 3.3 Dores e Transformação
@@ -186,7 +196,10 @@ depois da hidratação nos 5 tamanhos medidos; CLS 0 com CPU 6x (build e `next d
 > sobre os 5 itens, dentro de `gsap.matchMedia()` escopado à lista, com `mm.revert()` no
 > unmount. Sem JS, ou antes da hidratação, os itens já estão visíveis: o estado oculto só é
 > aplicado pelo GSAP. Sem pin; a faixa não é coberta pela entrada do pin dos Serviços.
-> Pendente para a Fase 5: easing `power2.out` → família expo do MASTER §6.
+> **Fase 5:** a revelação vive em `positioning-reveal.tsx` (substituiu `positioning-list.tsx`),
+> com `EASE.enter`. Se a hidratação chega com a faixa já passada do gatilho, nada é escondido (sem
+> "pisca"). O estado oculto é um `gsap.set` seguido de `gsap.to` com o gatilho: um `fromTo` com
+> `scrollTrigger` criado depois do `load` perdia o estado inicial no `refresh` do construtor.
 
 | Campo                   | Valor                                                                                                                              |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
@@ -226,9 +239,9 @@ ele não encostar na borda (em uma linha continua com 48px).
 **Regra crítica aplicada:** o elemento que o ScrollTrigger mede (`pin`) é um wrapper estável;
 os transforms vivem nos cards (`[data-stack-card]`), filhos internos.
 
-**Pendências conhecidas (diagnóstico §3, Fase 5):** o card "06 / 6" aparece sob o card ativo
-durante toda a pilha; botões dos cards não revelados recebem foco por Tab; layout shift em
-`rt-stack-frame` ao fixar.
+**Resolvidas na Fase 5:** o card seguinte espiava sob o card ativo; botões de cards não revelados
+recebiam foco por Tab sem a rolagem acompanhar; layout shift em `rt-stack-frame` ao fixar. O
+frame agora é `sticky` (sem pin); ver §9.
 
 ---
 
@@ -259,7 +272,9 @@ reduced-motion, só o `poster`. Nada das capas é baixado na carga da página. A
 acompanhada em tempo de execução (`change` do `MediaQueryList`): ligada, a capa para e perde a
 `src`; desligada, a capa já próxima da tela recebe a `src` e toca se estiver em quadro.
 
-**Pendência (Fase 5):** vídeos em loop sem controle de pausa (WCAG 2.2.2).
+**Pausa das capas (Fase 5):** botão de 44×44 no canto da moldura (WCAG 2.2.2), com rótulo que
+muda ("Pausar o vídeo de …" / "Reproduzir o vídeo de …"). A pausa do visitante vence o
+IntersectionObserver e a troca de aba; só o botão retoma. Some sob reduced, onde nada toca.
 
 ---
 
@@ -315,6 +330,11 @@ acompanhada em tempo de execução (`change` do `MediaQueryList`): ligada, a cap
 | **Mobile**              | Idêntico.                                                                                                             |
 | **Reduced motion**      | Abertura instantânea, sem transição. Conteúdo e semântica preservados.                                                |
 | **Cleanup**             | Nenhum recurso de motion a limpar.                                                                                    |
+
+**Fase 5:** o painel fechado recebe `hidden="until-found"` pelo DOM depois do `transitionend` (na
+carga e sob reduced, na hora); um ouvinte `beforematch` abre o item que a busca da página
+encontrou. O papel de região fica só no painel aberto. Sem JS, `@media (scripting: none)` abre
+todas as respostas. O Safari não implementa `until-found`: lá o painel fechado fica `hidden` comum.
 
 ---
 
@@ -378,17 +398,17 @@ mesmo nó animado pelo GSAP. Hoje tudo aqui é CSS.
 
 ## 4. Orçamento de cena
 
-| Recurso                                        | Limite         | Real (2026-12-15)                                                                     |
-| ---------------------------------------------- | -------------- | ------------------------------------------------------------------------------------- |
-| Seções fixadas (pin)                           | ≤ 3            | Desktop: 3 — Hero, Serviços, Portfólio. Mobile: 0 pins (Hero e Serviços usam sticky). |
-| Pins adjacentes sem respiro                    | 0              | 0 — Serviços libera antes do Portfólio; Processo é respiro longo                      |
-| Atrações focais simultâneas                    | 1              | 1                                                                                     |
-| Elementos com glow simultâneos                 | 1 por viewport | 1                                                                                     |
-| Bibliotecas de motion                          | 1              | 1 (GSAP). `motion` autorizado (D4), não instalado.                                    |
-| Runtimes de render além do DOM                 | 0              | 0 — aurora WebGL removida na Fase 2 (D3).                                             |
-| Movimento infinito perto de leitura/formulário | 0              | 0 — o RAF da aurora saiu com a D3.                                                    |
-| `setState` do React por frame de scroll        | 0              | 0 — refs e CSS custom properties                                                      |
-| `markers: true` em produção                    | 0              | 0                                                                                     |
+| Recurso                                        | Limite         | Real (2026-12-15)                                                                   |
+| ---------------------------------------------- | -------------- | ----------------------------------------------------------------------------------- |
+| Seções fixadas (pin)                           | ≤ 3            | Desktop: 1 — Portfólio; Hero e Serviços usam sticky desde a Fase 5. Mobile: 0 pins. |
+| Pins adjacentes sem respiro                    | 0              | 0 — Serviços libera antes do Portfólio; Processo é respiro longo                    |
+| Atrações focais simultâneas                    | 1              | 1                                                                                   |
+| Elementos com glow simultâneos                 | 1 por viewport | 1                                                                                   |
+| Bibliotecas de motion                          | 1              | 1 (GSAP). `motion` autorizado (D4), não instalado.                                  |
+| Runtimes de render além do DOM                 | 0              | 0 — aurora WebGL removida na Fase 2 (D3).                                           |
+| Movimento infinito perto de leitura/formulário | 0              | 0 — o RAF da aurora saiu com a D3.                                                  |
+| `setState` do React por frame de scroll        | 0              | 0 — refs e CSS custom properties                                                    |
+| `markers: true` em produção                    | 0              | 0                                                                                   |
 
 ---
 
@@ -552,3 +572,79 @@ Resolvidas na Fase 2 (2026-12-15): carga adiada (`preload="none"` até interaç�
 poster do primeiro quadro por variante, guarda de `video.seeking`, fallback em `error`/`stalled`/
 timeout. **Não testado em aparelho real** (iOS, Android, navegador interno do Instagram),
 inclusive a reação do Safari à troca dinâmica de `preload`.
+
+## 9. Fase 5 — polimento de motion (2026-12-17 a 2026-12-18)
+
+Registro completo em [`V2-DIAGNOSTICO-FINAL.md`](./V2-DIAGNOSTICO-FINAL.md) §10, "Fase 5". Aqui
+fica só o que muda o comportamento temporal descrito nas seções acima.
+
+### Hero (§3.2)
+
+- **Sem pin.** A moldura é `position: sticky` também no desktop (`data-scene="cinematic"`), como
+  já era no celular (`cinematic-sticky`). O ScrollTrigger só calcula o progresso; a timeline
+  continua única e conduz texto e vídeo.
+- **Saída depois da soltura.** `heroTravel()` cobre só a narrativa. A saída (opacidade do palco
+  e véu) ocupa `EXIT_TRAVEL` (65% da viewport) de rolagem **depois** da soltura do sticky: o
+  trigger termina em `bottom+=EXIT_TRAVEL% bottom`. Na soltura, moldura e palco sobem com a
+  rolagem nativa e "O que muda" vem logo abaixo, sem `margin-bottom` negativa e sem tween de `y`
+  no palco; o atraso do scrub só afeta opacidade, então a CTA nunca fica coberta, nem em rolagem
+  rápida. Maior faixa vazia na passagem: 29–36% da viewport (antes 90–94%).
+- **Easing:** entradas das linhas em `EASE.enter`, saídas das linhas em `EASE.swap`, palco em
+  `expo.in` só na segunda metade da saída.
+- **Celular deitado** (`SHORT_LANDSCAPE`): `flow`, sem vídeo nem poster baixados.
+
+### Serviços (§3.5)
+
+- **Sem pin.** O frame é `sticky` (`top: 0`, `overflow: clip`) e a seção reserva
+  `max(100svh, 32rem) + var(--stack-travel)`, com `STACK_TRAVEL` vindo de
+  `round((cards − 1 + 0,6) × 88)` (581 com 7 cards), passado inline. Sem número duplicado no CSS.
+- O card entrante faz `fromTo` de `y` a partir de uma distância medida
+  (`frame.bottom − list.top + 24px`, reavaliada em cada `refresh`), em vez de `yPercent 108`.
+- **Foco:** `focusin` com `:focus-visible` num card não assentado leva a rolagem ao ponto em que
+  ele está assentado (`behavior: "instant"`, no próximo quadro, depois da rolagem nativa) e
+  completa o tween do scrub. Vale no cinematic e no sticky.
+- Ao voltar de um modo para outro, os cards perdem os `transform` inline do modo anterior.
+
+### Portfólio (§3.6)
+
+- O pin continua. **Foco no desktop:** `focusin` com `:focus-visible` zera o `scrollLeft` nativo
+  da galeria e leva a rolagem da página à janela da timeline em que o painel focado está revelado.
+  Um único `schedule()` serve à timeline e ao foco; nada por quadro.
+- **Celular:** a revelação das capas é uma máscara por `transform` (`[data-project-mask]` sobe de
+  `yPercent -100` a 0 enquanto `[data-project-inner]` desce de 100 a 0), não mais `clip-path`.
+- **Pausa das capas:** ver §3.6, "Pausa das capas".
+
+### Chamada final (§3.10)
+
+O scrub não escreve mais `--cta-light` na seção. O gradiente é fixo e só a `opacity` das duas
+`.rt-final-layer` anima (0,35 → 0,8; reduced fixo em 0,8). O véu `.rt-final-vignette` é estático
+e fica entre a luz azul e a champanhe, na ordem de pintura de antes.
+
+### Posição da rolagem — `ScrollKeeper`
+
+`src/components/layout/scroll-keeper.tsx` (client, renderiza `null`, montado no `layout.tsx`).
+Não anima nada e não ouve `scroll`.
+
+- **Troca de modo** (largura cruzando 1024 px, ou o celular entrando e saindo de `SHORT_LANDSCAPE`,
+  com ou sem reduced): guarda a seção sob a linha de leitura e a fração percorrida com a página
+  parada (`scrollEnd` e fim de `refresh`); no `refresh` depois do resize, rola de forma
+  instantânea para a mesma fração da mesma seção no modo novo. Resize só de altura é ignorado.
+- **Carga com âncora:** reaplica o destino em cada `refresh` e uma vez depois de `load` +
+  `document.fonts.ready`, até 1,5 s de calma.
+- **Recarregar e voltar sem bfcache:** grava seção, fração e caminho no `sessionStorage` no
+  `pagehide` e restaura pelo mesmo mecanismo. Em `reload` e `back_forward`, a posição salva vence
+  o hash; o hash só decide em `navigate`.
+- **Nunca briga com o visitante:** a reaplicação para no primeiro gesto (roda, toque, tecla,
+  ponteiro, `click` em captura), em `hashchange` e `popstate`, quando o hash difere do hash da
+  carga e quando a rolagem se afasta mais de 48 px do último valor que o próprio componente
+  escreveu; teto de 12 s.
+
+### Pendências de motion
+
+- CLS ≈ 1 na carga direta com âncora no desktop (`/#projetos`): a pilha troca de modo e o
+  portfólio ganha o espaçador do pin com a âncora na tela. Correção numa rodada própria: script de
+  boot para pilha e portfólio, ou portfólio em sticky.
+- TBT ~1 s com CPU 4x na hidratação: criar as timelines das cenas abaixo da dobra sob demanda.
+- Outros `fromTo` com `scrollTrigger` criados na hidratação podem perder o estado inicial (ver a
+  faixa de posicionamento, §3.4). Não medido.
+- Nada de motion foi testado em aparelho real nesta fase.

@@ -23,9 +23,9 @@
  * O poster e o elemento de LCP, mas um `url()` de CSS so e descoberto depois
  * do CSSOM. Por isso cada variante tambem vai para o `<head>` como
  * `<link rel="preload" as="image">` com `media` IGUAL as condicoes da cena
- * (`MEDIA.desktop` / `MEDIA.mobile`, incluindo `prefers-reduced-motion:
+ * (`MEDIA.desktop` / `HERO_STICKY_MEDIA`, incluindo `prefers-reduced-motion:
  * no-preference`): o navegador so baixa a que casa, e nenhuma sob movimento
- * reduzido. Sem `fetchPriority: "high"`: o React manda preloads de imagem de
+ * reduzido nem no celular deitado (la o Hero fica no `flow`). Sem `fetchPriority: "high"`: o React manda preloads de imagem de
  * alta prioridade sem `srcset` tambem como cabecalho HTTP `Link`, e a
  * prioridade ja e alta para uma imagem descoberta tao cedo.
  */
@@ -33,7 +33,7 @@
 import { preload } from "react-dom";
 
 import { heroScrollNarrative } from "@/config/assets";
-import { MEDIA } from "@/lib/gsap";
+import { HERO_STICKY_MEDIA, MEDIA } from "@/lib/gsap";
 
 const mediaStyle = {
   "--hero-poster-desktop": `url("${heroScrollNarrative.posterStart.desktop}")`,
@@ -43,7 +43,7 @@ const mediaStyle = {
 
 export function HeroVideoBackdrop() {
   preload(heroScrollNarrative.posterStart.desktop, { as: "image", media: MEDIA.desktop });
-  preload(heroScrollNarrative.posterStart.mobile, { as: "image", media: MEDIA.mobile });
+  preload(heroScrollNarrative.posterStart.mobile, { as: "image", media: HERO_STICKY_MEDIA });
 
   return (
     <div data-hero-media="idle" className="rt-hero-media" style={mediaStyle} aria-hidden>

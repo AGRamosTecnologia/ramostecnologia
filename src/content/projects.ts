@@ -8,6 +8,7 @@
  */
 
 import type { ProjectAssetKey } from "@/config/assets";
+import type { ServiceId } from "@/content/services";
 
 export type Project = {
   readonly id: ProjectAssetKey;
@@ -15,6 +16,11 @@ export type Project = {
   /** Rotulo obrigatorio de origem. */
   readonly kind: "Projeto de cliente";
   readonly category: string;
+  /**
+   * Serviço correspondente a `category`: o formulario aberto por "pedir algo
+   * semelhante" ja vem com ele selecionado.
+   */
+  readonly service: ServiceId;
   readonly field: string;
   /** Breve, factual, sem resultado inventado. */
   readonly description: string;
@@ -27,6 +33,7 @@ export const projects: readonly Project[] = [
     name: "Elisângela Neri",
     kind: "Projeto de cliente",
     category: "Landing page",
+    service: "landing-pages",
     field: "Fisioterapia & Pilates",
     description:
       "Landing page desenvolvida para apresentar o trabalho de fisioterapia e pilates e conduzir o visitante ao contato.",
@@ -37,6 +44,7 @@ export const projects: readonly Project[] = [
     name: "Douglas Brito",
     kind: "Projeto de cliente",
     category: "Landing page",
+    service: "landing-pages",
     field: "Fisioterapia",
     description:
       "Landing page desenvolvida para apresentar o atendimento em fisioterapia e organizar o contato com novos pacientes.",

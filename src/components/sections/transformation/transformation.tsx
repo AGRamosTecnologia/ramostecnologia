@@ -22,7 +22,7 @@ import { useLayoutEffect, useRef } from "react";
 
 import { transformations } from "@/content/narrative";
 import { ui } from "@/content/ui";
-import { gsap, type MediaConditions, MEDIA } from "@/lib/gsap";
+import { EASE, gsap, type MediaConditions, MEDIA } from "@/lib/gsap";
 
 export function Transformation() {
   const root = useRef<HTMLElement>(null);
@@ -59,17 +59,31 @@ export function Transformation() {
       // Com um gatilho por linha, é impossível consumir uma transformação
       // antes de chegar nela: a janela de scroll de cada linha começa
       // depois que a própria linha entra na área de leitura.
-      rows.forEach((row) => {
+      const parts = rows.flatMap((row) => {
         const pain = row.querySelector<HTMLElement>("[data-transform-pain]");
         const solution = row.querySelector<HTMLElement>("[data-transform-solution]");
-        if (!pain || !solution) return;
+        return pain && solution ? [{ row, pain, solution }] : [];
+      });
 
-        // Estados iniciais explícitos e determinísticos — nada de `from()`
-        // ambíguo que dependa do estilo já aplicado.
-        gsap.set(pain, { autoAlpha: 1, x: 0 });
-        gsap.set(solution, { autoAlpha: 0, x: shift });
-        gsap.set(row, { "--row-heat": 0 });
+      // Estados iniciais explícitos e determinísticos — nada de `from()`
+      // ambíguo que dependa do estilo já aplicado. UMA chamada por grupo de
+      // alvos (Fase 5, r3): o GSAP lê os estilos de todos e só depois
+      // escreve. Um `set` por linha intercalava leitura e escrita e cada
+      // leitura forçava um recálculo de estilo na hidratação.
+      gsap.set(
+        parts.map(({ pain }) => pain),
+        { autoAlpha: 1, x: 0 },
+      );
+      gsap.set(
+        parts.map(({ solution }) => solution),
+        { autoAlpha: 0, x: shift },
+      );
+      gsap.set(
+        parts.map(({ row }) => row),
+        { "--row-heat": 0 },
+      );
 
+      parts.forEach(({ row, pain, solution }) => {
         gsap
           .timeline({
             scrollTrigger: {
@@ -78,7 +92,12 @@ export function Transformation() {
               // legível durante toda a subida até esse ponto — essa é a
               // pausa de leitura. Só então a troca começa.
               start: desktop ? "top 68%" : "top 80%",
-              end: desktop ? "top 48%" : "top 56%",
+              // Janela de 30% (desktop) / 34% (celular) da viewport. Com
+              // `EASE.swap` (cubica, inclinacao maxima 3x), cada metade da
+              // troca precisa de ~120 px de rolagem no desktop para a
+              // opacidade ir de 0,9 a 0,1 em >= 45 px e nao saltar mais que
+              // ~0,25 por quadro a 720 px/s.
+              end: desktop ? "top 38%" : "top 46%",
               scrub: 0.5,
               invalidateOnRefresh: true,
             },
@@ -87,8 +106,12 @@ export function Transformation() {
           // completo antes de "Com a Ramos" entrar. Com as duas frases na
           // mesma celula do grid, um crossfade simultaneo deixava os dois
           // textos sobrepostos e ilegiveis no meio da transicao.
-          .to(pain, { autoAlpha: 0, x: -shift, duration: 0.45, ease: "power1.in" }, 0)
-          .to(solution, { autoAlpha: 1, x: 0, duration: 0.45, ease: "power1.out" }, 0.55)
+          // E uma TROCA bidirecional dentro de scrub: as duas metades usam
+          // `EASE.swap` (MASTER §6, `--ease-inout`). Com a familia expo a
+          // opacidade ia de 0,9 a 0,1 em ~20 px de rolagem e estalava; com
+          // `expo.in` o "Hoje" ficava parado e sumia de uma vez no fim.
+          .to(pain, { autoAlpha: 0, x: -shift, duration: 0.47, ease: EASE.swap }, 0)
+          .to(solution, { autoAlpha: 1, x: 0, duration: 0.47, ease: EASE.swap }, 0.53)
           .to(row, { "--row-heat": 1, duration: 1, ease: "none" }, 0);
       });
 

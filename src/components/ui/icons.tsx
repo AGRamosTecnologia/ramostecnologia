@@ -136,3 +136,20 @@ export function Copy({ className, size = 18 }: IconProps) {
     </svg>
   );
 }
+
+export function Pause({ className, size = 18 }: IconProps) {
+  return (
+    <svg {...base(size, className)}>
+      <rect x="14" y="4" width="4" height="16" rx="1" />
+      <rect x="6" y="4" width="4" height="16" rx="1" />
+    </svg>
+  );
+}
+
+export function Play({ className, size = 18 }: IconProps) {
+  return (
+    <svg {...base(size, className)}>
+      <path d="M6 3 20 12 6 21Z" />
+    </svg>
+  );
+}

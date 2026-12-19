@@ -18,32 +18,41 @@
  * que fazia os quadros saltarem e as transicoes de texto parecerem quebradas.
  *
  * Estrutura por dispositivo:
- *   - desktop/tablet paisagem: `pin` no wrapper estavel (`[data-hero-frame]`);
- *   - celular retrato: `position: sticky` no mesmo wrapper, SEM pin, com um
- *     ScrollTrigger usado apenas para calcular o progresso;
+ *   - desktop e celular: `position: sticky` no wrapper estavel
+ *     (`[data-hero-frame]`), SEM pin. A secao reserva em CSS so o percurso da
+ *     narrativa (`heroTravel()`); o ScrollTrigger apenas calcula o progresso.
+ *     Desde a Fase 5 o desktop tambem e sticky: o pin do GSAP trocava a
+ *     moldura de `relative` para `fixed` no meio do documento (layout shift),
+ *     e a saida antiga subia o palco por tween com scrub, que atrasava contra
+ *     a rolagem nativa da secao seguinte e a deixava cobrir a CTA em rolagem
+ *     rapida;
  *   - movimento reduzido: composicao estatica em fluxo, sem scrub e sem video.
  *
- * Regra critica: o no fixado NUNCA e animado. Todos os transforms acontecem em
- * filhos internos.
+ * Regra critica: a moldura grudada NUNCA e animada. Todos os transforms
+ * acontecem em filhos internos.
  *
  * PRIMEIRA PINTURA = ESTADO INICIAL DO GSAP. O servidor entrega
  * `data-scene="flow"` (sem JavaScript, o Hero e legivel em fluxo). Um script
  * inline, PRIMEIRO filho da secao, roda durante o parse — antes de qualquer
  * filho ser pintado — e, sem movimento reduzido, troca para `cinematic` ou
- * `cinematic-sticky` com as MESMAS media queries de `MEDIA`. O CSS ja pinta
+ * `cinematic-sticky` com as MESMAS media queries de `MEDIA` (no celular
+ * deitado, `SHORT_LANDSCAPE`, fica no `flow`: o palco fixo nao cabe na
+ * altura e a faixa de CTA ficava abaixo da dobra). O CSS ja pinta
  * so o primeiro momento, exatamente como a timeline comeca; a hidratacao
  * apenas assume a cena, sem salto. Se o JavaScript nunca hidratar (bundle
  * falhou), o proprio script volta para `flow` alguns segundos depois do
  * `load`, e o conteudo completo fica legivel.
  *
  * ORDEM DO DOM = ORDEM DE LEITURA NO `flow`: linha de valor → 1o momento →
- * faixa de CTA → momentos 2 a 6. No `cinematic` o palco e um grid com areas
- * nomeadas e todos os momentos dividem a area `copy`, entre `value` e `cta`.
+ * faixa de CTA → momentos 2 a 6. Nas cenas o palco e um grid com areas
+ * nomeadas e todos os momentos dividem a area `copy`: no celular ela fica
+ * entre `value` e `cta`; no desktop fica acima das duas, e momento, linha de
+ * valor e CTA formam um bloco so no canto inferior esquerdo (Fase 5, K1).
  *
  * Mapa completo em `docs/V2-MOTION-MAP.md` §3.2.
  */
 
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, type CSSProperties } from "react";
 
 import { useContact } from "@/components/providers/contact-provider";
 import { ArrowDown, ArrowRight } from "@/components/ui/icons";
@@ -52,10 +61,12 @@ import { company } from "@/content/site";
 import { heroBeats, heroValueLine, type HeroBeat } from "@/content/narrative";
 import { ui } from "@/content/ui";
 import {
+  EASE,
   gsap,
   MEDIA,
   ScrollTrigger,
   refreshAfterFonts,
+  SHORT_LANDSCAPE,
   type MediaConditions,
 } from "@/lib/gsap";
 
@@ -68,8 +79,9 @@ import { createHeroVideoScene } from "./hero-video-scene";
  * React, o script de boot devolve o Hero ao `flow` (todo o conteudo legivel)
  * e marca `data-hero-boot-expired`: se a hidratacao chegar depois, ela mantem
  * o `flow` nesta visita, em vez de trocar a cena sob quem ja esta lendo.
- * A hidratacao marca `data-hero-owned` assim que assume, e o failsafe nao age
- * mais (no desktop, `data-hero-boot` so sai no primeiro refresh do pin).
+ * A hidratacao marca `data-hero-owned` e tira `data-hero-boot` assim que
+ * assume, e o failsafe nao age mais. A altura da cena nao depende disso: vem
+ * do CSS desde a primeira pintura.
  * Folgado de proposito: no pior caso medido (Slow 4G, CPU 6x) a hidratacao
  * chega ~1,5 s depois do `load`.
  */
@@ -86,7 +98,7 @@ const HERO_BOOT_SCRIPT =
   "if(!s||!window.matchMedia)return;" +
   "var m=function(q){return window.matchMedia(q).matches};" +
   `if(m(${JSON.stringify(MEDIA.desktop)}))s.setAttribute("data-scene","cinematic");` +
-  `else if(m(${JSON.stringify(MEDIA.mobile)}))s.setAttribute("data-scene","cinematic-sticky");` +
+  `else if(m(${JSON.stringify(MEDIA.mobile)})&&!m(${JSON.stringify(SHORT_LANDSCAPE)}))s.setAttribute("data-scene","cinematic-sticky");` +
   "else return;" +
   's.setAttribute("data-hero-boot","");' +
   'var r=function(){if(s.hasAttribute("data-hero-owned")||!s.hasAttribute("data-hero-boot"))return;' +
@@ -165,12 +177,23 @@ function beatLength(lines: readonly string[]): "short" | "medium" | "long" {
    0.750            indicador "Conhecer nossos projetos" entra
                     (a CTA e estatica e ja esta visivel)
    0.000 .. 0.930   video percorre do primeiro ao ultimo quadro
-   0.930 .. 1.000   saida curta (7%): o conteudo sai e o fundo converge para a
-                    cor da secao seguinte
+   0.930            o sticky solta: a moldura passa a rolar com a pagina e
+                    "O que muda" vem logo abaixo dela, em fluxo
+   0.930 .. fim     saida (EXIT_TRAVEL de rolagem DEPOIS da soltura, ~0.22
+                    no desktop e ~0.31 no celular): a moldura sobe 1:1 com
+                    a rolagem nativa, o palco apaga por opacidade e o fundo
+                    converge para a cor da secao seguinte.
+
+   A narrativa (0 .. 0.930) ocupa a mesma rolagem de antes. A unidade da
+   timeline vale UNIT_TRAVEL; a saida e somada a ela.
 
    O antigo mapa gastava 25% do percurso com o palco ja em opacidade 0 e o
    video congelado no ultimo quadro — era o intervalo vazio antes de
-   "O que muda".
+   "O que muda". Na Fase 5, a saida curta antes da soltura ainda deixava a
+   moldura vazia (cerca de uma tela) rolar para fora antes do titulo
+   seguinte. Agora a saida acontece enquanto a moldura ja esta saindo, com o
+   palco ainda visivel, e o titulo seguinte chega ao terco de cima da tela
+   quando ela termina.
    -------------------------------------------------------------------------- */
 
 /** Fatia de progresso de cada momento textual. */
@@ -181,11 +204,41 @@ const HINT_AT = 0.75;
 const VIDEO_SPAN = 0.93;
 /** Inicio da saida da cena. */
 const EXIT_START = 0.93;
-/** Duracao da saida — dentro da faixa de 5% a 8%. */
-const EXIT_SPAN = 1 - EXIT_START;
 
-/** Distancia de rolagem da narrativa no desktop, em % da viewport. */
-const DESKTOP_TRAVEL = 300;
+/**
+ * Rolagem por unidade da timeline, em % da viewport, no desktop e no celular.
+ * Mantem o ritmo aprovado da narrativa.
+ */
+const UNIT_TRAVEL = { desktop: 300, mobile: 210 } as const;
+/**
+ * Rolagem da saida, em % da viewport, contada a partir da soltura do sticky:
+ * e o quanto a moldura ja subiu quando o palco termina de apagar.
+ */
+const EXIT_TRAVEL = 65;
+
+type HeroMode = keyof typeof UNIT_TRAVEL;
+
+/** Duracao da saida em unidades da timeline. */
+function exitSpan(mode: HeroMode): number {
+  return EXIT_TRAVEL / UNIT_TRAVEL[mode];
+}
+
+/**
+ * Percurso da narrativa com a moldura grudada, em % da viewport. UNICA fonte:
+ * vai para o CSS como `--hero-travel-desktop` / `--hero-travel-mobile` (a
+ * altura da secao e moldura + percurso, desde a primeira pintura) e o
+ * ScrollTrigger mede o fim pela propria secao. A saida nao entra aqui: ela
+ * corre depois da soltura, com a moldura ja rolando.
+ */
+function heroTravel(mode: HeroMode): number {
+  return Math.round(EXIT_START * UNIT_TRAVEL[mode] * 10) / 10;
+}
+
+/** Custom properties da secao, escritas no HTML (mesmas antes e depois da hidratacao). */
+const HERO_STYLE = {
+  "--hero-travel-desktop": `${heroTravel("desktop")}svh`,
+  "--hero-travel-mobile": `${heroTravel("mobile")}svh`,
+} as CSSProperties;
 
 export function Hero() {
   const root = useRef<HTMLElement>(null);
@@ -196,32 +249,27 @@ export function Hero() {
     if (!section) return;
 
     /**
-     * A hidratacao assume a cena: sem `data-hero-boot`, o script de boot nao
-     * volta mais ao `flow`. No desktop o atributo tambem reserva, no CSS, a
-     * altura do percurso fixado; por isso so sai quando o ScrollTrigger ja
-     * aplicou o espacador do pin (primeiro `onRefresh`) — nenhum quadro fica
-     * sem a reserva.
-     */
-    const releaseBoot = () => {
-      delete section.dataset.heroBoot;
-    };
-
-    /**
      * O failsafe do boot ja devolveu o Hero ao `flow` (hidratacao mais de 8 s
      * depois do `load`)? Entao o `flow` fica nesta visita: trocar para a cena
      * cinematografica agora moveria o conteudo sob quem ja rolou e esta lendo.
      * Lido antes de marcar a posse, que desliga o failsafe.
      */
     const bootExpired = section.hasAttribute("data-hero-boot-expired");
+    // A hidratacao assume a cena: com `data-hero-owned` e sem
+    // `data-hero-boot`, o script de boot nao volta mais ao `flow`. O atributo
+    // de boot nao reserva altura nenhuma (a altura da cena vem do CSS desde a
+    // primeira pintura), entao sai aqui mesmo.
     section.dataset.heroOwned = "";
+    delete section.dataset.heroBoot;
 
     const cancelRefresh = refreshAfterFonts();
     const mm = gsap.matchMedia(section);
 
-    mm.add(MEDIA, (context) => {
-      const { desktop, reduceMotion } = context.conditions as MediaConditions;
-
-      if (reduceMotion || !desktop || bootExpired) releaseBoot();
+    mm.add({ ...MEDIA, shortLandscape: SHORT_LANDSCAPE }, (context) => {
+      const { desktop, reduceMotion, shortLandscape } =
+        context.conditions as MediaConditions & {
+          shortLandscape: boolean;
+        };
 
       /** Nos da virada: opacidade fria no `style`, quente no atributo. */
       const heatNodes = gsap.utils.toArray<HTMLElement>("[data-hero-heat]", section);
@@ -249,6 +297,14 @@ export function Hero() {
         return;
       }
 
+      // Celular deitado: o mesmo `flow` que o script de boot pintou, sem video
+      // e sem scrub. A faixa de CTA vem logo depois do 1o momento, na rolagem
+      // nativa, em vez de ficar abaixo da dobra durante toda a narrativa.
+      if (!desktop && shortLandscape) {
+        section.dataset.scene = "flow";
+        return;
+      }
+
       section.dataset.scene = desktop ? "cinematic" : "cinematic-sticky";
 
       const frame = section.querySelector<HTMLElement>("[data-hero-frame]");
@@ -257,14 +313,13 @@ export function Hero() {
       const scrollHint = section.querySelector<HTMLElement>("[data-hero-scrollhint]");
       const cue = section.querySelector<HTMLElement>("[data-hero-cue]");
       const exitVeil = section.querySelector<HTMLElement>("[data-hero-exit]");
-      if (!frame || !stage || beats.length === 0) {
-        releaseBoot();
-        return;
-      }
+      if (!frame || !stage || beats.length === 0) return;
 
       const travel = desktop ? 115 : 100;
       /** Unidade de tempo de um momento, para reaproveitar o ritmo aprovado. */
       const U = BEAT_STEP;
+      const mode: HeroMode = desktop ? "desktop" : "mobile";
+      const EXIT_SPAN = exitSpan(mode);
 
       // Estado inicial: apenas o primeiro momento visivel (o mesmo que o CSS
       // ja pinta antes da hidratacao). UMA chamada por propriedade, para
@@ -287,12 +342,14 @@ export function Hero() {
       if (exitVeil) gsap.set(exitVeil, { opacity: 0 });
 
       // ---------------------------------------------------------------
-      // A UNICA timeline. Duracao normalizada: 1 = narrativa inteira.
+      // A UNICA timeline. 1 unidade = UNIT_TRAVEL de rolagem; a narrativa
+      // vai ate EXIT_START e a saida soma EXIT_SPAN.
       // ---------------------------------------------------------------
       const timeline = gsap.timeline({ paused: true });
-      // Fixa a escala em 1 para que a tween de video possa entrar depois dos
-      // metadados sem reescalar o que ja foi posicionado.
-      timeline.to({}, { duration: 1 }, 0);
+      // Fixa a duracao total (narrativa + saida) para que a tween de video
+      // possa entrar depois dos metadados sem reescalar o que ja foi
+      // posicionado.
+      timeline.to({}, { duration: EXIT_START + EXIT_SPAN }, 0);
 
       // Momentos textuais — mesmo ritmo e mesmo easing de antes, apenas
       // reescalados para a fatia normalizada.
@@ -318,7 +375,7 @@ export function Hero() {
                 yPercent: 0,
                 duration: 0.38 * U,
                 stagger: 0.05 * U,
-                ease: "power2.out",
+                ease: EASE.enter,
                 immediateRender: false,
               },
               start,
@@ -336,7 +393,11 @@ export function Hero() {
                 yPercent: -46,
                 duration: 0.26 * U,
                 stagger: 0.03 * U,
-                ease: "power2.in",
+                // Saida dentro de scrub = `EASE.swap` (MASTER §6,
+                // `--ease-inout`). Com `expo.in` as linhas quase nao se
+                // moviam enquanto visiveis; com `expo.inOut` o deslocamento
+                // virava um tranco de ~24 px de rolagem.
+                ease: EASE.swap,
               },
               start + 0.72 * U,
             );
@@ -383,63 +444,77 @@ export function Hero() {
       // A faixa reserva altura (visibility), entao nada desloca.
       if (scrollHint) {
         gsap.set(scrollHint, { autoAlpha: 0 });
-        timeline.to(
-          scrollHint,
-          { autoAlpha: 1, duration: 0.3 * U, ease: "power2.out" },
-          HINT_AT,
-        );
+        timeline.to(scrollHint, { autoAlpha: 1, duration: 0.3 * U, ease: EASE.enter }, HINT_AT);
       }
 
       // ---------------------------------------------------------------
-      // SAIDA — ultimos 7%. Curta, suave e sem intervalo vazio depois.
+      // SAIDA — EXIT_TRAVEL de rolagem DEPOIS da soltura do sticky.
       //
-      // O conteudo sai e, ao mesmo tempo, o veu converge para `navy-900`, a
-      // cor com que a secao seguinte comeca. Quando o pin/sticky solta, a
-      // moldura ja esta exatamente na cor de "O que muda" — sem costura
-      // visivel e sem o fundo anterior aparecendo por baixo.
+      // Nada aqui move o palco: a moldura sai rolando com a pagina, 1:1 com
+      // a rolagem nativa, e "O que muda" vem logo abaixo dela, em fluxo. Os
+      // dois andam juntos no compositor, entao a secao seguinte nunca cobre o
+      // palco, em qualquer velocidade (antes o palco subia por tween com
+      // scrub e ficava ~0,3 s atrasado contra a "cortina"). Atraso de
+      // opacidade nao sobrepoe nada, entao opacidade e veu seguem no scrub.
       // ---------------------------------------------------------------
       //
-      // O palco sai so por `opacity` (o `h1` continua na arvore de
-      // acessibilidade depois que a cena passa). So a faixa da CTA ganha
-      // `visibility: hidden` no fim da saida: um botao invisivel nao pode
-      // seguir na ordem de Tab. O corte fica em 97% da saida, quando o palco
-      // (`power2.in`) ja esta em ~6% de opacidade — antes, em 50%, a CTA
-      // sumia de uma vez com o palco ainda a ~86%. O ultimo momento deixa de
+      // O palco some so por `opacity` (o `h1` continua na arvore de
+      // acessibilidade depois que a cena passa), na segunda metade da
+      // saida, com `EASE.sceneExit` (`expo.in`, excecao registrada em
+      // `src/lib/gsap.ts`): segue legivel enquanto sobe e apaga no fim
+      // (~100 px de rolagem entre 90% e 10% de opacidade, sem estalo). E a
+      // saida da cena inteira, nao uma troca: uma curva `inOut` apagaria o
+      // palco com a moldura ainda no meio da tela e abriria uma faixa vazia
+      // acima do titulo seguinte. So a faixa da CTA ganha `visibility:
+      // hidden` (um botao invisivel nao pode seguir na ordem de Tab): o corte
+      // fica em 99,5% da saida, com o palco em ~7% de opacidade (RR-1: a CTA
+      // nunca some com o palco ainda visivel). O ultimo momento deixa de
       // receber ponteiro.
       const ctaBand = section.querySelector<HTMLElement>("[data-hero-cta]");
       const lastBeat = beats[beats.length - 1];
       timeline
         .to(
           stage,
-          { opacity: 0, yPercent: -8, duration: EXIT_SPAN, ease: "power2.in" },
-          EXIT_START,
+          { opacity: 0, duration: EXIT_SPAN * 0.5, ease: EASE.sceneExit },
+          EXIT_START + EXIT_SPAN * 0.5,
         )
         .set(lastBeat, { pointerEvents: "none" }, EXIT_START);
       if (ctaBand) {
-        timeline.set(ctaBand, { visibility: "hidden" }, EXIT_START + EXIT_SPAN * 0.97);
+        timeline.set(ctaBand, { visibility: "hidden" }, EXIT_START + EXIT_SPAN * 0.995);
       }
 
+      // O veu converge o fundo para `navy-900`, a cor com que "O que muda"
+      // comeca. Fica abaixo do palco (CSS), entao nao apaga a CTA.
       if (exitVeil) {
         timeline.to(exitVeil, { opacity: 1, duration: EXIT_SPAN, ease: "none" }, EXIT_START);
       }
 
+      // O fio dourado da composicao (MASTER §1.2: um dourado por viewport)
+      // apaga logo no inicio da saida, antes de a hairline dourada de
+      // "O que muda" entrar na tela. Sem isto, quando o video nao pinta
+      // (falha, `saveData`, antes do primeiro quadro), os dois dividiam a
+      // viewport durante a saida.
+      const goldThread = section.querySelector<HTMLElement>("[data-hero-gold]");
+      if (goldThread) {
+        timeline.to(
+          goldThread,
+          { opacity: 0, duration: EXIT_SPAN * 0.25, ease: "none" },
+          EXIT_START,
+        );
+      }
+
       // ---------------------------------------------------------------
-      // O UNICO ScrollTrigger da secao.
+      // O UNICO ScrollTrigger da secao. So calcula progresso: a altura da
+      // secao (moldura + `heroTravel()`, no CSS) define a narrativa, e o fim
+      // passa da soltura pelo comprimento da saida.
       // ---------------------------------------------------------------
       const scrollTrigger = ScrollTrigger.create({
         trigger: section,
         start: "top top",
-        // Desktop fixa e mede a distancia; no celular a altura da propria
-        // secao (em `svh`, no CSS) define o percurso e o sticky sai sozinho
-        // quando o wrapper termina.
-        end: desktop ? () => `+=${DESKTOP_TRAVEL}%` : "bottom bottom",
-        pin: desktop ? frame : false,
-        pinSpacing: desktop,
-        anticipatePin: desktop ? 1 : 0,
+        end: () => `bottom+=${(EXIT_TRAVEL / 100) * window.innerHeight} bottom`,
         scrub: 0.3,
         animation: timeline,
         invalidateOnRefresh: true,
-        onRefresh: releaseBoot,
       });
 
       // Camada de video. Entra na MESMA timeline — nao cria trigger proprio,
@@ -463,7 +538,6 @@ export function Hero() {
     return () => {
       cancelRefresh();
       mm.revert();
-      releaseBoot();
       delete section.dataset.heroOwned;
     };
   }, []);
@@ -478,6 +552,7 @@ export function Hero() {
       data-scene="flow"
       className="rt-hero"
       aria-label={ui.hero.regionLabel}
+      style={HERO_STYLE}
       // O script de boot troca `data-scene` antes da hidratacao; o DOM vence.
       suppressHydrationWarning
     >
@@ -493,8 +568,9 @@ export function Hero() {
         <HeroVideoBackdrop />
 
         <div data-hero-stage className="rt-hero-stage">
-          {/* Proposta de valor (D6): primeira no DOM e no visual, nos dois
-              modos. Fora da timeline — so sai junto com o palco, na saida
+          {/* Proposta de valor (D6): primeira no DOM. No `flow` e no celular
+              tambem e a primeira no visual; no desktop fica logo acima da
+              faixa de CTA, em bloco com o momento ativo. Fora da timeline — so sai junto com o palco, na saida
               da cena. E o H1 da pagina (Fase 3, SEO): diz o que a Ramos faz,
               com os termos que o visitante procura, e esta legivel desde a
               primeira tela em qualquer modo. O corpo visual continua o da
@@ -519,12 +595,15 @@ export function Hero() {
               <ArrowRight size={18} />
             </button>
 
-            {/* Indicador de rolagem — NAO e botao, NAO e link, sem href e sem
-                cursor de ponteiro. So convida a continuar rolando. */}
-            <p data-hero-scrollhint className="rt-hero-scrollhint" aria-hidden>
+            {/* Link real para o portfolio (Fase 5): parecia link e nao era.
+                O nome acessivel e o proprio texto; a seta e decorativa. No
+                cinematic entra em HINT_AT por `autoAlpha` (antes disso esta
+                `visibility: hidden` e fora da ordem de Tab); no `flow` fica
+                sempre visivel. O id e o da secao em `portfolio.tsx`. */}
+            <a href="#projetos" data-hero-scrollhint className="rt-hero-scrollhint">
               <span>{ui.hero.scrollHint}</span>
               <ArrowDown size={16} data-ambient-motion className="rt-hero-scrollhint-arrow" />
-            </p>
+            </a>
           </div>
 
           {/* Momentos 2 a 6, depois da CTA no DOM. No cinematic dividem a
@@ -534,8 +613,9 @@ export function Hero() {
           ))}
         </div>
 
-        {/* Veu de saida: converge para a cor da secao seguinte nos ultimos 7%,
-            de modo que a entrega nao mostre costura nem fundo anterior. */}
+        {/* Veu de saida: converge para a cor da secao seguinte durante a
+            saida (`EXIT_SPAN`, depois da soltura), de modo que a entrega nao
+            mostre costura nem fundo anterior. Fica abaixo do palco. */}
         <span data-hero-exit className="rt-hero-exit" aria-hidden />
 
         <p data-hero-cue className="rt-hero-cue" aria-hidden>

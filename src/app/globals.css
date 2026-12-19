@@ -84,7 +84,8 @@
 
     /* Corpo, apoio e interface */
     --fs-lead: clamp(1.0625rem, 1.5vw, 1.25rem);
-    --fs-body: clamp(0.9375rem, 1.05vw, 1.0625rem);
+    /* Corpo nunca abaixo de 16px (MASTER §2). */
+    --fs-body: clamp(1rem, 1.05vw, 1.0625rem);
     --fs-sm: 0.9375rem;
     --fs-caption: 0.875rem;
     --fs-meta: 0.8125rem;
@@ -262,6 +263,14 @@
     color: var(--color-ink-dim);
   }
 
+  /* Superficies elevadas (`navy-700`: modais e cards da pilha): `ink-dim` cai
+     para 4.32:1 ali. Eyebrows e contadores usam `ink-subtle` (5.49:1), como o
+     MASTER §1.3 manda. */
+  .rt-modal-panel .rt-eyebrow,
+  .rt-stack-card-inner .rt-eyebrow {
+    color: var(--color-ink-subtle);
+  }
+
   /* Titulo de secao. Centraliza corpo, altura de linha e medida em um lugar
      so, em vez de repetir as mesmas tres classes em cada secao. */
   .rt-section-title {
@@ -286,11 +295,20 @@
     max-width: var(--mw-prose);
   }
 
-  /* Hairline dourada. Orcamento: no maximo uma por secao. */
+  /* Hairline dourada. Orcamento: no maximo uma por secao e nunca duas na
+     mesma viewport (MASTER §1.2). */
   .rt-rule-gold {
     height: 1px;
     width: 3rem;
     background: linear-gradient(90deg, var(--color-gold), transparent);
+  }
+
+  /* Mesma hairline, neutra: mantem o ritmo do cabecalho da secao onde o
+     dourado dividiria a viewport com o da secao vizinha. */
+  .rt-rule-quiet {
+    height: 1px;
+    width: 3rem;
+    background: linear-gradient(90deg, var(--rt-line-strong), transparent);
   }
 
   .rt-visually-hidden {
@@ -434,6 +452,15 @@
       background-size: 0% 1px;
       background-position: 100% 100%;
     }
+  }
+
+  /* Link de texto que e um alvo isolado (listas do rodape): a area de toque
+     chega a 44px pelo padding, sem aumentar o corpo do texto. O sublinhado
+     e posicionado na caixa de conteudo, entao continua rente ao texto. */
+  .rt-link-target {
+    display: inline-block;
+    padding-block: 0.625rem;
+    background-origin: content-box;
   }
 
   /* ==========================================================================
@@ -604,6 +631,9 @@
   .rt-hero-frame {
     position: relative;
     overflow: hidden;
+    /* Os `z-index` internos (palco, CTA, veu, indicador) ficam presos a
+       moldura: nenhum deles pinta por cima de "O que muda", logo abaixo. */
+    isolation: isolate;
   }
 
   .rt-hero-stage {
@@ -624,12 +654,21 @@
     font-family: var(--font-body);
     font-weight: 400;
     text-wrap: pretty;
-    font-size: clamp(0.875rem, 0.82rem + 0.25vw, 1rem);
+    /* Piso do corpo (MASTER §2, decisao do diretor na Fase 5, r4). */
+    font-size: 1rem;
     line-height: 1.45;
     color: var(--color-champagne);
     text-shadow:
       0 1px 2px rgba(5, 7, 15, 0.9),
       0 0 18px rgba(5, 7, 15, 0.85);
+  }
+
+  /* Excecao: telas muito baixas fora do desktop (320x568, celular deitado).
+     Com 16 px os momentos do Hero passavam a tocar a faixa de CTA. */
+  @media (max-height: 599px) and (max-width: 1023px) {
+    .rt-hero-value {
+      font-size: 0.875rem;
+    }
   }
 
   /* Kickers dos momentos do Hero. O `ink-dim` global (eyebrows do resto do
@@ -746,6 +785,25 @@
       radial-gradient(120% 88% at 50% 50%, transparent 44%, rgba(5, 7, 15, 0.52) 100%);
   }
 
+  /* Movimento reduzido no desktop (RR-4, Fase 5): no `flow` o fundo e o
+     ULTIMO quadro, ampliado para cobrir a coluna inteira dos seis momentos, e
+     o reflexo dourado do quadro cai logo a direita da 1a linha do momento 5
+     (1280-1440: p95 3,05-3,26). Scrim lateral mais firme so aqui: a coluna de
+     texto (esquerda) escurece mais, e a rede continua visivel a direita. */
+  @media (prefers-reduced-motion: reduce) and (min-width: 1024px) {
+    .rt-hero[data-scene="flow"] .rt-hero-video-overlay {
+      background:
+        linear-gradient(
+          90deg,
+          rgba(5, 7, 15, 0.8) 0%,
+          rgba(5, 7, 15, 0.7) 45%,
+          rgba(5, 7, 15, 0.4) 68%,
+          rgba(5, 7, 15, 0.1) 92%
+        ),
+        radial-gradient(120% 88% at 50% 50%, transparent 44%, rgba(5, 7, 15, 0.52) 100%);
+    }
+  }
+
   @media (max-width: 1023px) {
     /* No celular o texto ocupa a largura toda: a vinheta cobre mais. */
     /* Antes chegava a 0.76 de escurecimento somado a um radial de 0.58: o
@@ -806,24 +864,45 @@
     display: none;
   }
 
-  /* Indicador de rolagem junto ao CTA principal.
-     Reaproveita a linguagem do "Role para continuar": mono, caixa alta,
-     entreletra larga, seta para baixo. NAO e botao nem link — sem ponteiro,
-     sem estado de foco, sem alvo de clique. */
+  /* "Conhecer nossos projetos": link para o portfolio junto ao CTA principal.
+     Mantem a linguagem do "Role para continuar" (mono, caixa alta, entreletra
+     larga, seta para baixo), mas e um alvo real: 48px de altura e foco
+     visivel (regra global de `:focus-visible`). Como controle sobre o video,
+     recebe o mesmo tratamento de legibilidade dos kickers dos momentos:
+     `ink` e o contorno escuro rente ao glifo (sombra de legibilidade, nao
+     glow, sem caixa). Com `ink-muted` e sem contorno, ate 3.5% dos pixels
+     ficavam abaixo de 4.5:1 nos quadros claros do video a 1024x768.
+     Tamanho do rotulo mono do MASTER §2 (12px). O hover sublinha, porque a
+     cor ja e a mais clara da escala. */
   .rt-hero-scrollhint {
     display: inline-flex;
     align-items: center;
     gap: 0.55rem;
     /* Alinha opticamente com a altura do botao ao lado. */
     min-height: 48px;
-    padding-inline: 0.25rem;
+    padding-inline: 0.5rem;
+    border-radius: var(--radius-md);
     font-family: var(--font-mono);
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     letter-spacing: 0.18em;
     text-transform: uppercase;
-    color: var(--color-ink-dim);
-    cursor: default;
-    user-select: none;
+    color: var(--color-ink);
+    text-shadow:
+      0 0 2px rgba(5, 7, 15, 0.95),
+      0 0 6px rgba(5, 7, 15, 0.9),
+      0 0 18px rgba(5, 7, 15, 0.85);
+    text-decoration-line: underline;
+    text-decoration-color: transparent;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.35em;
+    cursor: pointer;
+    transition: text-decoration-color var(--dur-base) var(--ease);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .rt-hero-scrollhint:hover {
+      text-decoration-color: currentColor;
+    }
   }
 
   .rt-hero-scrollhint-arrow {
@@ -872,9 +951,13 @@
 
      O palco e um GRID DE TRES FAIXAS:
 
-       linha 1  proposta de valor (auto — fixa, fora do scrub)
-       linha 2  area de copy      (1fr — absorve toda a folga)
-       linha 3  faixa de CTA      (auto — altura propria, sempre reservada)
+       celular (`cinematic-sticky`)      desktop (`cinematic`)
+       linha 1  proposta de valor        area de copy (1fr)
+       linha 2  area de copy (1fr)       proposta de valor
+       linha 3  faixa de CTA             faixa de CTA
+
+     A proposta de valor fica fora do scrub; a area de copy absorve toda a
+     folga; a faixa de CTA tem altura propria, sempre reservada.
 
      Os momentos vivem apenas na linha 2 e sao posicionados por
      `align-self`/`justify-self`, nunca por coordenadas absolutas. Com isso
@@ -890,29 +973,40 @@
     overflow: hidden;
   }
 
-  /* CELULAR EM RETRATO — sticky, nao pin.
-     A secao externa carrega a distancia da narrativa; a moldura gruda logo
-     abaixo do cabecalho e solta sozinha quando o wrapper termina. O wrapper
-     NAO pode ter overflow nem transform, senao o sticky quebra — o recorte do
-     video fica na propria moldura, que e filha.
-     `svh` e a referencia estavel: nao muda quando a barra de endereco
-     aparece ou some. */
-  .rt-hero[data-scene="cinematic-sticky"] {
-    --hero-travel: 210svh;
-    height: calc(100svh + var(--hero-travel));
+  /* STICKY, NAO PIN — desktop e celular.
+     A secao externa carrega a distancia da narrativa; a moldura gruda no
+     topo (no celular, logo abaixo do cabecalho) e solta sozinha quando a
+     secao termina. Depois da soltura ela rola com a pagina e "O que muda"
+     vem logo abaixo, em fluxo: a saida da cena acontece nesse trecho (ver
+     `hero.tsx`, SAIDA). O wrapper NAO pode ter overflow nem transform, senao
+     o sticky quebra — o recorte do video fica na propria moldura, que e
+     filha. `svh` e a referencia estavel: nao muda quando a barra de
+     endereco aparece ou some.
+     O percurso vem de `hero.tsx` (`heroTravel()`) como custom properties
+     inline (`--hero-travel-desktop`, `--hero-travel-mobile`): nenhum numero
+     dele e escrito aqui. Como a altura e CSS desde a primeira pintura, a
+     pagina tem a mesma geometria antes e depois da hidratacao. */
+  .rt-hero[data-scene="cinematic"] {
+    height: calc(max(100svh, 30rem) + var(--hero-travel-desktop));
   }
 
-  /* DESKTOP ANTES DA HIDRATACAO — reserva do percurso fixado.
-     Depois da hidratacao o ScrollTrigger embrulha a moldura num espacador
-     com a altura da moldura + `DESKTOP_TRAVEL` (300% de `innerHeight`, em
-     `hero.tsx`). Sem esta reserva, a secao teria so 100svh ate o pin existir:
-     a "O que muda" comecaria logo abaixo, a costura dela (`.rt-transform
-     ::before`, 160px para cima) escurecia a CTA na primeira pintura, e tudo
-     abaixo saltaria 300svh na hidratacao. O atributo `data-hero-boot` so sai
-     no primeiro `onRefresh` do trigger, ja com o espacador aplicado.
-     MANTENHA 300svh IGUAL A `DESKTOP_TRAVEL`. */
-  .rt-hero[data-hero-boot][data-scene="cinematic"] {
-    height: calc(max(100svh, 30rem) + 300svh);
+  .rt-hero[data-scene="cinematic-sticky"] {
+    height: calc(100svh + var(--hero-travel-mobile));
+  }
+
+  .rt-hero[data-scene="cinematic"] .rt-hero-frame {
+    position: sticky;
+    top: 0;
+  }
+
+  /* O respiro do topo de "O que muda" encolhe para o ritmo curto: a moldura
+     que sai logo acima ja termina na cor dela (veu de saida), e um respiro
+     cheio abria uma faixa vazia na entrega. */
+  .rt-hero[data-scene^="cinematic"] + .rt-transform {
+    padding-top: var(--section-rhythm-tight);
+    /* Borda curta: a costura nao pode escurecer a faixa da CTA, logo acima
+       do fim da moldura (folga = respiro inferior do palco, >= 3.25rem). */
+    --rt-seam: 3rem;
   }
 
   .rt-hero[data-scene="cinematic-sticky"] .rt-hero-frame {
@@ -921,13 +1015,17 @@
     height: calc(100svh - var(--header-h));
   }
 
-  /* Veu de saida: converge para a cor com que "O que muda" comeca, nos
-     ultimos 7% do progresso. Sem isto, o fundo da narrativa ainda aparecia
-     enquanto a proxima secao ja entrava em quadro. */
+  /* Veu de saida: converge para a cor com que "O que muda" comeca, durante a
+     saida da cena (depois da soltura do sticky). Sem isto, o fundo da
+     narrativa encostava no azul-marinho chapado da secao seguinte. */
   .rt-hero-exit {
     position: absolute;
     inset: 0;
-    z-index: 2;
+    /* Acima do fundo (video em z-index 0, mesmo nivel e antes no DOM) e
+       ABAIXO do palco (z-index 1): o veu escurece so o fundo. Com a saida
+       mais longa da Fase 5, um veu por cima do palco apagava a CTA e o texto
+       (contraste) durante toda a saida; o palco some pela propria opacidade. */
+    z-index: 0;
     pointer-events: none;
     opacity: 0;
     background: var(--color-navy-900);
@@ -958,6 +1056,23 @@
     grid-area: value;
   }
 
+  /* Desktop (K1, Fase 5): a linha de valor desce para logo acima da faixa de
+     CTA. No topo ela ficava 340-400 px acima do 1o momento (1280-1440) e lia
+     como uma faixa solta sob o menu. Agora momento, linha de valor e CTA
+     formam um bloco so, ancorado no canto inferior esquerdo (composicao
+     assimetrica, MASTER §4); os momentos seguem trocando na area de copy,
+     que continua com a mesma altura (a linha so mudou de faixa). So o
+     desktop: o `flow` e o celular mantem a ordem do DOM (valor, 1o momento,
+     CTA). A ordem do DOM nao muda; nenhum dos tres e focavel por si, entao a
+     ordem de Tab tambem nao muda. */
+  .rt-hero[data-scene="cinematic"] .rt-hero-stage {
+    grid-template-areas:
+      "copy"
+      "value"
+      "cta";
+    grid-template-rows: minmax(0, 1fr) auto auto;
+  }
+
   .rt-hero[data-scene^="cinematic"] .rt-hero-beat {
     /* Todos os momentos ocupam a mesma celula e se alternam no tempo. */
     grid-area: copy;
@@ -974,8 +1089,9 @@
      carga, na ordem do DOM, sem depender da rolagem (CLAUDE.md §10). Como
      dividem a mesma celula, so o momento ativo recebe o ponteiro (o GSAP
      alterna `pointer-events` junto com a opacidade): a selecao de texto
-     nunca cai num momento invisivel empilhado por cima. O indicador de
-     projetos e decorativo (`aria-hidden`) e pode usar `visibility`. */
+     nunca cai num momento invisivel empilhado por cima. O link de projetos
+     usa `visibility`: enquanto nao entra, fica fora da ordem de Tab (nao da
+     para focar um link invisivel); o mesmo conteudo segue no menu. */
   .rt-hero[data-scene^="cinematic"] .rt-hero-beat:not([data-beat-lead]) {
     opacity: 0;
     pointer-events: none;
@@ -1002,7 +1118,7 @@
     align-items: center;
     gap: 0.5rem;
     font-family: var(--font-mono);
-    font-size: 0.6875rem;
+    font-size: var(--fs-label);
     letter-spacing: 0.18em;
     text-transform: uppercase;
     color: var(--color-ink-dim);
@@ -1037,6 +1153,29 @@
       align-self: center;
       justify-self: start;
     }
+  }
+
+  /* A virada no desktop (T4, Fase 5): o momento cai sobre o nucleo luminoso
+     da rede, e ate 3,2% dos pixels de glifo ficavam abaixo de 4.5:1. Scrim
+     local, so atras do bloco: um retangulo azul-marinho translucido de bordas
+     esfumadas (mascara linear nos dois eixos), filho do proprio momento —
+     aparece e some com a opacidade dele, sem tween proprio. Nao escurece a
+     cena inteira, nao e glow e nao existe no celular nem no `flow`. */
+  .rt-hero[data-scene="cinematic"] .rt-hero-beat[data-beat-tone="turn"] {
+    position: relative;
+  }
+
+  .rt-hero[data-scene="cinematic"] .rt-hero-beat[data-beat-tone="turn"]::before {
+    content: "";
+    position: absolute;
+    inset: -2.5rem -4rem;
+    z-index: -1;
+    pointer-events: none;
+    background: rgba(5, 7, 15, 0.55);
+    mask-image:
+      linear-gradient(90deg, transparent, #000 4rem, #000 calc(100% - 4rem), transparent),
+      linear-gradient(180deg, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
+    mask-composite: intersect;
   }
 
   /* Notebook de viewport baixa: a composicao vertical perde sentido quando
@@ -1084,6 +1223,18 @@
     overflow: hidden;
   }
 
+  /* Sem JavaScript os botoes nao abrem nada: todas as respostas ficam
+     abertas e legiveis, e a seta (que promete abrir/fechar) sai. */
+  @media (scripting: none) {
+    .rt-acc-panel {
+      grid-template-rows: 1fr;
+    }
+
+    .rt-acc-chevron {
+      display: none;
+    }
+  }
+
   /* ==========================================================================
      Header
      ========================================================================== */
@@ -1113,12 +1264,12 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-lg);
-    transition: height var(--dur-base) var(--ease);
   }
 
-  .rt-header[data-state="condensed"] .rt-header-inner {
-    height: 62px;
-  }
+  /* A altura de layout do header NAO muda com a rolagem: ela e `--header-h`,
+     que posiciona o Hero e a pilha sticky do celular e o `scroll-padding`.
+     Antes o estado condensado encolhia para 62px e deixava uma faixa de 10px
+     sob o Hero sticky. A condensacao e so fundo, borda e desfoque. */
 
   .rt-wordmark {
     display: inline-flex;
@@ -1129,6 +1280,13 @@
     font-size: 1rem;
     letter-spacing: -0.01em;
     color: var(--color-ink);
+  }
+
+  /* No header a marca e o link de volta ao inicio: alvo de 44px de altura
+     (piso do projeto) dentro dos 72px do header, sem mudar o desenho. O
+     rodape usa a mesma classe num `<p>`, que nao e alvo. */
+  .rt-header .rt-wordmark {
+    min-height: 44px;
   }
 
   /* Simbolo oficial da marca (o "R"). Proporcao 1:1 preservada; largura e
@@ -1189,11 +1347,15 @@
     }
   }
 
+  /* Alvo de 48px (MASTER §5) pela altura da caixa, nao pelo corpo do texto:
+     o texto fica centrado no header como antes. */
   .rt-nav-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 48px;
     font-size: 0.9375rem;
     color: var(--color-ink-muted);
     transition: color var(--dur-base) var(--ease);
-    padding-block: 0.5rem;
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -1252,8 +1414,12 @@
      backdrop-filter, sem faixa preta e sem tocar o video.
      ------------------------------------------------------------------ */
 
+  /* Fundo proprio e acima do Hero: a costura (`::before`) sobe sobre o fim
+     da moldura, que sai logo acima desta secao. */
   .rt-transform {
     --rt-seam: 160px;
+    z-index: 1;
+    background: var(--color-navy-900);
   }
 
   .rt-transform::before {
@@ -1293,14 +1459,17 @@
     position: relative;
   }
 
-  /* Hairline que acende conforme a linha se transforma. */
+  /* Hairline que acende conforme a linha se transforma. Cresce por
+     `transform` (composicao), nao por `width` (layout a cada quadro do scrub). */
   .rt-transform-row::before {
     content: "";
     position: absolute;
     top: -1px;
     left: 0;
     height: 1px;
-    width: calc(var(--row-heat) * 100%);
+    width: 100%;
+    transform: scaleX(var(--row-heat));
+    transform-origin: left center;
     background: linear-gradient(90deg, var(--color-blue), transparent);
   }
 
@@ -1323,7 +1492,7 @@
   .rt-transform-label {
     display: block;
     font-family: var(--font-mono);
-    font-size: 0.6875rem;
+    font-size: var(--fs-label);
     letter-spacing: 0.18em;
     text-transform: uppercase;
     margin-bottom: 0.375rem;
@@ -1517,8 +1686,9 @@
     inset: 0;
     pointer-events: none;
     background: radial-gradient(90% 70% at 12% 0%, rgba(46, 123, 255, 0.16), transparent 62%);
+    /* Sem `transition`: `--card-light` ja e conduzido pelo scrub, quadro a
+       quadro. Uma transicao CSS por cima atrasava a luz em relacao a escala. */
     opacity: var(--card-light);
-    transition: opacity var(--dur-base) var(--ease);
   }
 
   .rt-stack-card-inner > * {
@@ -1530,7 +1700,11 @@
     font-family: var(--font-mono);
     font-size: clamp(1.75rem, 4vw, 2.75rem);
     line-height: 1;
-    color: var(--color-gold);
+    /* Neutro (MASTER §1.2): nos modos sticky e flow varios indices dividem a
+       mesma viewport, e o dourado nao pode repetir. O card continua
+       diferenciado pelo indice e pelo conteudo. `ink-subtle` e nao `ink-dim`:
+       o card e `navy-700` (MASTER §1.3). */
+    color: var(--color-ink-subtle);
     opacity: calc(0.35 + 0.65 * var(--card-light));
   }
 
@@ -1597,16 +1771,28 @@
     top: calc(var(--header-h) + 1rem);
   }
 
-  /* --- Modo cinematic (desktop): pilha absoluta dentro do frame fixado ----- */
+  /* --- Modo cinematic (desktop): pilha absoluta dentro do frame sticky ----- */
+
+  /* A secao reserva o percurso: frame + `--stack-travel` (inline, vindo de
+     `STACK_TRAVEL` em `services.tsx` — o numero nao existe aqui). Nem a secao
+     nem um ancestral podem ter `overflow` diferente de `visible`/`clip`, senao
+     o sticky quebra. */
+  .rt-stack-section[data-scene="cinematic"] {
+    height: calc(max(100svh, 32rem) + var(--stack-travel));
+  }
 
   .rt-stack-section[data-scene="cinematic"] .rt-stack-frame {
+    position: sticky;
+    top: 0;
     height: 100svh;
     /* Reduzido de 40rem: em notebook 1366x768 o valor anterior obrigava o
        frame a exceder a viewport e o rodape do card era cortado. */
     min-height: 32rem;
     display: flex;
     align-items: center;
-    overflow: hidden;
+    /* `clip`, nao `hidden`: o frame nao vira conteiner de rolagem, entao o
+       foco num botao de card coberto nunca rola o frame por dentro. */
+    overflow: clip;
   }
 
   .rt-stack-section[data-scene="cinematic"] .rt-stack-inner {
@@ -1750,6 +1936,45 @@
     object-position: center;
   }
 
+  /* Camada da capa que recebe a mascara de revelacao (celular) e o parallax
+     (desktop). O botao de pausa e irmao dela, entao nunca e recortado nem
+     deslocado junto. */
+  .rt-cover-mask {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+
+  /* Pausar/retomar a capa em video (WCAG 2.2.2). Sempre visivel, sem
+     depender de hover; 44px; no canto inferior esquerdo, dentro da moldura
+     de marca, sobre o video (nao cobre texto). Superficie escura quase
+     opaca e icone `ink`: o icone passa 3:1 sobre qualquer quadro. */
+  .rt-cover-toggle {
+    position: absolute;
+    z-index: 2;
+    left: calc(clamp(0.75rem, 2vw, 1.5rem) + 0.625rem);
+    bottom: calc(clamp(0.75rem, 2vw, 1.5rem) + 0.625rem);
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--rt-line-strong);
+    background: rgba(5, 7, 15, 0.78);
+    color: var(--color-ink);
+    cursor: pointer;
+    transition:
+      background-color var(--dur-base) var(--ease),
+      border-color var(--dur-base) var(--ease);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .rt-cover-toggle:hover {
+      background: var(--color-navy-600);
+      border-color: rgba(255, 255, 255, 0.24);
+    }
+  }
+
   .rt-portfolio-brandframe {
     position: absolute;
     inset: clamp(0.75rem, 2vw, 1.5rem);
@@ -1758,12 +1983,14 @@
     pointer-events: none;
   }
 
+  /* Cantos neutros (MASTER §1.2): dois por painel davam quatro douradas na
+     secao, duas na mesma viewport. */
   .rt-portfolio-brandframe::before,
   .rt-portfolio-brandframe::after {
     content: "";
     position: absolute;
-    background: var(--color-gold);
-    opacity: 0.5;
+    background: var(--color-ink);
+    opacity: 0.35;
   }
 
   .rt-portfolio-brandframe::before {
@@ -2011,7 +2238,6 @@
      ========================================================================== */
 
   .rt-process-list {
-    list-style: none;
     position: relative;
     margin: clamp(3rem, 6vw, 4.5rem) 0 0;
     padding: 0 0 0 clamp(2.25rem, 5vw, 3.5rem);
@@ -2037,6 +2263,12 @@
     background: var(--rt-line);
   }
 
+  .rt-process-steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
   .rt-process-step {
     --step-active: 0;
     position: relative;
@@ -2050,7 +2282,7 @@
     width: clamp(1.8rem, 4vw, 2.8rem);
     text-align: center;
     font-family: var(--font-mono);
-    font-size: 0.6875rem;
+    font-size: var(--fs-label);
     letter-spacing: 0.1em;
     color: var(--color-ink-dim);
     background: var(--color-navy-800);
@@ -2080,28 +2312,36 @@
     isolation: isolate;
   }
 
+  /* A "luz" da cena e a OPACIDADE de cada camada (0.35 -> 0.8 com a
+     rolagem), escrita pelo GSAP so nas duas camadas. Antes era uma custom
+     property herdada (`--cta-light`) tweenada na `section`, o que recalculava
+     o estilo de todos os descendentes a cada quadro. Os gradientes estao no
+     valor de luz 1 (alfa 0.32 e 0.2): alfa x opacidade reproduz exatamente o
+     `0.16 * luz * 2` / `0.1 * luz * 2` anteriores. */
   .rt-final-layer {
     position: absolute;
     inset: -18%;
-    will-change: transform;
+    opacity: 0.35;
+    will-change: transform, opacity;
   }
 
   .rt-final-layer-a {
-    background: radial-gradient(
-      58% 48% at 50% 42%,
-      rgba(46, 123, 255, calc(0.16 * var(--cta-light, 0.35) * 2)),
-      transparent 68%
-    );
+    background: radial-gradient(58% 48% at 50% 42%, rgba(46, 123, 255, 0.32), transparent 68%);
   }
 
   .rt-final-layer-b {
-    background:
-      radial-gradient(
-        40% 34% at 72% 74%,
-        rgba(232, 217, 181, calc(0.1 * var(--cta-light, 0.35) * 2)),
-        transparent 70%
-      ),
-      linear-gradient(180deg, transparent 40%, rgba(5, 7, 15, 0.9) 100%);
+    background: radial-gradient(40% 34% at 72% 74%, rgba(232, 217, 181, 0.2), transparent 70%);
+  }
+
+  /* Escurecimento da base, fora das camadas de luz: nao varia com a luz.
+     Fica ENTRE as duas luzes no DOM (escurece a azul, nunca a champanhe),
+     como quando era a ultima camada do fundo da `.rt-final-layer-b`. A
+     geometria reproduz a daquela camada, que tinha `inset: -18%`: o degrade
+     comecava a 36% da altura da secao e chegava a ~0,7 de alfa na base. */
+  .rt-final-vignette {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 36%, rgba(5, 7, 15, 0.7) 100%);
   }
 
   /* ==========================================================================
@@ -2121,7 +2361,25 @@
     background: var(--color-blue);
     color: #ffffff;
     box-shadow: 0 16px 40px -16px rgba(46, 123, 255, 0.8);
-    transition: transform var(--dur-base) var(--ease);
+    /* `visibility` volta na hora (atraso 0) e sai so no fim da opacidade:
+       o botao nunca fica clicavel invisivel nem some antes de apagar. */
+    transition:
+      transform var(--dur-base) var(--ease),
+      opacity var(--dur-base) var(--ease),
+      visibility 0s linear 0s;
+  }
+
+  /* Fora de cena enquanto o CTA da chamada final esta na tela
+     (`whatsapp-float.tsx`). Saida mais curta que a volta (MASTER §6). */
+  .rt-wa-float[data-state="hidden"] {
+    opacity: 0;
+    transform: translateY(12px) scale(0.92);
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      transform var(--dur-fast) var(--ease),
+      opacity var(--dur-fast) var(--ease),
+      visibility 0s linear var(--dur-fast);
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -2177,6 +2435,12 @@
     transition: none !important;
   }
 
+  /* Capas em video nao tocam sob movimento reduzido: sem o que pausar,
+     o botao de pausa sai. */
+  .rt-cover-toggle {
+    display: none;
+  }
+
   /* Acordeao abre instantaneamente — sem atrasar a informacao. */
   .rt-acc-panel {
     transition: none;
@@ -2203,6 +2467,13 @@
   .rt-wa-pulse {
     animation: none;
     opacity: 0.35;
+  }
+
+  /* Saida e volta do flutuante perto do CTA final: so opacidade, sem
+     deslocamento nem escala. */
+  .rt-wa-float,
+  .rt-wa-float[data-state="hidden"] {
+    transform: none;
   }
 
   /* O progresso de leitura permanece: e informacao, nao decoracao. */

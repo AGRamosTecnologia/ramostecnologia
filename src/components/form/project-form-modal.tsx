@@ -68,8 +68,6 @@ type CopyFeedback = {
    * `null` quando so houve copia.
    */
   direct: ExternalOpenMode | "skipped" | null;
-  /** Com numero, a mensagem ja vai preenchida no WhatsApp. */
-  hasWhatsapp: boolean;
 };
 
 const EMPTY: FormState = {
@@ -150,8 +148,10 @@ function copyFeedbackText(feedback: CopyFeedback): string {
 
   switch (feedback.direct) {
     case null:
-      if (!feedback.copied) return copy;
-      return feedback.hasWhatsapp ? text.withWhatsapp(copy) : text.pasteInDirect(copy);
+      // So a copia, sem abrir o Direct. So existe sem numero configurado: com
+      // numero a etapa 2 oferece "Abrir o WhatsApp" no lugar de "Copiar
+      // mensagem", e "Copiar e abrir o Direct" sempre preenche `direct`.
+      return feedback.copied ? text.pasteInDirect(copy) : copy;
     case "skipped":
       return text.directSkipped(copy);
     case "same-tab":
@@ -277,12 +277,7 @@ export function ProjectFormModal({
 
   async function handleCopy(message: string) {
     const copied = await copyText(message);
-    setCopyFeedback({
-      copied,
-      touch: prefersSameTab(),
-      direct: null,
-      hasWhatsapp: isWhatsappConfigured,
-    });
+    setCopyFeedback({ copied, touch: prefersSameTab(), direct: null });
   }
 
   /**
@@ -301,22 +296,20 @@ export function ProjectFormModal({
   async function handleCopyAndDirect(message: string) {
     const touch = prefersSameTab();
 
-    const hasWhatsapp = isWhatsappConfigured;
-
     if (touch) {
       const copied = await copyText(message);
       if (!copied) {
-        setCopyFeedback({ copied, touch, direct: "skipped", hasWhatsapp });
+        setCopyFeedback({ copied, touch, direct: "skipped" });
         return;
       }
-      setCopyFeedback({ copied, touch, direct: "same-tab", hasWhatsapp });
+      setCopyFeedback({ copied, touch, direct: "same-tab" });
       openExternal(instagram.directUrl);
       return;
     }
 
     const copied = copyTextSync(message);
     const direct = openExternal(instagram.directUrl, reserveTab());
-    setCopyFeedback({ copied, touch, direct, hasWhatsapp });
+    setCopyFeedback({ copied, touch, direct });
   }
 
   function backToForm() {
@@ -446,7 +439,7 @@ export function ProjectFormModal({
                 {...(copyFeedback.direct === "blocked"
                   ? { target: "_blank", rel: "noopener noreferrer" }
                   : {})}
-                className="rt-link self-start"
+                className="rt-link rt-link-target self-start"
               >
                 {ui.form.ready.openDirectLink}
               </a>
@@ -455,7 +448,7 @@ export function ProjectFormModal({
             <div className="flex flex-col gap-2">
               <label
                 htmlFor="rt-message-preview"
-                className="text-[0.875rem] font-medium text-[var(--color-ink)]"
+                className="text-[0.9375rem] font-medium text-[var(--color-ink)]"
               >
                 {ui.form.ready.previewLabel}
               </label>
@@ -483,7 +476,7 @@ export function ProjectFormModal({
           noValidate
           className="flex flex-col gap-5"
         >
-          <p className="rt-prose text-[0.9375rem]">
+          <p className="rt-prose">
             {isWhatsappConfigured ? ui.form.intro.withWhatsapp : ui.form.intro.withoutWhatsapp}
           </p>
 
@@ -624,7 +617,7 @@ export function ProjectFormModal({
           <div className="flex flex-col gap-2">
             <label
               htmlFor="rt-consent"
-              className="flex cursor-pointer items-start gap-3 text-[0.9375rem] leading-snug text-[var(--color-ink-muted)]"
+              className="flex min-h-12 cursor-pointer items-start gap-3 text-[0.9375rem] leading-snug text-[var(--color-ink-muted)]"
             >
               <input
                 id="rt-consent"
@@ -646,7 +639,7 @@ export function ProjectFormModal({
               <p
                 id="rt-consent-error"
                 role="alert"
-                className="text-[0.875rem] leading-snug text-[var(--color-danger)]"
+                className="text-[length:var(--fs-sm)] leading-snug text-[var(--color-danger)]"
               >
                 {errors.consent}
               </p>

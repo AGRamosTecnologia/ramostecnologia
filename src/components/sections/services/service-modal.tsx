@@ -12,6 +12,7 @@ import { ArrowRight, Check } from "@/components/ui/icons";
 import { Modal } from "@/components/ui/modal";
 import { findService, type ServiceId } from "@/content/services";
 import { ui } from "@/content/ui";
+import { useLastPresent } from "@/lib/use-last-present";
 
 type ServiceModalProps = {
   serviceId: ServiceId | null;
@@ -22,11 +23,14 @@ type ServiceModalProps = {
 
 export function ServiceModal({ serviceId, onClose, returnFocus }: ServiceModalProps) {
   const { openForm } = useContact();
-  const service = serviceId ? findService(serviceId) : undefined;
+  // O conteudo do ultimo serviço fica no painel durante a saida (titulo nunca
+  // vazio com o dialogo ainda na arvore); `open` segue o id atual.
+  const shownId = useLastPresent(serviceId);
+  const service = shownId ? findService(shownId) : undefined;
 
   return (
     <Modal
-      open={Boolean(service)}
+      open={Boolean(serviceId && service)}
       onClose={onClose}
       returnFocus={returnFocus}
       eyebrow={ui.serviceModal.eyebrow}
@@ -71,7 +75,9 @@ export function ServiceModal({ serviceId, onClose, returnFocus }: ServiceModalPr
 
           <div className="rounded-[10px] border border-[var(--rt-line)] bg-[var(--color-navy-800)] p-4">
             <h3 className="rt-eyebrow mb-2">{ui.serviceModal.bestForTitle}</h3>
-            <p className="text-[0.9375rem] text-[var(--color-ink-muted)]">{service.bestFor}</p>
+            <p className="text-[length:var(--fs-body)] text-[var(--color-ink-muted)]">
+              {service.bestFor}
+            </p>
           </div>
         </div>
       ) : null}

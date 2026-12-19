@@ -168,29 +168,37 @@ export const services: readonly Service[] = [
  * acontece depois dos 12 meses); se o cliente ja tem dominio, ele e usado no
  * projeto; sem assinatura mensal o projeto e entregue funcionando, mas sem
  * suporte; com ela, suporte sempre que precisar.
+ *
+ * `cta` e o rotulo do botao de cada linha, escrito por item (e nao montado
+ * com o nome em caixa baixa em tempo de execucao): a regra de caixa e propria
+ * de cada idioma e nao serve para a futura versao `en`.
  */
 export const supportServices = [
   {
     id: "manutencao" as const,
     name: "Manutenção",
+    cta: "Falar sobre manutenção",
     summary: "Ajustes e atualizações no que já está no ar.",
     detail: "A manutenção cuida do que já existe. Funcionalidades novas são avaliadas à parte.",
   },
   {
     id: "hospedagem" as const,
     name: "Hospedagem",
+    cta: "Falar sobre hospedagem",
     summary:
       "Gratuita por 12 meses em todo projeto fechado. Configuramos o ambiente em que o seu site fica no ar.",
   },
   {
     id: "dominio" as const,
     name: "Domínio",
+    cta: "Falar sobre domínio",
     summary:
       "Configuramos e gerenciamos o domínio, o endereço em que o seu site abre. Se você já tem um, usamos ele.",
   },
   {
     id: "suporte" as const,
     name: "Suporte continuado",
+    cta: "Falar sobre suporte continuado",
     summary: "Suporte sempre que você precisar, depois da publicação.",
     detail:
       "Só com a assinatura mensal ativa. Sem ela, o projeto é entregue funcionando, mas sem suporte.",

@@ -48,7 +48,7 @@ const ptBR = {
     title: "O que trava o seu negócio e o que colocamos no lugar",
     lead: `Para cada dificuldade, a solução que a ${company.name} desenvolve.`,
     painLabel: "Hoje",
-    solutionLabel: "Com a Ramos",
+    solutionLabel: `Com a ${company.shortName}`,
   },
 
   positioning: {
@@ -79,8 +79,19 @@ const ptBR = {
     title: "Trabalhos já publicados",
     /** Linha de origem e categoria, acima do nome do projeto. */
     meta: (kind: string, category: string) => `${kind} · ${category}`,
+    /** Texto alternativo da capa e da captura, montado a partir de `projects.ts`. */
+    mediaAlt: (project: { name: string; category: string; field: string }) =>
+      `${project.category} de ${project.name} — ${project.field}`,
     details: "Ver detalhes",
     visit: "Acessar projeto",
+    /** Complemento so para leitor de tela, nos dois botoes do card: o nome
+        acessivel fica "Ver detalhes de <projeto>" / "Acessar projeto de
+        <projeto>", unico por projeto (como `services.detailsTarget`). */
+    actionTarget: (name: string) => `de ${name}`,
+    /** Nome acessivel do controle de pausa da capa em video (WCAG 2.2.2). O
+        rotulo muda com o estado: diz o que o botao faz agora. */
+    pauseCover: (name: string) => `Pausar o vídeo de ${name}`,
+    playCover: (name: string) => `Reproduzir o vídeo de ${name}`,
   },
 
   projectModal: {
@@ -112,7 +123,6 @@ const ptBR = {
     title: "Manutenção, hospedagem, domínio e suporte",
     lead: "Serviços complementares ao desenvolvimento do seu projeto.",
     termsTitle: "Condições",
-    cta: (name: string) => `Falar sobre ${name.toLowerCase()}`,
   },
 
   faq: {
@@ -236,7 +246,6 @@ const ptBR = {
       manualDesktop: "Selecione o texto da mensagem e copie com Ctrl+C (Cmd+C no Mac).",
       copied: "Mensagem copiada.",
       failed: (manual: string) => `Não foi possível copiar automaticamente. ${manual}`,
-      withWhatsapp: (copy: string) => `${copy} No WhatsApp, ela já vai preenchida.`,
       pasteInDirect: (copy: string) => `${copy} Abra o Direct do Instagram e cole na conversa.`,
       directSkipped: (copy: string) =>
         `${copy} Depois, abra o Direct pelo link abaixo e cole na conversa.`,

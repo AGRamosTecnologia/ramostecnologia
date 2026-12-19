@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 
 import { ContactProvider } from "@/components/providers/contact-provider";
+import { ScrollKeeper } from "@/components/layout/scroll-keeper";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { WhatsappFloat } from "@/components/layout/whatsapp-float";
@@ -108,6 +109,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <main id="conteudo">{children}</main>
           <SiteFooter />
           <WhatsappFloat />
+          <ScrollKeeper />
         </ContactProvider>
 
         {/* Dados, nao codigo: `<script>` nativo, nao `next/script`. */}

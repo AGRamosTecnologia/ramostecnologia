@@ -29,7 +29,12 @@ export function Founders() {
       <RevealRoot className="rt-container">
         <Reveal className="max-w-[44rem]">
           <p className="rt-eyebrow">{ui.founders.eyebrow}</p>
-          <div className="rt-rule-gold mt-4 mb-6" />
+          {/* Hairline neutra, nao dourada (MASTER §1.2: nunca dois dourados na
+              mesma tela). Entre "A empresa" e "Suporte", esta secao dividia a
+              tela com a hairline de uma das duas (1440x900 e 1920x1080, com
+              movimento reduzido). Sem ela, as vizinhas ficam a mais de uma
+              tela de distancia. */}
+          <div className="rt-rule-quiet mt-4 mb-6" />
           <h2 id="founders-title" className="rt-section-title">
             {ui.founders.title}
           </h2>
@@ -54,7 +59,7 @@ export function Founders() {
               ))}
             </ul>
 
-            <p className="rt-prose text-[length:var(--fs-sm)]">{sharedDescription}</p>
+            <p className="rt-prose">{sharedDescription}</p>
           </div>
         </Reveal>
       </RevealRoot>

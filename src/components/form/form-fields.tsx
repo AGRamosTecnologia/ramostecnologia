@@ -15,7 +15,7 @@ import { ui } from "@/content/ui";
 const FIELD_CLASS = [
   "w-full rounded-[10px] border border-[var(--rt-line)] bg-[var(--color-navy-800)]",
   "px-4 py-3 text-[1rem] text-[var(--color-ink)]",
-  "placeholder:text-[var(--color-ink-dim)]",
+  "placeholder:text-[var(--color-ink-subtle)]",
   "transition-[border-color,box-shadow] duration-[180ms] ease-[var(--ease)]",
   "focus-visible:border-[var(--color-blue)] focus-visible:shadow-[var(--glow-blue)] focus-visible:outline-none",
   "aria-[invalid=true]:border-[var(--color-danger)]",
@@ -63,14 +63,17 @@ export function Field({ id, label, optional, hint, error, children }: FieldShell
         <p
           id={errorId}
           role="alert"
-          className="text-[0.875rem] leading-snug text-[var(--color-danger)]"
+          className="text-[length:var(--fs-sm)] leading-snug text-[var(--color-danger)]"
         >
           {error}
         </p>
       ) : null}
 
       {hint ? (
-        <p id={hintId} className="text-[0.875rem] leading-snug text-[var(--color-ink-subtle)]">
+        <p
+          id={hintId}
+          className="text-[length:var(--fs-sm)] leading-snug text-[var(--color-ink-subtle)]"
+        >
           {hint}
         </p>
       ) : null}

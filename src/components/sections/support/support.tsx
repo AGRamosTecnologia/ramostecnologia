@@ -58,9 +58,9 @@ export function Support() {
                     {service.summary}
                   </p>
                   {"detail" in service && service.detail ? (
-                    <p className="rt-prose mt-2 text-[length:var(--fs-sm)]">{service.detail}</p>
+                    <p className="rt-prose mt-2">{service.detail}</p>
                   ) : null}
-                  <SupportCta serviceId={service.id} label={ui.support.cta(service.name)} />
+                  <SupportCta serviceId={service.id} label={service.cta} />
                 </div>
               </Reveal>
             ))}

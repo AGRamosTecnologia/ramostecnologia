@@ -13,16 +13,25 @@
 
 import type { ReactNode } from "react";
 
-import { aspectPadding, isAssetReady, type AssetSlot } from "@/config/assets";
+import { aspectPadding, isAssetReady, type AssetSlot, type MediaSlot } from "@/config/assets";
 
-const FALLBACK_CLASS: Record<AssetSlot["fallback"], string> = {
+const FALLBACK_CLASS: Record<MediaSlot["fallback"], string> = {
   "deep-field": "rt-frame-deep-field",
   "project-frame": "rt-frame-project",
   "portrait-frame": "rt-frame-portrait",
 };
 
-type MediaFrameProps = {
-  asset: AssetSlot;
+type MediaFrameProps = (
+  | {
+      asset: AssetSlot;
+      alt?: never;
+    }
+  | {
+      /** Slot sem `alt` proprio (projetos): o texto vem do conteudo. */
+      asset: MediaSlot;
+      alt: string;
+    }
+) & {
   className?: string;
   /** Sobreposicao dentro do frame (rotulo, moldura de marca, conteudo). */
   children?: ReactNode;
@@ -43,12 +52,14 @@ type MediaFrameProps = {
 
 export function MediaFrame({
   asset,
+  alt,
   className,
   children,
   priority = false,
   fill = false,
 }: MediaFrameProps) {
   const ready = isAssetReady(asset);
+  const altText = alt ?? (asset as AssetSlot).alt;
 
   return (
     <div
@@ -68,7 +79,7 @@ export function MediaFrame({
           <source srcSet={`${asset.path}.webp`} type="image/webp" />
           <img
             src={`${asset.path}.jpg`}
-            alt={asset.alt}
+            alt={altText}
             loading={priority ? "eager" : "lazy"}
             decoding="async"
             className="absolute inset-0 h-full w-full object-cover"
